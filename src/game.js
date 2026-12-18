@@ -405,8 +405,8 @@
     setupStage(stageId, resetFever = true) {
       const cfg = BubbleGame.STAGES.find((s) => s.id === stageId) || BubbleGame.STAGES[0];
       this.stageCfg = cfg;
-      this.gridTop = cfg.mode === "boss" ? 196 : 94;
-      this.dangerRow = cfg.mode === "boss" ? 7 : 9;
+      this.gridTop = cfg.mode === "boss" ? 186 : 94;
+      this.dangerRow = cfg.mode === "boss" ? 8 : (cfg.rows || 5) >= 7 ? 10 : 9;
 
       this.grid = Array.from({ length: MAX_ROWS }, (_, r) =>
         Array.from({ length: this.rowCols(r) }, () => null)
@@ -428,7 +428,7 @@
       this.wallFlashR = 0;
       this.rescueTotal = 0;
       this.rescueSaved = 0;
-      this.petSkillCharge = 25;
+      this.petSkillCharge = 15;
 
       if (resetFever) {
         this.fever = 0;
@@ -442,26 +442,27 @@
         this.boss = {
           x: W / 2,
           y: 146,
-          hp: cfg.bossHp || 600,
-          maxHp: cfg.bossHp || 600,
-          shield: cfg.bossShield || 160,
-          maxShield: cfg.bossShield || 160,
+          hp: cfg.bossHp || 960,
+          maxHp: cfg.bossHp || 960,
+          shield: cfg.bossShield || 220,
+          maxShield: cfg.bossShield || 220,
           state: "idle", // idle | hit | charge | cry
           stateTimer: 0,
           vulnerableTimer: 0,
-          shotsUntilMischief: 4,
+          shotsUntilMischief: 5,
         };
       } else {
         this.boss = null;
       }
 
-      // Fill rows with cluster-friendly colors
+      // Fill rows with progressive per-stage cluster density
       const rows = cfg.rows || 5;
+      const mix = cfg.colorMix ?? 0.55;
       for (let r = 0; r < rows; r++) {
         const cols = this.rowCols(r);
         let streakColor = COLORS[(r + cfg.id) % 3];
         for (let c = 0; c < cols; c++) {
-          if (Math.random() < 0.42) streakColor = COLORS[Math.floor(Math.random() * 3)];
+          if (Math.random() < mix) streakColor = COLORS[Math.floor(Math.random() * 3)];
           this.grid[r][c] = { type: streakColor, hp: 1, offsetX: 0, offsetY: 0, scale: 1 };
         }
       }
@@ -513,8 +514,9 @@
         for (let r = 0; r < shift; r++) {
           const cols = this.rowCols(r);
           let col = COLORS[Math.floor(Math.random() * 3)];
+          const mix = this.stageCfg?.colorMix ?? 0.55;
           for (let c = 0; c < cols; c++) {
-            if (Math.random() < 0.45) col = COLORS[Math.floor(Math.random() * 3)];
+            if (Math.random() < mix) col = COLORS[Math.floor(Math.random() * 3)];
             const isBomb = Math.random() < 0.09;
             this.grid[r][c] = { type: isBomb ? "bomb" : col, hp: 1, offsetX: 0, offsetY: -20, scale: 1 };
           }
@@ -539,7 +541,7 @@
         }
       }
       const pool = present.size > 0 ? Array.from(present) : COLORS;
-      if (Math.random() < 0.06) return "rainbow";
+      if (Math.random() < 0.05) return "rainbow";
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
@@ -956,7 +958,7 @@
         this.combo++;
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         const popCount = poppedSet.size;
-        let mult = (this.feverActive ? 2 : 1) * (1 + (this.combo - 1) * 0.25);
+        let mult = (this.feverActive ? 2 : 1) * (1 + Math.min(10, this.combo - 1) * 0.2);
         if (f.bounces > 0) {
           mult *= 1 + this.tLv("laser_1") * 0.2;
           if (this.hasBadge("mb_ricochet_crit")) mult *= 1.6;
@@ -985,7 +987,7 @@
           this.combo > 1 ? `${this.combo} COMBO! +${popScore}` : `+${popScore}`,
           sCtr.x, sCtr.y - 18,
           this.combo >= 3 ? "#fde047" : "#ffffff",
-          this.combo >= 3 ? 24 : 18
+          this.combo >= 3 ? 28 : 22
         );
 
         // 炸彈充能天賦
@@ -993,7 +995,7 @@
         const bombThreshold = Math.max(3, 7 - bombLv);
         if (bombLv > 0 && popCount >= bombThreshold && !bombTriggered) {
           this.grantSpecialBubble("bomb");
-          this.spawnPopText("💣 爆破充能!", LAUNCHER_X, LAUNCHER_Y - 75, "#fbbf24", 20);
+          this.spawnPopText("💣 爆破充能!", LAUNCHER_X, LAUNCHER_Y - 75, "#fbbf24", 22);
         }
 
         if (!this.feverActive) {
@@ -1003,9 +1005,9 @@
 
         // 充能 Fever 與 寵物大招
         const feverRate = 1 + this.tLv("fever_1") * 0.18;
-        this.addFever(popCount * 4.5 * feverRate);
+        this.addFever(popCount * 3.0 * feverRate);
         const petRate = this.hasBadge("mb_pet_cheer") ? 1.45 : 1;
-        this.petSkillCharge = Math.min(100, this.petSkillCharge + popCount * 4.2 * petRate);
+        this.petSkillCharge = Math.min(100, this.petSkillCharge + popCount * 2.8 * petRate);
 
         this.dropDisconnected();
       } else {
@@ -1041,20 +1043,61 @@
 
     afterShotHousekeeping() {
       let remaining = 0;
+      let lowestRow = -1;
       for (let r = 0; r < MAX_ROWS; r++) {
-        for (let c = 0; c < this.rowCols(r); c++) if (this.grid[r][c]) remaining++;
+        for (let c = 0; c < this.rowCols(r); c++) {
+          if (this.grid[r][c]) { remaining++; lowestRow = Math.max(lowestRow, r); }
+        }
       }
 
-      // 限時狂刷／Boss 戰：若盤面太少球，自動補 2 排讓你一直爽刷
-      if ((this.stageCfg.mode === "timed" || this.stageCfg.mode === "boss") && remaining <= 12) {
-        this.refillTopRows(2);
+      // 限時模式壓線保護：清除壓線排、重置連擊並扣 3 秒，避免泡泡一路堆到砲台
+      if (this.stageCfg.mode === "timed" && lowestRow >= this.dangerRow) {
+        for (let r = this.dangerRow; r < MAX_ROWS; r++) {
+          for (let c = 0; c < this.rowCols(r); c++) {
+            if (this.grid[r][c]) {
+              const ctr = this.cellCenter(r, c);
+              this.spawnVFX("vfx_pop_splash", ctr.x, ctr.y, 85, 0.28);
+              this.grid[r][c] = null;
+            }
+          }
+        }
+        this.combo = 0;
+        this.timeLeft = Math.max(0, this.timeLeft - 3);
+        this.spawnPopText("⚠️ 壓線！-3 秒", W / 2, this.dangerY() - 18, "#f87171", 24);
+        remaining = 0;
+        lowestRow = -1;
+        for (let r = 0; r < MAX_ROWS; r++) {
+          for (let c = 0; c < this.rowCols(r); c++) {
+            if (this.grid[r][c]) { remaining++; lowestRow = Math.max(lowestRow, r); }
+          }
+        }
+      }
+
+      // 限時狂刷／Boss 戰：若盤面太少球，自動補 2 排；避免把落單低位泡泡硬推過警戒線
+      if ((this.stageCfg.mode === "timed" || this.stageCfg.mode === "boss") && remaining <= 14) {
+        if (lowestRow >= this.dangerRow - 2) {
+          if (remaining <= 4) {
+            for (let r = this.dangerRow - 2; r < MAX_ROWS; r++) {
+              for (let c = 0; c < this.rowCols(r); c++) {
+                if (this.grid[r][c]) {
+                  const ctr = this.cellCenter(r, c);
+                  this.spawnVFX("vfx_pop_splash", ctr.x, ctr.y, 75, 0.25);
+                  this.grid[r][c] = null;
+                }
+              }
+            }
+            this.refillTopRows(2);
+          }
+        } else {
+          this.refillTopRows(2);
+        }
       }
 
       // Boss 搗蛋機制
       if (this.boss && this.boss.hp > 0 && this.boss.vulnerableTimer <= 0) {
         this.boss.shotsUntilMischief--;
         if (this.boss.shotsUntilMischief <= 0) {
-          this.boss.shotsUntilMischief = 4;
+          this.boss.shotsUntilMischief = 5;
           this.boss.state = "charge";
           this.boss.stateTimer = 1.0;
           this.sound.playBossMischief();
@@ -1216,12 +1259,12 @@
         this.score += bonusScore;
         this.addCoins(bonusCoins);
 
-        let feverGain = droppedCount * 3.5 + this.tLv("avalanche_2") * 4;
+        let feverGain = droppedCount * 2.2 + this.tLv("avalanche_2") * 4;
         if (this.hasBadge("mb_avalanche_fever")) feverGain += 15;
         this.addFever(feverGain);
-        this.petSkillCharge = Math.min(100, this.petSkillCharge + this.tLv("avalanche_2") * 4 + droppedCount * 2);
+        this.petSkillCharge = Math.min(100, this.petSkillCharge + this.tLv("avalanche_2") * 4 + droppedCount * 1.5);
 
-        this.spawnPopText(`🌊 雪崩 ×${droppedCount}! +${bonusCoins}💰`, W / 2, 350, "#38bdf8", 24);
+        this.spawnPopText(`🌊 雪崩 ×${droppedCount}! +${bonusCoins}💰`, W / 2, 350, "#38bdf8", 26);
         this.triggerShake(7, 0.2);
 
         for (let i = 0; i < Math.min(6, droppedCount); i++) {
@@ -1248,7 +1291,7 @@
 
     triggerFever() {
       this.feverActive = true;
-      this.feverDuration = 7 + this.tLv("fever_2") * 1.4;
+      this.feverDuration = 6 + this.tLv("fever_2") * 1.2;
       this.feverTimer = this.feverDuration;
       this.sound.playFeverStart();
       this.sound.setFever(true);
@@ -1306,23 +1349,24 @@
       } else {
         // clear
         if (remaining === 0) won = true;
-        else if (lowestRow >= this.dangerRow || (this.shotsLeft <= 0 && !this.flying)) {
+        else if (lowestRow >= this.dangerRow) lost = true;
+        else if (this.shotsLeft <= 0 && !this.flying) {
           if (this.score >= this.stageCfg.targetScore) won = true;
           else lost = true;
         }
       }
 
       if (won) {
-        if (mode !== "timed") this.score += this.shotsLeft * 60;
+        if (mode !== "timed") this.score += this.shotsLeft * 80;
         const target = this.stageCfg.targetScore;
-        const stars = this.score >= target * 1.45 ? 3 : this.score >= target ? 2 : 1;
+        const stars = this.score >= target * 1.5 ? 3 : this.score >= target ? 2 : 1;
         const prev = this.save.stageStars[this.stageCfg.id] || 0;
         this.save.stageStars[this.stageCfg.id] = Math.max(prev, stars);
         if (this.stageCfg.id >= this.save.unlockedStage && this.stageCfg.id < BubbleGame.STAGES.length) {
           this.save.unlockedStage = this.stageCfg.id + 1;
         }
         // 首通／過關額外金幣獎勵
-        const clearBonus = 20 + this.stageCfg.id * 8 + stars * 10;
+        const clearBonus = 25 + this.stageCfg.id * 10 + stars * 12;
         this.addCoins(clearBonus);
         this.persist();
 
@@ -1427,7 +1471,7 @@
         if (this.boss.vulnerableTimer > 0) {
           this.boss.vulnerableTimer -= dt;
           if (this.boss.vulnerableTimer <= 0 && this.boss.hp > 0) {
-            this.boss.shield = Math.round(this.boss.maxShield * 0.65);
+            this.boss.shield = Math.round(this.boss.maxShield * 0.6);
             this.boss.state = "idle";
           }
         } else if (this.boss.stateTimer > 0) {
@@ -1669,7 +1713,7 @@
       if (this.state === "playing" && !this.flying) {
         if (this.aimCanceled) {
           ctx.save();
-          ctx.font = '900 16px "PingFang TC", "Microsoft JhengHei", sans-serif';
+          ctx.font = '900 19px "PingFang TC", "Microsoft JhengHei", sans-serif';
           ctx.textAlign = "center";
           ctx.lineWidth = 4;
           ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
@@ -1926,13 +1970,13 @@
       ctx.restore();
 
       // Boss HP & Shield Bars
-      const barW = 240;
+      const barW = 280;
       const bx = W / 2 - barW / 2;
-      const by = 52;
+      const by = 46;
       ctx.save();
       // HP Bar
       ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-      this.roundRect(ctx, bx, by, barW, 14, 7);
+      this.roundRect(ctx, bx, by, barW, 18, 9);
       ctx.fill();
       const hpPct = Math.max(0, b.hp / b.maxHp);
       if (hpPct > 0) {
@@ -1940,17 +1984,17 @@
         g.addColorStop(0, "#fb7185");
         g.addColorStop(1, "#f43f5e");
         ctx.fillStyle = g;
-        this.roundRect(ctx, bx + 2, by + 2, (barW - 4) * hpPct, 10, 5);
+        this.roundRect(ctx, bx + 2, by + 2, (barW - 4) * hpPct, 14, 7);
         ctx.fill();
       }
       // Shield Bar (cyan)
       if (b.shield > 0) {
         const shPct = b.shield / b.maxShield;
         ctx.fillStyle = "#38bdf8";
-        this.roundRect(ctx, bx + 2, by + 15, (barW - 4) * shPct, 5, 3);
+        this.roundRect(ctx, bx + 2, by + 19, (barW - 4) * shPct, 7, 3.5);
         ctx.fill();
       }
-      ctx.font = '900 11px "PingFang TC", sans-serif';
+      ctx.font = '900 14px "PingFang TC", sans-serif';
       ctx.textAlign = "center";
       ctx.fillStyle = "#fff";
       ctx.strokeStyle = "rgba(15,23,42,0.85)";
@@ -2042,7 +2086,7 @@
       }
 
       ctx.save();
-      const barW = 24, barH = 144;
+      const barW = 28, barH = 144;
       const bx = FEVER_BAR_X - barW / 2, by = FEVER_BAR_Y - barH / 2;
       ctx.fillStyle = this.theme === "light" ? "rgba(255,252,245,0.88)" : "rgba(15,23,42,0.88)";
       ctx.strokeStyle = this.feverActive ? "#fde047" : this.theme === "light" ? "#d4b483" : "#64748b";
@@ -2068,7 +2112,7 @@
         ctx.fill();
       }
       ctx.shadowBlur = 0;
-      ctx.font = '900 11px "PingFang TC", sans-serif';
+      ctx.font = '900 14px "PingFang TC", sans-serif';
       ctx.textAlign = "center";
       ctx.fillStyle = this.feverActive ? "#fde047" : "#ffffff";
       ctx.strokeStyle = "rgba(15,23,42,0.85)";
