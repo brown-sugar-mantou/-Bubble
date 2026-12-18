@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>泡泡連環爆｜切圖與對齊預覽工具</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #273549;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #f472b6;
+    --border: rgba(255,255,255,0.1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+  }
+  .header-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel);
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  button, select {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active {
+    background: var(--accent);
+    color: #0f172a;
+    font-weight: 700;
+    border-color: var(--accent);
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  section { display: none; }
+  section.active { display: block; }
+  h2 {
+    font-size: 16px;
+    margin: 18px 0 12px;
+    color: #e2e8f0;
+    border-left: 4px solid var(--accent);
+    padding-left: 10px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  .grid.wide {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .stage {
+    position: relative;
+    height: 170px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .stage.tall { height: 240px; }
+  .bg-checker-light {
+    background-color: #f8fafc;
+    background-image:
+      linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+      linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+      linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .bg-checker-dark {
+    background-color: #111827;
+    background-image:
+      linear-gradient(45deg, #1f2937 25%, transparent 25%),
+      linear-gradient(-45deg, #1f2937 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1f2937 75%),
+      linear-gradient(-45deg, transparent 75%, #1f2937 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .bg-beach-light {
+    background: url("../assets/backgrounds/w1_soda_beach_light_normal.jpg") center/cover no-repeat;
+  }
+  .bg-beach-dark {
+    background: url("../assets/backgrounds/w1_soda_beach_dark_normal.jpg") center/cover no-repeat;
+  }
+  .sprite-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sprite-wrap img {
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+    user-select: none;
+    pointer-events: none;
+  }
+  .show-bounds .sprite-wrap {
+    outline: 1px dashed rgba(244, 114, 182, 0.9);
+  }
+  .crosshair {
+    display: none;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .show-crosshair .crosshair { display: block; }
+  .crosshair::before, .crosshair::after {
+    content: "";
+    position: absolute;
+    background: rgba(56, 189, 248, 0.85);
+  }
+  .crosshair::before {
+    left: 50%; top: 0; bottom: 0; width: 1px; transform: translateX(-0.5px);
+  }
+  .crosshair::after {
+    top: 50%; left: 0; right: 0; height: 1px; transform: translateY(-0.5px);
+  }
+  .baseline {
+    display: none;
+    position: absolute;
+    left: 0; right: 0;
+    height: 1px;
+    background: #22c55e;
+    pointer-events: none;
+  }
+  .show-crosshair .baseline { display: block; }
+  .meta {
+    padding: 8px 10px;
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.5);
+  }
+  .meta .title { font-weight: 700; color: #f8fafc; }
+  .meta .sub { color: var(--muted); font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; word-break: break-all; }
+
+  /* Interactive Lab */
+  .lab-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 18px;
+  }
+  .lab-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .lab-box h3 { margin: 0; font-size: 15px; color: var(--accent); }
+  .lab-canvas {
+    position: relative;
+    height: 300px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lab-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .lab-controls label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel-2);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .pose-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .pose-btns button { padding: 4px 8px; font-size: 12px; }
+  .hex-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .hex-row {
+    display: flex;
+    margin-top: -10px;
+  }
+  .hex-row:first-child { margin-top: 0; }
+  .hex-cell {
+    width: 64px;
+    height: 64px;
+    margin: 0 -10px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hex-cell img {
+    width: 64px;
+    height: 64px;
+    display: block;
+  }
+  .show-crosshair .hex-cell::after {
+    content: "";
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px dashed rgba(56, 189, 248, 0.9);
+    pointer-events: none;
+  }
+  @keyframes petBounce {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    50% { transform: translateY(-6px) scale(0.97, 1.03); }
+  }
+  .anim-bounce { animation: petBounce 0.9s ease-in-out infinite; }
+</style>
+</head>
+<body class="show-crosshair show-bounds">
+<header>
+  <div class="header-top">
+    <h1>🫧 泡泡連環爆｜切圖與對齊預覽工具 <span class="badge" id="totalCount">103 張切圖</span></h1>
+    <div class="controls">
+      <div class="control-group">
+        <span>背景：</span>
+        <select id="bgSelect">
+          <option value="bg-checker-light">淺色棋盤格</option>
+          <option value="bg-checker-dark">深色棋盤格</option>
+          <option value="bg-beach-light">淺色蘇打海灘</option>
+          <option value="bg-beach-dark">深色星夜海灘</option>
+        </select>
+      </div>
+      <label class="control-group" style="cursor:pointer;">
+        <input type="checkbox" id="chkCrosshair" checked /> 置中十字線／基準線
+      </label>
+      <label class="control-group" style="cursor:pointer;">
+        <input type="checkbox" id="chkBounds" checked /> 外框線
+      </label>
+    </div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="active" data-tab="lab">🧪 即時互動對齊測試</button>
+    <button data-tab="bubbles">🔴 泡泡素材 (9)</button>
+    <button data-tab="characters">🐱 寵物 9 動作 (36)</button>
+    <button data-tab="bosses">👑 Boss (4)</button>
+    <button data-tab="ui">🎛️ 發射台＆核心 UI (28)</button>
+    <button data-tab="extra_ui">🏅 徽章＆彈窗＆Logo (17)</button>
+    <button data-tab="vfx">✨ 特效粒子 (9)</button>
+    <button data-tab="scenes">🏝️ 背景＆地圖 (6)</button>
+  </div>
+</header>
+
+<main>
+  <!-- 1. Interactive Alignment Lab -->
+  <section id="tab-lab" class="active">
+    <div class="lab-grid">
+      <!-- Launcher Pivot Tester -->
+      <div class="lab-box">
+        <h3>🎯 發射台底座＋砲管旋轉軸心測試</h3>
+        <div class="lab-canvas bg-beach-light" id="launcherStage">
+          <div style="position:relative; width:220px; height:240px;">
+            <img id="labBarrel" src="../assets/sliced/ui/launcher/launcher_barrel_light.png"
+                 style="position:absolute; left:50%; bottom:58px; width:132px; transform-origin:50% 62%; transform:translateX(-50%) rotate(0deg); z-index:2;" />
+            <img id="labBase" src="../assets/sliced/ui/launcher/launcher_base_light.png"
+                 style="position:absolute; left:50%; bottom:12px; width:150px; transform:translateX(-50%); z-index:3; pointer-events:none;" />
+            <div id="pivotDot" style="position:absolute; width:10px; height:10px; border-radius:50%; background:#ef4444; border:2px solid #fff; left:50%; bottom:110px; transform:translate(-50%,50%); z-index:5; pointer-events:none;"></div>
+          </div>
+        </div>
+        <div class="lab-controls">
+          <button id="btnLauncherLight" class="active">淺色發射台</button>
+          <button id="btnLauncherDark">深色發射台</button>
+          <label>旋轉角度：<input type="range" id="rngAngle" min="-75" max="75" value="0" /><span id="valAngle">0°</span></label>
+          <label>砲管高度：<input type="range" id="rngBarrelY" min="20" max="110" value="58" /><span id="valBarrelY">58px</span></label>
+          <label>圖層順序：
+            <select id="selBarrelOrder">
+              <option value="behind">砲管在底座後方</option>
+              <option value="front">砲管在底座前方</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Pet Pose & Baseline Tester -->
+      <div class="lab-box">
+        <h3>🐾 寵物 9 動作＆腳底基準線測試</h3>
+        <div class="lab-canvas bg-beach-light" id="petStage">
+          <div style="position:relative; width:220px; height:220px;">
+            <img id="labPetImg" class="anim-bounce" src="../assets/sliced/characters/cat/01_idle.png" style="width:220px; height:220px; display:block;" />
+            <div class="crosshair"></div>
+            <div class="baseline" style="top:93.75%;"></div>
+          </div>
+        </div>
+        <div class="lab-controls">
+          <button class="pet-sel active" data-pet="cat">白貓</button>
+          <button class="pet-sel" data-pet="shiba">柴犬</button>
+          <button class="pet-sel" data-pet="rabbit">垂耳兔</button>
+          <button class="pet-sel" data-pet="hamster">倉鼠</button>
+          <label><input type="checkbox" id="chkPetBounce" checked /> 呼吸彈跳</label>
+          <button id="btnPetAuto">▶ 自動輪播</button>
+        </div>
+        <div class="pose-btns" id="petPoseBtns"></div>
+      </div>
+
+      <!-- Hex Grid Bubble Alignment Tester -->
+      <div class="lab-box">
+        <h3>🔴 六角網格泡泡貼合與炸彈引信測試</h3>
+        <div class="lab-canvas bg-beach-light" id="hexStage">
+          <div class="hex-grid" id="hexGrid"></div>
+        </div>
+        <div class="lab-controls">
+          <span style="color:var(--muted);">確認藍虛線圓（球體半徑）與每顆泡泡完美重疊，炸彈引信完整無裁切。</span>
+        </div>
+      </div>
+
+      <!-- Boss & Fever Bar Tester -->
+      <div class="lab-box">
+        <h3>👑 果凍史萊姆王 4 狀態測試</h3>
+        <div class="lab-canvas bg-beach-light" id="bossStage">
+          <div style="position:relative; width:240px; height:240px;">
+            <img id="labBossImg" class="anim-bounce" src="../assets/sliced/bosses/w1_slime_01_idle.png" style="width:240px; height:240px; display:block;" />
+            <div class="crosshair"></div>
+            <div class="baseline" style="top:94.5%;"></div>
+          </div>
+        </div>
+        <div class="pose-btns" id="bossStateBtns"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Bubbles -->
+  <section id="tab-bubbles">
+    <h2>定案版寶石三色泡泡與 6 種機關球（統一 256×256，球心精準置中）</h2>
+    <div class="grid" id="grid-bubbles"></div>
+  </section>
+
+  <!-- 3. Characters -->
+  <section id="tab-characters">
+    <div id="wrap-characters"></div>
+  </section>
+
+  <!-- 4. Bosses -->
+  <section id="tab-bosses">
+    <h2>World 1 Boss：果凍史萊姆王（統一 512×512，底部基準線對齊）</h2>
+    <div class="grid wide" id="grid-bosses"></div>
+  </section>
+
+  <!-- 5. Launcher & Core UI -->
+  <section id="tab-ui">
+    <h2>發射台拆件（淺色／深色）</h2>
+    <div class="grid wide" id="grid-launcher"></div>
+    <h2>核心 UI 套件（淺色模式）</h2>
+    <div class="grid" id="grid-ui-light"></div>
+    <h2>核心 UI 套件（深色模式）</h2>
+    <div class="grid" id="grid-ui-dark"></div>
+  </section>
+
+  <!-- 6. Badges, Panels, Logo -->
+  <section id="tab-extra_ui">
+    <h2>遊戲標題 Logo（已自動去多餘透明邊）</h2>
+    <div class="grid wide" id="grid-logo"></div>
+    <h2>過關結算與系統彈窗底板（淺色／深色）</h2>
+    <div class="grid wide" id="grid-panels"></div>
+    <h2>4 大流派天賦樹與魔法徽章（統一 256×256 置中）</h2>
+    <div class="grid" id="grid-badges"></div>
+  </section>
+
+  <!-- 7. VFX -->
+  <section id="tab-vfx">
+    <h2>消除、爆炸、閃電與連擊特效粒子（統一 320×320 置中）</h2>
+    <div class="grid" id="grid-vfx"></div>
+  </section>
+
+  <!-- 8. Backgrounds & Maps -->
+  <section id="tab-scenes">
+    <h2>World 1 蘇打海灘純背景（淺色／深色 × 一般／Fever）</h2>
+    <div class="grid wide" id="grid-backgrounds"></div>
+    <h2>World 1 小島關卡地圖（淺色／深色）</h2>
+    <div class="grid wide" id="grid-maps"></div>
+  </section>
+</main>
+
+<script>
+const MANIFEST = {"backgrounds": [{"id": "w1_light_normal", "label": "蘇打海灘（淺色一般）", "path": "assets/backgrounds/w1_soda_beach_light_normal.jpg"}, {"id": "w1_light_fever", "label": "蘇打海灘（淺色 Fever）", "path": "assets/backgrounds/w1_soda_beach_light_fever.jpg"}, {"id": "w1_dark_normal", "label": "星夜海灘（深色一般）", "path": "assets/backgrounds/w1_soda_beach_dark_normal.jpg"}, {"id": "w1_dark_fever", "label": "極光星夜（深色 Fever）", "path": "assets/backgrounds/w1_soda_beach_dark_fever.jpg"}], "maps": [{"id": "w1_map_light", "label": "小島地圖（淺色）", "path": "assets/maps/w1_island_map_light.jpg"}, {"id": "w1_map_dark", "label": "小島地圖（深色）", "path": "assets/maps/w1_island_map_dark.jpg"}], "bubbles": [{"path": "assets/sliced/bubbles/bubble_red.png", "width": 256, "height": 256, "id": "bubble_red", "label": "深寶石紅球", "anchor": [0.5, 0.5], "sphereDiameter": 176}, {"path": "assets/sliced/bubbles/bubble_yellow.png", "width": 256, "height": 256, "id": "bubble_yellow", "label": "金琥珀黃球", "anchor": [0.5, 0.5], "sphereDiameter": 176}, {"path": "assets/sliced/bubbles/bubble_blue.png", "width": 256, "height": 256, "id": "bubble_blue", "label": "深鈷藍球", "anchor": [0.5, 0.5], "sphereDiameter": 176}, {"path": "assets/sliced/bubbles/bubble_bomb.png", "width": 256, "height": 256, "id": "bubble_bomb", "label": "星芒炸彈球", "anchor": [0.5, 0.5], "sphereDiameter": 176}, {"path": "assets/sliced/bubbles/bubble_rainbow.png", "width": 256, "height": 256, "id": "bubble_rainbow", "label": "彩虹萬用球", "anchor": [0.5, 0.5], "sphereDiameter": 176}, {"path": "assets/sliced/bubbles/bubble_ice.png", "width": 256, "height": 256, "id": "bubble_ice", "label": "冰凍雪花球", "anchor": [0.5, 0.5], "sphereDiameter": 176}, {"path": "assets/sliced/bubbles/bubble_stone.png", "width": 256, "height": 256, "id": "bubble_stone", "label": "岩石阻礙球", "anchor": [0.5, 0.5], "sphereDiameter": 176}, {"path": "assets/sliced/bubbles/bubble_rescue_starfish.png", "width": 256, "height": 256, "id": "bubble_rescue_starfish", "label": "救援海星球", "anchor": [0.5, 0.5], "sphereDiameter": 176}, {"path": "assets/sliced/bubbles/bubble_dye.png", "width": 256, "height": 256, "id": "bubble_dye", "label": "三色染色球", "anchor": [0.5, 0.5], "sphereDiameter": 176}], "characters": {"cat": {"name": "白貓", "poses": [{"path": "assets/sliced/characters/cat/01_idle.png", "width": 320, "height": 320, "id": "01_idle", "label": "待機揮手", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/cat/02_aim.png", "width": 320, "height": 320, "id": "02_aim", "label": "專注瞄準", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/cat/03_shoot.png", "width": 320, "height": 320, "id": "03_shoot", "label": "推球發射", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/cat/04_combo.png", "width": 320, "height": 320, "id": "04_combo", "label": "連擊歡呼", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/cat/05_fever.png", "width": 320, "height": 320, "id": "05_fever", "label": "Fever跳舞", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/cat/06_victory.png", "width": 320, "height": 320, "id": "06_victory", "label": "過關舉星", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/cat/07_run.png", "width": 320, "height": 320, "id": "07_run", "label": "小碎步奔跑", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/cat/08_collect.png", "width": 320, "height": 320, "id": "08_collect", "label": "跑動接金幣", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/cat/09_danger.png", "width": 320, "height": 320, "id": "09_danger", "label": "危機流汗", "anchor": [0.5, 0.9375]}]}, "shiba": {"name": "柴犬", "poses": [{"path": "assets/sliced/characters/shiba/01_idle.png", "width": 320, "height": 320, "id": "01_idle", "label": "待機揮手", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/shiba/02_aim.png", "width": 320, "height": 320, "id": "02_aim", "label": "專注瞄準", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/shiba/03_shoot.png", "width": 320, "height": 320, "id": "03_shoot", "label": "推球發射", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/shiba/04_combo.png", "width": 320, "height": 320, "id": "04_combo", "label": "連擊歡呼", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/shiba/05_fever.png", "width": 320, "height": 320, "id": "05_fever", "label": "Fever跳舞", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/shiba/06_victory.png", "width": 320, "height": 320, "id": "06_victory", "label": "過關舉星", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/shiba/07_run.png", "width": 320, "height": 320, "id": "07_run", "label": "小碎步奔跑", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/shiba/08_collect.png", "width": 320, "height": 320, "id": "08_collect", "label": "跑動接金幣", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/shiba/09_danger.png", "width": 320, "height": 320, "id": "09_danger", "label": "危機流汗", "anchor": [0.5, 0.9375]}]}, "rabbit": {"name": "垂耳兔", "poses": [{"path": "assets/sliced/characters/rabbit/01_idle.png", "width": 320, "height": 320, "id": "01_idle", "label": "待機揮手", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/rabbit/02_aim.png", "width": 320, "height": 320, "id": "02_aim", "label": "專注瞄準", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/rabbit/03_shoot.png", "width": 320, "height": 320, "id": "03_shoot", "label": "推球發射", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/rabbit/04_combo.png", "width": 320, "height": 320, "id": "04_combo", "label": "連擊歡呼", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/rabbit/05_fever.png", "width": 320, "height": 320, "id": "05_fever", "label": "Fever跳舞", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/rabbit/06_victory.png", "width": 320, "height": 320, "id": "06_victory", "label": "過關舉星", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/rabbit/07_run.png", "width": 320, "height": 320, "id": "07_run", "label": "小碎步奔跑", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/rabbit/08_collect.png", "width": 320, "height": 320, "id": "08_collect", "label": "跑動接金幣", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/rabbit/09_danger.png", "width": 320, "height": 320, "id": "09_danger", "label": "危機流汗", "anchor": [0.5, 0.9375]}]}, "hamster": {"name": "倉鼠", "poses": [{"path": "assets/sliced/characters/hamster/01_idle.png", "width": 320, "height": 320, "id": "01_idle", "label": "待機揮手", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/hamster/02_aim.png", "width": 320, "height": 320, "id": "02_aim", "label": "專注瞄準", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/hamster/03_shoot.png", "width": 320, "height": 320, "id": "03_shoot", "label": "推球發射", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/hamster/04_combo.png", "width": 320, "height": 320, "id": "04_combo", "label": "連擊歡呼", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/hamster/05_fever.png", "width": 320, "height": 320, "id": "05_fever", "label": "Fever跳舞", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/hamster/06_victory.png", "width": 320, "height": 320, "id": "06_victory", "label": "過關舉星", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/hamster/07_run.png", "width": 320, "height": 320, "id": "07_run", "label": "小碎步奔跑", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/hamster/08_collect.png", "width": 320, "height": 320, "id": "08_collect", "label": "跑動接金幣", "anchor": [0.5, 0.9375]}, {"path": "assets/sliced/characters/hamster/09_danger.png", "width": 320, "height": 320, "id": "09_danger", "label": "危機流汗", "anchor": [0.5, 0.9375]}]}}, "bosses": [{"path": "assets/sliced/bosses/w1_slime_01_idle.png", "width": 512, "height": 512, "id": "w1_slime_01_idle", "label": "得意待機", "anchor": [0.5, 0.9453125]}, {"path": "assets/sliced/bosses/w1_slime_02_hit.png", "width": 512, "height": 512, "id": "w1_slime_02_hit", "label": "被砸暈眩", "anchor": [0.5, 0.9453125]}, {"path": "assets/sliced/bosses/w1_slime_03_charge.png", "width": 512, "height": 512, "id": "w1_slime_03_charge", "label": "蓄力搗蛋", "anchor": [0.5, 0.9453125]}, {"path": "assets/sliced/bosses/w1_slime_04_cry.png", "width": 512, "height": 512, "id": "w1_slime_04_cry", "label": "破盾大哭", "anchor": [0.5, 0.9453125]}], "launcher": {"light": [{"path": "assets/sliced/ui/launcher/launcher_base_light.png", "width": 542, "height": 442, "id": "base", "label": "發射台底座", "pivot": [0.5, 0.34]}, {"path": "assets/sliced/ui/launcher/launcher_barrel_light.png", "width": 542, "height": 720, "id": "barrel", "label": "可旋轉砲管", "pivot": [0.5, 0.62]}], "dark": [{"path": "assets/sliced/ui/launcher/launcher_base_dark.png", "width": 453, "height": 408, "id": "base", "label": "發射台底座", "pivot": [0.5, 0.25]}, {"path": "assets/sliced/ui/launcher/launcher_barrel_dark.png", "width": 522, "height": 636, "id": "barrel", "label": "可旋轉砲管", "pivot": [0.5, 0.64]}]}, "ui_core": {"light": [{"path": "assets/sliced/ui/core_light/hud_bar.png", "width": 942, "height": 195, "id": "hud_bar", "label": "頂部狀態欄"}, {"path": "assets/sliced/ui/core_light/fever_frame.png", "width": 368, "height": 214, "id": "fever_frame", "label": "Fever 能量外框"}, {"path": "assets/sliced/ui/core_light/fever_fill.png", "width": 331, "height": 174, "id": "fever_fill", "label": "Fever 彩虹填充條"}, {"path": "assets/sliced/ui/core_light/next_slot.png", "width": 166, "height": 452, "id": "next_slot", "label": "待發球槽（3格）"}, {"path": "assets/sliced/ui/core_light/btn_pause.png", "width": 160, "height": 167, "id": "btn_pause", "label": "暫停按鈕"}, {"path": "assets/sliced/ui/core_light/btn_replay.png", "width": 160, "height": 168, "id": "btn_replay", "label": "重玩按鈕"}, {"path": "assets/sliced/ui/core_light/btn_settings.png", "width": 160, "height": 167, "id": "btn_settings", "label": "設定按鈕"}, {"path": "assets/sliced/ui/core_light/btn_theme.png", "width": 159, "height": 167, "id": "btn_theme", "label": "深淺切換鈕"}, {"path": "assets/sliced/ui/core_light/icon_star_on.png", "width": 157, "height": 155, "id": "icon_star_on", "label": "亮金星星"}, {"path": "assets/sliced/ui/core_light/icon_star_off.png", "width": 157, "height": 155, "id": "icon_star_off", "label": "空星星"}, {"path": "assets/sliced/ui/core_light/icon_coin.png", "width": 155, "height": 155, "id": "icon_coin", "label": "金幣圖示"}, {"path": "assets/sliced/ui/core_light/icon_heart.png", "width": 155, "height": 136, "id": "icon_heart", "label": "愛心圖示"}], "dark": [{"path": "assets/sliced/ui/core_dark/hud_bar.png", "width": 696, "height": 148, "id": "hud_bar", "label": "頂部狀態欄"}, {"path": "assets/sliced/ui/core_dark/fever_frame.png", "width": 672, "height": 158, "id": "fever_frame", "label": "Fever 能量外框"}, {"path": "assets/sliced/ui/core_dark/fever_fill.png", "width": 596, "height": 133, "id": "fever_fill", "label": "Fever 彩虹填充條"}, {"path": "assets/sliced/ui/core_dark/next_slot.png", "width": 174, "height": 493, "id": "next_slot", "label": "待發球槽（3格）"}, {"path": "assets/sliced/ui/core_dark/btn_pause.png", "width": 177, "height": 182, "id": "btn_pause", "label": "暫停按鈕"}, {"path": "assets/sliced/ui/core_dark/btn_replay.png", "width": 176, "height": 182, "id": "btn_replay", "label": "重玩按鈕"}, {"path": "assets/sliced/ui/core_dark/btn_settings.png", "width": 177, "height": 182, "id": "btn_settings", "label": "設定按鈕"}, {"path": "assets/sliced/ui/core_dark/btn_theme.png", "width": 177, "height": 182, "id": "btn_theme", "label": "深淺切換鈕"}, {"path": "assets/sliced/ui/core_dark/icon_star_on.png", "width": 207, "height": 205, "id": "icon_star_on", "label": "亮金星星"}, {"path": "assets/sliced/ui/core_dark/icon_star_off.png", "width": 177, "height": 176, "id": "icon_star_off", "label": "空星星"}, {"path": "assets/sliced/ui/core_dark/icon_coin.png", "width": 172, "height": 173, "id": "icon_coin", "label": "金幣圖示"}, {"path": "assets/sliced/ui/core_dark/icon_heart.png", "width": 211, "height": 185, "id": "icon_heart", "label": "愛心圖示"}]}, "panels": [{"path": "assets/sliced/ui/panels/panel_clear_light.png", "width": 440, "height": 386, "id": "panel_clear_light", "label": "過關結算底板（淺色）"}, {"path": "assets/sliced/ui/panels/panel_clear_dark.png", "width": 444, "height": 386, "id": "panel_clear_dark", "label": "過關結算底板（深色）"}, {"path": "assets/sliced/ui/panels/panel_system_light.png", "width": 435, "height": 511, "id": "panel_system_light", "label": "天賦／圖鑑視窗（淺色）"}, {"path": "assets/sliced/ui/panels/panel_system_dark.png", "width": 441, "height": 511, "id": "panel_system_dark", "label": "天賦／圖鑑視窗（深色）"}], "badges": [{"path": "assets/sliced/ui/badges/badge_bomb_1.png", "width": 256, "height": 256, "id": "badge_bomb_1", "label": "爆破流：炸彈生成"}, {"path": "assets/sliced/ui/badges/badge_bomb_2.png", "width": 256, "height": 256, "id": "badge_bomb_2", "label": "爆破流：連鎖引爆"}, {"path": "assets/sliced/ui/badges/badge_bomb_3.png", "width": 256, "height": 256, "id": "badge_bomb_3", "label": "爆破流：大範圍衝擊"}, {"path": "assets/sliced/ui/badges/badge_laser_1.png", "width": 256, "height": 256, "id": "badge_laser_1", "label": "雷射流：牆壁反彈"}, {"path": "assets/sliced/ui/badges/badge_laser_2.png", "width": 256, "height": 256, "id": "badge_laser_2", "label": "雷射流：閃電連鎖"}, {"path": "assets/sliced/ui/badges/badge_laser_3.png", "width": 256, "height": 256, "id": "badge_laser_3", "label": "雷射流：穿透光束"}, {"path": "assets/sliced/ui/badges/badge_avalanche_1.png", "width": 256, "height": 256, "id": "badge_avalanche_1", "label": "雪崩流：雪崩瀑布"}, {"path": "assets/sliced/ui/badges/badge_avalanche_2.png", "width": 256, "height": 256, "id": "badge_avalanche_2", "label": "雪崩流：落地衝擊"}, {"path": "assets/sliced/ui/badges/badge_avalanche_3.png", "width": 256, "height": 256, "id": "badge_avalanche_3", "label": "雪崩流：掉落變金幣"}, {"path": "assets/sliced/ui/badges/badge_fever_1.png", "width": 256, "height": 256, "id": "badge_fever_1", "label": "狂熱流：Fever 加速"}, {"path": "assets/sliced/ui/badges/badge_fever_2.png", "width": 256, "height": 256, "id": "badge_fever_2", "label": "狂熱流：時間延長"}, {"path": "assets/sliced/ui/badges/badge_fever_3.png", "width": 256, "height": 256, "id": "badge_fever_3", "label": "狂熱流：狂熱炸彈雨"}], "vfx": [{"path": "assets/sliced/vfx/vfx_pop_splash.png", "width": 320, "height": 320, "id": "vfx_pop_splash", "label": "泡泡爆裂水花", "anchor": [0.5, 0.5]}, {"path": "assets/sliced/vfx/vfx_bomb_boom.png", "width": 320, "height": 320, "id": "vfx_bomb_boom", "label": "炸彈爆炸火花", "anchor": [0.5, 0.5]}, {"path": "assets/sliced/vfx/vfx_lightning.png", "width": 320, "height": 320, "id": "vfx_lightning", "label": "電擊閃電光束", "anchor": [0.5, 0.5]}, {"path": "assets/sliced/vfx/vfx_star_burst.png", "width": 320, "height": 320, "id": "vfx_star_burst", "label": "金色星星閃光", "anchor": [0.5, 0.5]}, {"path": "assets/sliced/vfx/vfx_rainbow_ring.png", "width": 320, "height": 320, "id": "vfx_rainbow_ring", "label": "彩虹擴散光環", "anchor": [0.5, 0.5]}, {"path": "assets/sliced/vfx/vfx_confetti.png", "width": 320, "height": 320, "id": "vfx_confetti", "label": "慶祝彩帶紙花", "anchor": [0.5, 0.5]}, {"path": "assets/sliced/vfx/vfx_ice_shatter.png", "width": 320, "height": 320, "id": "vfx_ice_shatter", "label": "冰晶碎裂特效", "anchor": [0.5, 0.5]}, {"path": "assets/sliced/vfx/vfx_coin_trail.png", "width": 320, "height": 320, "id": "vfx_coin_trail", "label": "金幣飛行軌跡", "anchor": [0.5, 0.5]}, {"path": "assets/sliced/vfx/vfx_combo_hearts.png", "width": 320, "height": 320, "id": "vfx_combo_hearts", "label": "連擊愛心與音符", "anchor": [0.5, 0.5]}], "logo": [{"path": "assets/sliced/ui/game_title_logo.png", "width": 947, "height": 508, "id": "game_title_logo", "label": "遊戲標題 Logo"}]};
+
+let currentBg = "bg-checker-light";
+
+function makeCard(item, opts = {}) {
+  const card = document.createElement("div");
+  card.className = "card";
+  const stage = document.createElement("div");
+  stage.className = "stage " + (opts.tall ? "tall " : "") + currentBg;
+  const wrap = document.createElement("div");
+  wrap.className = "sprite-wrap";
+  wrap.style.maxWidth = "88%";
+  wrap.style.maxHeight = "88%";
+  const img = document.createElement("img");
+  img.src = "../" + item.path;
+  img.alt = item.label || item.id;
+  img.style.maxHeight = opts.tall ? "210px" : "145px";
+  img.style.maxWidth = "100%";
+  wrap.appendChild(img);
+
+  const ch = document.createElement("div");
+  ch.className = "crosshair";
+  wrap.appendChild(ch);
+
+  if (item.anchor && item.anchor[1] > 0.7) {
+    const bl = document.createElement("div");
+    bl.className = "baseline";
+    bl.style.top = (item.anchor[1] * 100).toFixed(2) + "%";
+    wrap.appendChild(bl);
+  }
+
+  stage.appendChild(wrap);
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  const dims = item.width ? `${item.width}×${item.height}` : "背景圖";
+  meta.innerHTML = `<div class="title">${item.label || item.id}</div><div class="sub">${dims} · ${item.path.split("/").pop()}</div>`;
+  card.appendChild(stage);
+  card.appendChild(meta);
+  return card;
+}
+
+function renderAll() {
+  // Bubbles
+  const gb = document.getElementById("grid-bubbles");
+  MANIFEST.bubbles.forEach(item => gb.appendChild(makeCard(item)));
+
+  // Characters
+  const wc = document.getElementById("wrap-characters");
+  Object.entries(MANIFEST.characters).forEach(([pid, pdata]) => {
+    const h2 = document.createElement("h2");
+    h2.textContent = `${pdata.name}（${pid}）9 動作精靈圖（統一 320×320，腳底對齊 y=300）`;
+    wc.appendChild(h2);
+    const g = document.createElement("div");
+    g.className = "grid";
+    pdata.poses.forEach(p => g.appendChild(makeCard(p)));
+    wc.appendChild(g);
+  });
+
+  // Bosses
+  const gboss = document.getElementById("grid-bosses");
+  MANIFEST.bosses.forEach(item => gboss.appendChild(makeCard(item, { tall: true })));
+
+  // Launcher
+  const gl = document.getElementById("grid-launcher");
+  ["light", "dark"].forEach(theme => {
+    MANIFEST.launcher[theme].forEach(item => {
+      gl.appendChild(makeCard({ ...item, label: `${theme === "light" ? "淺色" : "深色"}｜${item.label}` }, { tall: true }));
+    });
+  });
+
+  // UI Core
+  const guil = document.getElementById("grid-ui-light");
+  MANIFEST.ui_core.light.forEach(item => guil.appendChild(makeCard(item)));
+  const guid = document.getElementById("grid-ui-dark");
+  MANIFEST.ui_core.dark.forEach(item => guid.appendChild(makeCard(item)));
+
+  // Logo, Panels, Badges
+  const glogo = document.getElementById("grid-logo");
+  MANIFEST.logo.forEach(item => glogo.appendChild(makeCard(item, { tall: true })));
+  const gp = document.getElementById("grid-panels");
+  MANIFEST.panels.forEach(item => gp.appendChild(makeCard(item, { tall: true })));
+  const gbad = document.getElementById("grid-badges");
+  MANIFEST.badges.forEach(item => gbad.appendChild(makeCard(item)));
+
+  // VFX
+  const gv = document.getElementById("grid-vfx");
+  MANIFEST.vfx.forEach(item => gv.appendChild(makeCard(item)));
+
+  // Backgrounds & Maps
+  const gbg = document.getElementById("grid-backgrounds");
+  MANIFEST.backgrounds.forEach(item => gbg.appendChild(makeCard(item, { tall: true })));
+  const gmap = document.getElementById("grid-maps");
+  MANIFEST.maps.forEach(item => gmap.appendChild(makeCard(item, { tall: true })));
+}
+
+// Tabs
+document.getElementById("tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-tab]");
+  if (!btn) return;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.querySelectorAll("main > section").forEach(s => s.classList.remove("active"));
+  document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+});
+
+// Global BG & Overlays
+document.getElementById("bgSelect").addEventListener("change", (e) => {
+  currentBg = e.target.value;
+  document.querySelectorAll(".stage, .lab-canvas").forEach(el => {
+    el.classList.remove("bg-checker-light", "bg-checker-dark", "bg-beach-light", "bg-beach-dark");
+    el.classList.add(currentBg);
+  });
+});
+document.getElementById("chkCrosshair").addEventListener("change", (e) => {
+  document.body.classList.toggle("show-crosshair", e.target.checked);
+});
+document.getElementById("chkBounds").addEventListener("change", (e) => {
+  document.body.classList.toggle("show-bounds", e.target.checked);
+});
+
+// --- Interactive Lab ---
+// 1. Launcher
+const labBarrel = document.getElementById("labBarrel");
+const labBase = document.getElementById("labBase");
+const rngAngle = document.getElementById("rngAngle");
+const rngBarrelY = document.getElementById("rngBarrelY");
+const selBarrelOrder = document.getElementById("selBarrelOrder");
+
+function updateLauncher() {
+  const deg = rngAngle.value;
+  const by = rngBarrelY.value;
+  document.getElementById("valAngle").textContent = deg + "°";
+  document.getElementById("valBarrelY").textContent = by + "px";
+  labBarrel.style.bottom = by + "px";
+  labBarrel.style.transform = `translateX(-50%) rotate(${deg}deg)`;
+  labBarrel.style.zIndex = selBarrelOrder.value === "front" ? 4 : 2;
+}
+rngAngle.addEventListener("input", updateLauncher);
+rngBarrelY.addEventListener("input", updateLauncher);
+selBarrelOrder.addEventListener("change", updateLauncher);
+
+document.getElementById("btnLauncherLight").addEventListener("click", (e) => {
+  e.target.classList.add("active");
+  document.getElementById("btnLauncherDark").classList.remove("active");
+  labBarrel.src = "../assets/sliced/ui/launcher/launcher_barrel_light.png";
+  labBase.src = "../assets/sliced/ui/launcher/launcher_base_light.png";
+  document.getElementById("launcherStage").className = "lab-canvas bg-beach-light";
+});
+document.getElementById("btnLauncherDark").addEventListener("click", (e) => {
+  e.target.classList.add("active");
+  document.getElementById("btnLauncherLight").classList.remove("active");
+  labBarrel.src = "../assets/sliced/ui/launcher/launcher_barrel_dark.png";
+  labBase.src = "../assets/sliced/ui/launcher/launcher_base_dark.png";
+  document.getElementById("launcherStage").className = "lab-canvas bg-beach-dark";
+});
+
+// 2. Pet Pose Tester
+let currentPet = "cat";
+let currentPoseIdx = 0;
+let autoTimer = null;
+const labPetImg = document.getElementById("labPetImg");
+const petPoseBtns = document.getElementById("petPoseBtns");
+
+function renderPetPoseButtons() {
+  petPoseBtns.innerHTML = "";
+  MANIFEST.characters[currentPet].poses.forEach((p, idx) => {
+    const b = document.createElement("button");
+    b.textContent = p.label;
+    if (idx === currentPoseIdx) b.classList.add("active");
+    b.addEventListener("click", () => {
+      currentPoseIdx = idx;
+      labPetImg.src = "../" + p.path;
+      renderPetPoseButtons();
+    });
+    petPoseBtns.appendChild(b);
+  });
+}
+document.querySelectorAll(".pet-sel").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".pet-sel").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentPet = btn.dataset.pet;
+    labPetImg.src = "../" + MANIFEST.characters[currentPet].poses[currentPoseIdx].path;
+    renderPetPoseButtons();
+  });
+});
+document.getElementById("chkPetBounce").addEventListener("change", (e) => {
+  labPetImg.classList.toggle("anim-bounce", e.target.checked);
+});
+document.getElementById("btnPetAuto").addEventListener("click", (e) => {
+  if (autoTimer) {
+    clearInterval(autoTimer);
+    autoTimer = null;
+    e.target.textContent = "▶ 自動輪播";
+    e.target.classList.remove("active");
+  } else {
+    e.target.textContent = "⏸ 停止輪播";
+    e.target.classList.add("active");
+    autoTimer = setInterval(() => {
+      currentPoseIdx = (currentPoseIdx + 1) % 9;
+      labPetImg.src = "../" + MANIFEST.characters[currentPet].poses[currentPoseIdx].path;
+      renderPetPoseButtons();
+    }, 850);
+  }
+});
+
+// 3. Hex Grid Preview
+const hexGrid = document.getElementById("hexGrid");
+const hexRows = [
+  [0, 1, 2, 0, 1],
+  [2, 3, 4, 5],
+  [6, 7, 8, 0, 2],
+];
+hexRows.forEach(row => {
+  const rEl = document.createElement("div");
+  rEl.className = "hex-row";
+  row.forEach(idx => {
+    const cell = document.createElement("div");
+    cell.className = "hex-cell";
+    const img = document.createElement("img");
+    img.src = "../" + MANIFEST.bubbles[idx].path;
+    cell.appendChild(img);
+    rEl.appendChild(cell);
+  });
+  hexGrid.appendChild(rEl);
+});
+
+// 4. Boss Tester
+const bossBtns = document.getElementById("bossStateBtns");
+const labBossImg = document.getElementById("labBossImg");
+MANIFEST.bosses.forEach((b, idx) => {
+  const btn = document.createElement("button");
+  btn.textContent = b.label;
+  if (idx === 0) btn.classList.add("active");
+  btn.addEventListener("click", () => {
+    bossBtns.querySelectorAll("button").forEach(x => x.classList.remove("active"));
+    btn.classList.add("active");
+    labBossImg.src = "../" + b.path;
+  });
+  bossBtns.appendChild(btn);
+});
+
+renderAll();
+renderPetPoseButtons();
+</script>
+</body>
+</html>
