@@ -16,6 +16,7 @@
       this.bgmTimer = null;
       this.bgmStep = 0;
       this._bombNoiseBuffer = null;
+      this._unlocked = false;
     }
 
     ensureContext() {
@@ -23,13 +24,34 @@
         const AudioCtx = global.AudioContext || global.webkitAudioContext;
         if (AudioCtx) this.ctx = new AudioCtx();
       }
-      if (this.ctx && this.ctx.state === "suspended") {
+      if (this.ctx && this.ctx.state !== "running") {
         this.ctx.resume().catch(() => {});
       }
-      if (this.bgmEnabled && !this.bgmTimer) {
+      if (this.bgmEnabled && !this.bgmTimer && (!global.document || !global.document.hidden)) {
         this.startBGM();
       }
       return this.ctx;
+    }
+
+    unlock() {
+      const ctx = this.ensureContext();
+      if (!ctx || this._unlocked) return;
+      try {
+        const buf = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+        this._unlocked = true;
+      } catch (e) {}
+    }
+
+    setBackgrounded(hidden) {
+      if (hidden) {
+        this.stopBGM();
+      } else if (this.bgmEnabled) {
+        this.ensureContext();
+      }
     }
 
     playTone({ freq = 440, endFreq = null, type = "sine", duration = 0.12, gain = 0.18, delay = 0 }) {

@@ -53,7 +53,12 @@
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.resizeCanvas();
       window.addEventListener("resize", () => this.resizeCanvas());
+      window.addEventListener("orientationchange", () => setTimeout(() => this.resizeCanvas(), 120));
       document.addEventListener("fullscreenchange", () => setTimeout(() => this.resizeCanvas(), 60));
+      document.addEventListener("webkitfullscreenchange", () => setTimeout(() => this.resizeCanvas(), 60));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", () => this.resizeCanvas());
+      }
 
       this.save = this.loadSave();
       this.theme = this.save.theme || "light";
@@ -85,6 +90,7 @@
       // Shooter & Queue
       this.aimAngle = -Math.PI / 2;
       this.isPointerDown = false;
+      this.aimCanceled = false;
       this.currentBubble = "red";
       this.queue = ["yellow", "blue", "red"];
       this.flying = null;
@@ -327,13 +333,14 @@
 
     setPaused(flag) {
       this.paused = Boolean(flag);
-      if (this.paused) this.isPointerDown = false;
+      if (this.paused) { this.isPointerDown = false; this.aimCanceled = false; }
     }
 
     openMap() {
       this.state = "map";
       this.paused = false;
       this.isPointerDown = false;
+      this.aimCanceled = false;
       this.feverActive = false;
       this.sound.setFever(false);
       if (this.ui && this.ui.onOpenMap) this.ui.onOpenMap();
@@ -343,6 +350,7 @@
       this.sound.ensureContext();
       this.paused = false;
       this.isPointerDown = false;
+      this.aimCanceled = false;
       this._lastHudKey = "";
       this.setupStage(stageId, true);
       this.state = "playing";
@@ -630,8 +638,9 @@
     // --- Input Handling ---
     getCanvasPoint(e) {
       const rect = this.canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const touch = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+      const clientX = touch ? touch.clientX : e.clientX;
+      const clientY = touch ? touch.clientY : e.clientY;
       const px = clientX - rect.left;
       const py = clientY - rect.top;
       return {
@@ -653,42 +662,67 @@
 
     bindInputs() {
       const onDown = (e) => {
+        if (this.sound && this.sound.unlock) this.sound.unlock();
         if (this.state !== "playing" || this.paused) return;
-        this.sound.ensureContext();
+        if (e.touches && e.touches.length > 1) {
+          this.isPointerDown = false;
+          this.aimCanceled = false;
+          return;
+        }
         const pt = this.getCanvasPoint(e);
-        if (Math.hypot(pt.x - NEXT_SLOT_X, pt.y - NEXT_SLOT_Y) < 62) {
+        if (Math.hypot(pt.x - NEXT_SLOT_X, pt.y - NEXT_SLOT_Y) < 64) {
           this.swapBubble();
           return;
         }
         // 點擊寵物本體也可以發動滿能大招
-        if (this.petSkillCharge >= 100 && Math.hypot(pt.x - this.pet.x, pt.y - (this.pet.y - 60)) < 68) {
+        if (this.petSkillCharge >= 100 && Math.hypot(pt.x - this.pet.x, pt.y - (this.pet.y - 60)) < 70) {
           this.triggerPetSkill();
           return;
         }
         this.isPointerDown = true;
-        this.updateAimFromPoint(pt);
+        this.aimCanceled = Boolean(e.touches) && pt.y > LAUNCHER_Y + 55;
+        if (!this.aimCanceled) this.updateAimFromPoint(pt);
         if (this.pet.poseTimer <= 0 && !this.feverActive) this.pet.pose = "02_aim";
       };
 
       const onMove = (e) => {
         if (this.state !== "playing" || this.paused) return;
+        if (e.touches && e.touches.length > 1) {
+          this.isPointerDown = false;
+          this.aimCanceled = false;
+          return;
+        }
         const pt = this.getCanvasPoint(e);
-        if (this.isPointerDown || !e.touches) this.updateAimFromPoint(pt);
+        if (this.isPointerDown && e.touches) {
+          this.aimCanceled = pt.y > LAUNCHER_Y + 55;
+        }
+        if ((this.isPointerDown && !this.aimCanceled) || !e.touches) {
+          this.updateAimFromPoint(pt);
+        }
       };
 
       const onUp = () => {
         if (!this.isPointerDown) return;
+        const canceled = this.aimCanceled;
         this.isPointerDown = false;
-        if (this.state === "playing" && !this.paused) this.fireBubble();
+        this.aimCanceled = false;
+        if (!canceled && this.state === "playing" && !this.paused) this.fireBubble();
+      };
+
+      const onCancel = () => {
+        this.isPointerDown = false;
+        this.aimCanceled = false;
       };
 
       this.canvas.addEventListener("mousedown", onDown);
       window.addEventListener("mousemove", onMove);
       window.addEventListener("mouseup", onUp);
+      window.addEventListener("blur", onCancel);
       this.canvas.addEventListener("contextmenu", (e) => { e.preventDefault(); this.swapBubble(); });
       this.canvas.addEventListener("touchstart", (e) => { e.preventDefault(); onDown(e); }, { passive: false });
       this.canvas.addEventListener("touchmove", (e) => { e.preventDefault(); onMove(e); }, { passive: false });
       this.canvas.addEventListener("touchend", (e) => { e.preventDefault(); onUp(e); }, { passive: false });
+      this.canvas.addEventListener("touchcancel", (e) => { e.preventDefault(); onCancel(); }, { passive: false });
       window.addEventListener("keydown", (e) => {
         const tag = e.target && e.target.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -1642,7 +1676,19 @@
 
       // 4. Aim Path
       if (this.state === "playing" && !this.flying) {
-        this.drawAimPath(ctx, this.computeAimPath());
+        if (this.aimCanceled) {
+          ctx.save();
+          ctx.font = '900 16px "PingFang TC", "Microsoft JhengHei", sans-serif';
+          ctx.textAlign = "center";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+          ctx.strokeText("放開取消發射", LAUNCHER_X, LAUNCHER_Y - 76);
+          ctx.fillStyle = "#fca5a5";
+          ctx.fillText("放開取消發射", LAUNCHER_X, LAUNCHER_Y - 76);
+          ctx.restore();
+        } else {
+          this.drawAimPath(ctx, this.computeAimPath());
+        }
       }
 
       // 5. Flying Bubble

@@ -20,12 +20,26 @@ body.theme-dark {
   --accent-2: #c084fc;
 }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button, .hud-pill.clickable, .pet-chip, .map-node {
+  touch-action: manipulation;
+}
 
 html, body {
+  position: fixed;
+  inset: 0;
   margin: 0; padding: 0;
-  width: 100vw; height: 100vh; height: 100dvh;
+  width: 100%; height: 100vh; height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
   background: #0b132b;
   font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", -apple-system, sans-serif;
   color: var(--hud-text);
@@ -35,9 +49,10 @@ html, body {
 #app-shell {
   position: fixed;
   inset: 0;
-  width: 100vw;
+  width: 100%;
   height: 100vh; height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #0f172a;
 }
 
@@ -52,9 +67,9 @@ html, body {
 /* Top HUD */
 #top-hud {
   position: absolute;
-  top: 12px;
-  left: 16px;
-  right: 16px;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -78,6 +93,7 @@ html, body {
   font-weight: 800;
   font-size: 13px;
   color: var(--hud-text);
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
 .hud-pill.clickable { cursor: pointer; transition: transform 0.12s; }
@@ -109,15 +125,16 @@ html, body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
   transition: transform 0.12s ease, background 0.2s;
 }
+.fs-btn.unsupported { display: none; }
 .fs-btn:hover { transform: scale(1.08); }
 .fs-btn:active { transform: scale(0.92); }
 
 /* Bottom Bar */
 #bottom-bar {
   position: absolute;
-  bottom: 12px;
-  left: 16px;
-  right: 16px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -244,16 +261,24 @@ body.theme-dark .action-chip {
 }
 
 .map-top-bar {
-  position: absolute; top: 12px; left: 16px; right: 16px;
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
   display: flex; align-items: center; justify-content: space-between; z-index: 25;
 }
 .map-bottom-bar {
-  position: absolute; bottom: 14px; left: 16px; right: 16px;
+  position: absolute;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
   display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 25;
 }
 
 .map-title-banner {
-  position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+  position: absolute;
+  top: calc(60px + env(safe-area-inset-top, 0px));
+  left: 50%; transform: translateX(-50%);
   background: var(--panel-bg); border: 2px solid var(--panel-border);
   border-radius: 999px; padding: 5px 18px;
   font-weight: 900; font-size: 15px; white-space: nowrap;
@@ -323,8 +348,11 @@ body.theme-dark .action-chip {
 .overlay {
   position: absolute; inset: 0; z-index: 30;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: rgba(15, 23, 42, 0.56); backdrop-filter: blur(6px);
-  padding: 16px; transition: opacity 0.25s ease, visibility 0.25s ease;
+  background: rgba(15, 23, 42, 0.56);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+  transition: opacity 0.25s ease, visibility 0.25s ease;
 }
 .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 .overlay.hidden * { pointer-events: none !important; }
@@ -343,7 +371,9 @@ body.theme-dark .action-chip {
 .subtitle-hint { margin-top: 14px; font-size: 14px; color: #f8fafc; text-shadow: 0 2px 6px rgba(0,0,0,0.65); text-align: center; }
 
 .modal-card {
-  width: min(94vw, 480px); max-height: 88vh; overflow-y: auto;
+  width: min(94vw, 480px); max-height: 86vh; max-height: 86dvh; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   background: var(--panel-bg); border: 3px solid var(--panel-border);
   border-radius: 22px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.48);
   color: var(--hud-text);
@@ -405,9 +435,31 @@ body.theme-dark .action-chip {
 #loading-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #f472b6, #fbbf24); transition: width 0.15s ease; }
 
 @media (max-width: 520px) {
-  #top-hud { top: 8px; left: 8px; right: 8px; }
-  #bottom-bar { bottom: 8px; left: 8px; right: 8px; }
-  .hud-pill { font-size: 11.5px; padding: 3px 8px 3px 5px; }
-  .icon-btn, .fs-btn { width: 34px; height: 34px; font-size: 15px; }
-  .pet-chip { width: 28px; height: 28px; }
+  #top-hud, .map-top-bar {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    align-items: flex-start;
+  }
+  #bottom-bar, .map-bottom-bar {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    gap: 6px;
+  }
+  .map-title-banner {
+    top: calc(54px + env(safe-area-inset-top, 0px));
+    font-size: 13.5px;
+    padding: 4px 14px;
+  }
+  .hud-center { gap: 4px; }
+  .hud-actions { gap: 4px; flex-shrink: 0; }
+  .hud-pill { font-size: 11.5px; padding: 4px 8px 4px 6px; }
+  .hud-pill img { width: 18px; height: 18px; }
+  .icon-btn, .fs-btn { width: 38px; height: 38px; font-size: 16px; }
+  .pet-chip { width: 32px; height: 32px; }
+  .skill-btn { padding: 8px 12px; font-size: 12.5px; }
+  .action-chip { padding: 9px 13px; font-size: 12.5px; }
+  .close-btn { width: 36px; height: 36px; }
+  .subtitle-hint { font-size: 12.5px; line-height: 1.5; }
 }

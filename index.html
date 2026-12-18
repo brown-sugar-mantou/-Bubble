@@ -2,9 +2,17 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="泡泡連環爆" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" id="meta-theme-color" content="#38bdf8" />
   <title>泡泡連環爆 × 狂熱升級</title>
   <link rel="icon" type="image/png" href="assets/sliced/bubbles/bubble_rainbow.png" />
+  <link rel="apple-touch-icon" href="assets/sliced/bubbles/bubble_rainbow.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
@@ -124,7 +132,7 @@
       <button id="btn-start" class="primary-btn" style="display:none;">進入蘇打小島 ▶</button>
       <div class="subtitle-hint">
         10 大關卡 × 果凍史萊姆王 Boss × 12 格天賦樹 × 寵物主動技<br />
-        拖曳瞄準放開發射 · 點擊球槽或空白鍵換球 · 按 E 放寵物大招
+        拖曳瞄準放開發射（往下拉可取消）· 點擊球槽或空白鍵換球 · 點寵物或按 E 放大招
       </div>
     </div>
 
@@ -251,6 +259,8 @@
         document.getElementById("map-star-icon").src = `${base}/icon_star_on.png`;
         document.getElementById("map-stage").style.backgroundImage = `url("assets/maps/w1_island_map_${theme}.jpg")`;
         document.getElementById("map-ambient-bg").style.backgroundImage = `url("assets/maps/w1_island_map_${theme}.jpg")`;
+        const metaTheme = document.getElementById("meta-theme-color");
+        if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0f172a" : "#38bdf8");
       }
 
       function syncPauseState() {
@@ -517,28 +527,61 @@
       });
 
       // --- UI Event Listeners ---
-      // 全螢幕切換（支援點擊按鈕或按 F 鍵）
+      // iOS Safari 首次互動解鎖音效與防止雙指縮放
+      function unlockAudioOnce() {
+        sound.unlock();
+      }
+      ["touchstart", "pointerdown", "click"].forEach((evt) => {
+        window.addEventListener(evt, unlockAudioOnce, { once: true, passive: true });
+      });
+      document.addEventListener("gesturestart", (e) => e.preventDefault());
+      document.addEventListener("gesturechange", (e) => e.preventDefault());
+      document.addEventListener("visibilitychange", () => {
+        sound.setBackgrounded(document.hidden);
+        if (document.hidden && engine && engine.state === "playing") {
+          document.getElementById("pause-modal").classList.remove("hidden");
+          syncPauseState();
+        }
+      });
+
+      // 全螢幕切換（支援點擊按鈕或按 F 鍵；iPhone Safari 不支援時自動隱藏）
+      const rootEl = document.documentElement;
+      const canFullscreen = Boolean(
+        (rootEl.requestFullscreen || rootEl.webkitRequestFullscreen) &&
+        document.fullscreenEnabled !== false
+      );
+      function getFullscreenEl() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
       function toggleFullscreen() {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => {});
+        if (!canFullscreen) return;
+        if (!getFullscreenEl()) {
+          const req = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
+          try { Promise.resolve(req.call(rootEl)).catch(() => {}); } catch (e) {}
         } else {
-          document.exitFullscreen?.().catch(() => {});
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          try { Promise.resolve(exit.call(document)).catch(() => {}); } catch (e) {}
         }
       }
       function updateFsButtons() {
-        const isFs = Boolean(document.fullscreenElement);
+        const isFs = Boolean(getFullscreenEl());
         ["btn-fullscreen", "btn-map-fullscreen"].forEach((id) => {
           const el = document.getElementById(id);
-          if (el) {
-            el.textContent = isFs ? "✕" : "⛶";
-            el.title = isFs ? "退出全螢幕（Esc 或 F）" : "進入全螢幕（快捷鍵 F）";
+          if (!el) return;
+          if (!canFullscreen) {
+            el.classList.add("unsupported");
+            return;
           }
+          el.textContent = isFs ? "✕" : "⛶";
+          el.title = isFs ? "退出全螢幕（Esc 或 F）" : "進入全螢幕（快捷鍵 F）";
         });
       }
+      updateFsButtons();
       ["btn-fullscreen", "btn-map-fullscreen"].forEach((id) => {
         document.getElementById(id).addEventListener("click", toggleFullscreen);
       });
       document.addEventListener("fullscreenchange", updateFsButtons);
+      document.addEventListener("webkitfullscreenchange", updateFsButtons);
       window.addEventListener("keydown", (e) => {
         const tag = e.target && e.target.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -562,7 +605,7 @@
       });
 
       document.getElementById("btn-start").addEventListener("click", () => {
-        sound.ensureContext();
+        sound.unlock();
         document.getElementById("title-screen").classList.add("hidden");
         engine.openMap();
       });
@@ -691,8 +734,10 @@
 
       document.getElementById("btn-reset-save").addEventListener("click", () => {
         if (confirm("確定要清除所有金幣、天賦、徽章與關卡星數嗎？")) {
-          localStorage.removeItem("bubble_incremental_save_v2");
-          localStorage.removeItem("bubble_incremental_phase1_save_v1");
+          try {
+            localStorage.removeItem("bubble_incremental_save_v2");
+            localStorage.removeItem("bubble_incremental_phase1_save_v1");
+          } catch (e) {}
           location.reload();
         }
       });
