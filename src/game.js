@@ -117,6 +117,10 @@
       this.shakeTime = 0;
       this.shakeMag = 0;
       this.hitstop = 0;
+      this.wallFlashL = 0;
+      this.wallFlashR = 0;
+      this.wallHitYL = 0;
+      this.wallHitYR = 0;
       this.fallingBubbles = [];
       this.beachCoins = [];
       this.vfxList = [];
@@ -420,6 +424,8 @@
       this.homingStars = [];
       this.vfxList = [];
       this.popTexts = [];
+      this.wallFlashL = 0;
+      this.wallFlashR = 0;
       this.rescueTotal = 0;
       this.rescueSaved = 0;
       this.petSkillCharge = 25;
@@ -1391,6 +1397,8 @@
 
       if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
       if (this.barrelRecoil > 0) this.barrelRecoil = Math.max(0, this.barrelRecoil - dt * 75);
+      if (this.wallFlashL > 0) this.wallFlashL = Math.max(0, this.wallFlashL - dt * 3.6);
+      if (this.wallFlashR > 0) this.wallFlashR = Math.max(0, this.wallFlashR - dt * 3.6);
 
       const targetBlend = this.feverActive ? 1 : 0;
       this.feverBlend += (targetBlend - this.feverBlend) * Math.min(1, dt * 4.5);
@@ -1484,9 +1492,13 @@
           f.trail.push({ x: f.x, y: f.y, life: 0.22 });
 
           if (f.x < BOARD_LEFT + R) {
-            f.x = BOARD_LEFT + R; f.vx = Math.abs(f.vx); f.bounces++; this.sound.playBounce();
+            f.x = BOARD_LEFT + R; f.vx = Math.abs(f.vx); f.bounces++;
+            this.wallFlashL = 1; this.wallHitYL = f.y;
+            this.sound.playBounce();
           } else if (f.x > BOARD_RIGHT - R) {
-            f.x = BOARD_RIGHT - R; f.vx = -Math.abs(f.vx); f.bounces++; this.sound.playBounce();
+            f.x = BOARD_RIGHT - R; f.vx = -Math.abs(f.vx); f.bounces++;
+            this.wallFlashR = 1; this.wallHitYR = f.y;
+            this.sound.playBounce();
           }
           if (f.y <= this.gridTop) { f.y = this.gridTop; this.snapFlyingBubble(); break; }
 
@@ -1618,34 +1630,13 @@
         ctx.translate((Math.random() - 0.5) * this.shakeMag * 2, (Math.random() - 0.5) * this.shakeMag * 2);
       }
 
-      // 2. Playfield Frame
-      const dY = this.dangerY();
-      ctx.save();
-      ctx.strokeStyle = this.theme === "light" ? "rgba(255,255,255,0.65)" : "rgba(125,211,252,0.35)";
-      ctx.fillStyle = this.theme === "light" ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.24)";
-      ctx.lineWidth = 3;
-      this.roundRect(ctx, BOARD_LEFT - 4, this.gridTop - R - 8, BOARD_W + 8, dY - (this.gridTop - R - 8) + 16, 18);
-      ctx.fill();
-      ctx.stroke();
+      // Precompute aim path once so side walls can reactively glow on bank shots
+      const aimPts = this.state === "playing" && !this.flying && !this.aimCanceled
+        ? this.computeAimPath()
+        : null;
 
-      let lowestRow = -1;
-      for (let r = 0; r < MAX_ROWS; r++) {
-        for (let c = 0; c < this.rowCols(r); c++) {
-          if (this.grid[r][c]) lowestRow = Math.max(lowestRow, r);
-        }
-      }
-      const inDanger =
-        (this.stageCfg.mode !== "timed" && this.shotsLeft <= 4) ||
-        (this.stageCfg.mode === "timed" && this.timeLeft <= 10) ||
-        lowestRow >= this.dangerRow - 2;
-      ctx.setLineDash([8, 8]);
-      ctx.strokeStyle = inDanger ? "rgba(239,68,68,0.85)" : "rgba(255,255,255,0.35)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(BOARD_LEFT + 6, dY);
-      ctx.lineTo(BOARD_RIGHT - 6, dY);
-      ctx.stroke();
-      ctx.restore();
+      // 2. Dynamic Frameless Playfield Guides (top glow line, reactive bounce walls, danger line)
+      this.drawPlayfieldGuides(ctx, aimPts);
 
       // 2.5 Boss Arena (if Stage 10)
       if (this.boss) this.drawBoss(ctx);
@@ -1686,8 +1677,8 @@
           ctx.fillStyle = "#fca5a5";
           ctx.fillText("放開取消發射", LAUNCHER_X, LAUNCHER_Y - 76);
           ctx.restore();
-        } else {
-          this.drawAimPath(ctx, this.computeAimPath());
+        } else if (aimPts) {
+          this.drawAimPath(ctx, aimPts);
         }
       }
 
@@ -1766,6 +1757,156 @@
         ctx.fillText(t.text, t.x, t.y);
         ctx.restore();
       }
+
+      ctx.restore();
+    }
+
+    drawPlayfieldGuides(ctx, aimPts) {
+      const topY = this.gridTop - R - 4;
+      const botY = LAUNCHER_Y - 24;
+      const dY = this.dangerY();
+      const isDark = this.theme === "dark";
+      const isWide = this.offsetX > 20;
+      const rgb = isDark ? "125,211,252" : "255,255,255";
+      const feverRgb = this.feverActive ? "253,224,71" : rgb;
+
+      // Detect aim-path wall bounce Y positions (interior vertices of aimPts)
+      const aimHitsL = [];
+      const aimHitsR = [];
+      if (aimPts && aimPts.length > 2) {
+        for (let i = 1; i < aimPts.length - 1; i++) {
+          const p = aimPts[i];
+          if (Math.abs(p.x - (BOARD_LEFT + R)) <= 1.5) aimHitsL.push(p.y);
+          else if (Math.abs(p.x - (BOARD_RIGHT - R)) <= 1.5) aimHitsR.push(p.y);
+        }
+      }
+
+      ctx.save();
+
+      // 1. Top ceiling luminous line + whisper-soft downward mist (anchors row 0 & Boss)
+      const mist = ctx.createLinearGradient(0, topY, 0, topY + 14);
+      mist.addColorStop(0, `rgba(${feverRgb}, ${isDark ? 0.14 : 0.16})`);
+      mist.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = mist;
+      ctx.fillRect(BOARD_LEFT + 8, topY, BOARD_W - 16, 14);
+
+      const topPeak = this.boss ? (isDark ? 0.68 : 0.82) : (isDark ? 0.45 : 0.62);
+      const topGrad = ctx.createLinearGradient(BOARD_LEFT - 4, 0, BOARD_RIGHT + 4, 0);
+      topGrad.addColorStop(0, `rgba(${feverRgb}, 0)`);
+      topGrad.addColorStop(0.14, `rgba(${feverRgb}, ${topPeak * 0.7})`);
+      topGrad.addColorStop(0.5, `rgba(${feverRgb}, ${topPeak})`);
+      topGrad.addColorStop(0.86, `rgba(${feverRgb}, ${topPeak * 0.7})`);
+      topGrad.addColorStop(1, `rgba(${feverRgb}, 0)`);
+      ctx.strokeStyle = topGrad;
+      ctx.lineWidth = this.boss ? 2.5 : 2;
+      ctx.beginPath();
+      ctx.moveTo(BOARD_LEFT - 4, topY);
+      ctx.lineTo(BOARD_RIGHT + 4, topY);
+      ctx.stroke();
+
+      // 2. Reactive left & right bounce walls (subtle idle, bright on aim bounce or impact)
+      const drawWall = (wx, aimHits, flash, hitY) => {
+        const idle = isWide ? (isDark ? 0.16 : 0.14) : (isDark ? 0.08 : 0.06);
+        const active = Math.min(0.92, idle + (aimHits.length > 0 ? 0.28 : 0) + flash * 0.52);
+        const wGrad = ctx.createLinearGradient(0, topY, 0, botY);
+        wGrad.addColorStop(0, `rgba(${feverRgb}, 0)`);
+        wGrad.addColorStop(0.1, `rgba(${feverRgb}, ${active})`);
+        wGrad.addColorStop(0.82, `rgba(${feverRgb}, ${active * 0.85})`);
+        wGrad.addColorStop(1, `rgba(${feverRgb}, 0)`);
+        ctx.strokeStyle = wGrad;
+        ctx.lineWidth = aimHits.length > 0 || flash > 0.05 ? 2 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(wx, topY);
+        ctx.lineTo(wx, botY);
+        ctx.stroke();
+
+        // Localized glow at predicted aim bounce points
+        for (const ay of aimHits) {
+          const span = 54;
+          const ag = ctx.createLinearGradient(0, ay - span, 0, ay + span);
+          ag.addColorStop(0, `rgba(${feverRgb}, 0)`);
+          ag.addColorStop(0.5, `rgba(${feverRgb}, ${isDark ? 0.55 : 0.72})`);
+          ag.addColorStop(1, `rgba(${feverRgb}, 0)`);
+          ctx.strokeStyle = ag;
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(wx, ay - span);
+          ctx.lineTo(wx, ay + span);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(255,255,255,0.9)`;
+          ctx.beginPath();
+          ctx.arc(wx, ay, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Expanding bright flash when a flying bubble bounces off the wall
+        if (flash > 0.01) {
+          const span = 60 + (1 - flash) * 48;
+          const fg = ctx.createLinearGradient(0, hitY - span, 0, hitY + span);
+          fg.addColorStop(0, `rgba(${feverRgb}, 0)`);
+          fg.addColorStop(0.5, `rgba(${feverRgb}, ${0.8 * flash})`);
+          fg.addColorStop(1, `rgba(${feverRgb}, 0)`);
+          ctx.strokeStyle = fg;
+          ctx.lineWidth = 10 * flash;
+          ctx.beginPath();
+          ctx.moveTo(wx, hitY - span);
+          ctx.lineTo(wx, hitY + span);
+          ctx.stroke();
+
+          const core = ctx.createLinearGradient(0, hitY - span * 0.6, 0, hitY + span * 0.6);
+          core.addColorStop(0, "rgba(255,255,255,0)");
+          core.addColorStop(0.5, `rgba(255,255,255,${0.95 * flash})`);
+          core.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.strokeStyle = core;
+          ctx.lineWidth = 3 * flash;
+          ctx.beginPath();
+          ctx.moveTo(wx, hitY - span * 0.6);
+          ctx.lineTo(wx, hitY + span * 0.6);
+          ctx.stroke();
+        }
+      };
+
+      drawWall(BOARD_LEFT - 2, aimHitsL, this.wallFlashL, this.wallHitYL);
+      drawWall(BOARD_RIGHT + 2, aimHitsR, this.wallFlashR, this.wallHitYR);
+
+      // 3. Bottom danger line (delicate faded dash normally; pulsing red glow in danger)
+      let lowestRow = -1;
+      for (let r = 0; r < MAX_ROWS; r++) {
+        for (let c = 0; c < this.rowCols(r); c++) {
+          if (this.grid[r][c]) lowestRow = Math.max(lowestRow, r);
+        }
+      }
+      const inDanger =
+        (this.stageCfg.mode !== "timed" && this.shotsLeft <= 4) ||
+        (this.stageCfg.mode === "timed" && this.timeLeft <= 10) ||
+        lowestRow >= this.dangerRow - 2;
+
+      ctx.setLineDash([8, 8]);
+      if (inDanger) {
+        const pulse = 0.55 + 0.45 * Math.sin(this.time * 7);
+        ctx.strokeStyle = `rgba(239,68,68,${0.25 * pulse})`;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(BOARD_LEFT + 6, dY);
+        ctx.lineTo(BOARD_RIGHT - 6, dY);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(248,113,113,${0.55 + 0.4 * pulse})`;
+        ctx.lineWidth = 2.2;
+      } else {
+        const dGrad = ctx.createLinearGradient(BOARD_LEFT, 0, BOARD_RIGHT, 0);
+        dGrad.addColorStop(0, "rgba(255,255,255,0)");
+        dGrad.addColorStop(0.12, `rgba(${rgb},${isDark ? 0.2 : 0.24})`);
+        dGrad.addColorStop(0.88, `rgba(${rgb},${isDark ? 0.2 : 0.24})`);
+        dGrad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.strokeStyle = dGrad;
+        ctx.lineWidth = 1.6;
+      }
+      ctx.beginPath();
+      ctx.moveTo(BOARD_LEFT + 6, dY);
+      ctx.lineTo(BOARD_RIGHT - 6, dY);
+      ctx.stroke();
 
       ctx.restore();
     }
