@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>泡泡連環爆 × 狂熱升級</title>
+  <link rel="stylesheet" href="src/style.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 頂部 HUD -->
+    <div id="top-hud">
+      <div class="hud-center">
+        <div class="hud-pill" title="關卡與剩餘步數">
+          <img id="hud-star-icon" src="assets/sliced/ui/core_light/icon_star_on.png" alt="關卡" />
+          <span>W1-<span id="hud-stage">1</span></span>
+        </div>
+        <div class="hud-pill" title="目前分數">
+          <span>🏆 <span id="hud-score">0</span></span>
+        </div>
+        <div class="hud-pill" title="剩餘球數">
+          <span>🫧 <span id="hud-shots">28</span></span>
+        </div>
+        <div class="hud-pill" title="持有金幣">
+          <img id="hud-coin-icon" src="assets/sliced/ui/core_light/icon_coin.png" alt="金幣" />
+          <span id="hud-coins">0</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="btn-theme" title="切換淺色／深色模式">
+          <img id="img-btn-theme" src="assets/sliced/ui/core_light/btn_theme.png" alt="切換主題" />
+        </button>
+        <button class="icon-btn" id="btn-replay" title="重新開始本關">
+          <img id="img-btn-replay" src="assets/sliced/ui/core_light/btn_replay.png" alt="重玩" />
+        </button>
+        <button class="icon-btn" id="btn-settings" title="音效與設定">
+          <img id="img-btn-settings" src="assets/sliced/ui/core_light/btn_settings.png" alt="設定" />
+        </button>
+      </div>
+    </div>
+
+    <!-- 底部快捷列（切換 4 隻寵物 ＋ 增量強化面板） -->
+    <div id="bottom-bar">
+      <div class="pet-switcher" title="切換陪伴寵物">
+        <button class="pet-chip active" data-pet="cat" title="白貓">
+          <img src="assets/sliced/characters/cat/01_idle.png" alt="白貓" />
+        </button>
+        <button class="pet-chip" data-pet="shiba" title="柴犬">
+          <img src="assets/sliced/characters/shiba/01_idle.png" alt="柴犬" />
+        </button>
+        <button class="pet-chip" data-pet="rabbit" title="垂耳兔">
+          <img src="assets/sliced/characters/rabbit/01_idle.png" alt="垂耳兔" />
+        </button>
+        <button class="pet-chip" data-pet="hamster" title="倉鼠">
+          <img src="assets/sliced/characters/hamster/01_idle.png" alt="倉鼠" />
+        </button>
+      </div>
+
+      <button class="action-chip" id="btn-open-upgrades">
+        <span>⚡ 強化天賦</span>
+      </button>
+    </div>
+
+    <!-- 標題畫面 -->
+    <div id="title-screen" class="overlay">
+      <img id="title-logo" src="assets/sliced/ui/game_title_logo.png" alt="泡泡連環爆" />
+      <div id="loading-bar-wrap">
+        <div id="loading-bar"></div>
+      </div>
+      <button id="btn-start" class="primary-btn" style="display:none;">開始冒險 ▶</button>
+      <div class="subtitle-hint">
+        拖曳瞄準放開發射 · 點擊右側球槽或按空白鍵換球<br />
+        右上角可一鍵切換 ☀️白晝／🌙星夜 模式
+      </div>
+    </div>
+
+    <!-- 強化天賦彈窗 -->
+    <div id="upgrade-modal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>⚡ 狂熱天賦強化</h2>
+          <button class="close-btn" id="btn-close-upgrades">✕</button>
+        </div>
+        <div style="font-size:13px; margin-bottom:10px; font-weight:700;">
+          持有金幣：💰 <span id="upgrade-coins">0</span>
+        </div>
+        <div class="upgrade-list" id="upgrade-list"></div>
+      </div>
+    </div>
+
+    <!-- 設定彈窗 -->
+    <div id="settings-modal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>⚙️ 遊戲設定</h2>
+          <button class="close-btn" id="btn-close-settings">✕</button>
+        </div>
+        <div class="settings-row">
+          <span>🔊 連擊與爆炸音效（SFX）</span>
+          <input type="checkbox" id="chk-sfx" checked />
+        </div>
+        <div class="settings-row">
+          <span>🎵 輕快合成背景節奏（BGM）</span>
+          <input type="checkbox" id="chk-bgm" />
+        </div>
+        <div class="settings-row">
+          <span>🌗 畫面主題模式</span>
+          <button class="buy-btn" id="btn-modal-theme">切換深／淺色</button>
+        </div>
+        <div class="settings-row" style="border-bottom:none;">
+          <span>🗑️ 清除存檔重頭開始</span>
+          <button class="buy-btn" id="btn-reset-save" style="background:#ef4444;">重置進度</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 過關／失敗結算彈窗 -->
+    <div id="result-modal" class="overlay hidden">
+      <div class="modal-card" style="text-align:center;">
+        <h2 id="result-title" style="margin:0 0 6px; font-size:22px;">🎉 關卡過關！</h2>
+        <div class="stars-row" id="result-stars"></div>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="label">本關分數</div>
+            <div class="val" id="res-score">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">獲得金幣</div>
+            <div class="val" id="res-coins">+0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">最高連擊</div>
+            <div class="val" id="res-combo">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">關卡進度</div>
+            <div class="val" id="res-stage">W1-1</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:14px;">
+          <button class="buy-btn" id="btn-res-upgrade" style="padding:10px 16px; font-size:14px;">⚡ 強化天賦</button>
+          <button class="primary-btn" id="btn-res-next" style="margin-top:0; padding:10px 26px; font-size:16px;">下一關 ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="src/audio.js"></script>
+  <script src="src/assets.js"></script>
+  <script src="src/game.js"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById("game-canvas");
+      const loader = new BubbleGame.AssetLoader();
+      const sound = new BubbleGame.SoundManager();
+      let engine = null;
+
+      function updateThemeIcons(theme) {
+        const base = `assets/sliced/ui/core_${theme}`;
+        document.getElementById("img-btn-theme").src = `${base}/btn_theme.png`;
+        document.getElementById("img-btn-replay").src = `${base}/btn_replay.png`;
+        document.getElementById("img-btn-settings").src = `${base}/btn_settings.png`;
+        document.getElementById("hud-coin-icon").src = `${base}/icon_coin.png`;
+        document.getElementById("hud-star-icon").src = `${base}/icon_star_on.png`;
+      }
+
+      function renderUpgradeModal() {
+        if (!engine) return;
+        document.getElementById("upgrade-coins").textContent = engine.save.coins;
+        const list = document.getElementById("upgrade-list");
+        list.innerHTML = "";
+        BubbleGame.UPGRADE_DEFS.forEach((def) => {
+          const lv = engine.save.upgrades[def.id] || 0;
+          const isMax = lv >= def.maxLv;
+          const cost = engine.getUpgradeCost(def);
+          const item = document.createElement("div");
+          item.className = "upgrade-item";
+          item.innerHTML = `
+            <img src="${def.icon}" alt="${def.name}" />
+            <div class="upgrade-info">
+              <div class="upgrade-title">${def.name} <span class="lv-pill">Lv.${lv}/${def.maxLv}</span></div>
+              <div class="upgrade-desc">${def.desc(lv)}</div>
+            </div>
+            <button class="buy-btn" ${isMax || engine.save.coins < cost ? "disabled" : ""}>
+              ${isMax ? "已滿級" : `💰 ${cost}`}
+            </button>
+          `;
+          item.querySelector("button").addEventListener("click", () => {
+            if (engine.buyUpgrade(def.id)) {
+              renderUpgradeModal();
+            }
+          });
+          list.appendChild(item);
+        });
+      }
+
+      loader.loadAll((progress) => {
+        document.getElementById("loading-bar").style.width = `${Math.round(progress * 100)}%`;
+      }).then(() => {
+        engine = new BubbleGame.GameEngine(canvas, loader, sound, {
+          onThemeChange: updateThemeIcons,
+          onHUDUpdate: (hud) => {
+            document.getElementById("hud-stage").textContent = hud.stageNum;
+            document.getElementById("hud-score").textContent = hud.score;
+            document.getElementById("hud-shots").textContent = hud.shotsLeft;
+            document.getElementById("hud-coins").textContent = hud.coins;
+          },
+          onStageEnd: (res) => {
+            const modal = document.getElementById("result-modal");
+            document.getElementById("result-title").textContent = res.win
+              ? `🎉 第 ${res.stageNum} 關過關！`
+              : "💦 差一點點！再來一次";
+            document.getElementById("res-score").textContent = res.score;
+            document.getElementById("res-coins").textContent = `+${res.coins}`;
+            document.getElementById("res-combo").textContent = `${res.maxCombo} 連擊`;
+            document.getElementById("res-stage").textContent = `W1-${res.stageNum}`;
+
+            const starBase = `assets/sliced/ui/core_${engine.theme}`;
+            const starsRow = document.getElementById("result-stars");
+            starsRow.innerHTML = "";
+            for (let i = 1; i <= 3; i++) {
+              const img = document.createElement("img");
+              img.src = i <= res.stars ? `${starBase}/icon_star_on.png` : `${starBase}/icon_star_off.png`;
+              starsRow.appendChild(img);
+            }
+
+            const nextBtn = document.getElementById("btn-res-next");
+            nextBtn.textContent = res.win ? "下一關 ▶" : "重新挑戰 ↻";
+            nextBtn.onclick = () => {
+              modal.classList.add("hidden");
+              if (res.win) engine.nextStage();
+              else engine.restartStage();
+            };
+            modal.classList.remove("hidden");
+          },
+        });
+
+        // 同步寵物按鈕選取狀態
+        document.querySelectorAll(".pet-chip").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.pet === engine.petId);
+        });
+
+        document.getElementById("loading-bar-wrap").style.display = "none";
+        document.getElementById("btn-start").style.display = "inline-block";
+      });
+
+      // UI 事件綁定
+      document.getElementById("btn-start").addEventListener("click", () => {
+        document.getElementById("title-screen").classList.add("hidden");
+        engine.startGame();
+      });
+
+      document.getElementById("btn-theme").addEventListener("click", () => engine && engine.toggleTheme());
+      document.getElementById("btn-modal-theme").addEventListener("click", () => engine && engine.toggleTheme());
+
+      document.getElementById("btn-replay").addEventListener("click", () => {
+        if (!engine) return;
+        document.getElementById("result-modal").classList.add("hidden");
+        engine.restartStage();
+      });
+
+      document.querySelectorAll(".pet-chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!engine) return;
+          document.querySelectorAll(".pet-chip").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          engine.setPet(btn.dataset.pet);
+        });
+      });
+
+      // Upgrades Modal
+      const upModal = document.getElementById("upgrade-modal");
+      document.getElementById("btn-open-upgrades").addEventListener("click", () => {
+        renderUpgradeModal();
+        upModal.classList.remove("hidden");
+      });
+      document.getElementById("btn-res-upgrade").addEventListener("click", () => {
+        renderUpgradeModal();
+        upModal.classList.remove("hidden");
+      });
+      document.getElementById("btn-close-upgrades").addEventListener("click", () => {
+        upModal.classList.add("hidden");
+      });
+
+      // Settings Modal
+      const setModal = document.getElementById("settings-modal");
+      document.getElementById("btn-settings").addEventListener("click", () => setModal.classList.remove("hidden"));
+      document.getElementById("btn-close-settings").addEventListener("click", () => setModal.classList.add("hidden"));
+      document.getElementById("chk-sfx").addEventListener("change", (e) => (sound.sfxEnabled = e.target.checked));
+      document.getElementById("chk-bgm").addEventListener("change", (e) => sound.toggleBGM(e.target.checked));
+      document.getElementById("btn-reset-save").addEventListener("click", () => {
+        if (confirm("確定要清除所有金幣、強化與關卡進度嗎？")) {
+          localStorage.removeItem("bubble_incremental_phase1_save_v1");
+          location.reload();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
