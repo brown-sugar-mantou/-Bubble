@@ -1,4 +1,5 @@
-// 泡泡連環爆 × 狂熱升級 - Phase 1 核心主程式
+// 泡泡連環爆 × 狂熱升級 - Phase 2 深度核心引擎
+// 包含：10 關小島進度、4 種關卡模式、果凍史萊姆王 Boss 戰、12 格天賦樹、3 格魔法徽章、4 隻寵物主動技能
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
 
@@ -10,14 +11,12 @@
   const R = 29;
   const DIAM = R * 2;
   const ROW_H = R * Math.sqrt(3);
-  const GRID_TOP = 92;
   const GRID_X0 = BOARD_LEFT + (BOARD_W - 9 * DIAM) / 2 + R;
-  const MAX_ROWS = 12;
-  const DANGER_Y = GRID_TOP + 9.2 * ROW_H;
+  const MAX_ROWS = 11;
 
   const LAUNCHER_X = 300;
   const LAUNCHER_Y = 690;
-  const PET_HOME_X = 118;
+  const PET_HOME_X = 116;
   const PET_HOME_Y = 758;
   const NEXT_SLOT_X = 442;
   const NEXT_SLOT_Y = 690;
@@ -34,59 +33,8 @@
     dye: "#a855f7",
   };
 
-  // 4 大流派入門強化（Phase 1 增量體驗）
-  const UPGRADE_DEFS = [
-    {
-      id: "bomb",
-      name: "爆破充能",
-      icon: "assets/sliced/ui/badges/badge_bomb_1.png",
-      maxLv: 5,
-      baseCost: 30,
-      costScale: 1.7,
-      desc: (lv) =>
-        lv === 0
-          ? "單次消除 5 顆以上時，免費裝填 1 顆星芒炸彈球"
-          : `單次消除 ${Math.max(3, 6 - lv)} 顆以上即贈送炸彈，爆炸範圍 +${lv * 12}%`,
-    },
-    {
-      id: "laser",
-      name: "反彈雷射",
-      icon: "assets/sliced/ui/badges/badge_laser_2.png",
-      maxLv: 5,
-      baseCost: 35,
-      costScale: 1.75,
-      desc: (lv) =>
-        lv === 0
-          ? "泡泡反彈牆壁後落地，觸發閃電劈碎周圍 1 顆泡泡"
-          : `反彈落地觸發閃電連鎖，額外劈碎 ${lv + 1} 顆泡泡並 +${lv * 20}% 分數`,
-    },
-    {
-      id: "avalanche",
-      name: "雪崩淘金",
-      icon: "assets/sliced/ui/badges/badge_avalanche_3.png",
-      maxLv: 5,
-      baseCost: 25,
-      costScale: 1.65,
-      desc: (lv) =>
-        lv === 0
-          ? "雪崩墜落的泡泡額外掉落金幣並加速 Fever 充能"
-          : `雪崩金幣收益 ×${(1 + lv * 0.5).toFixed(1)}，且每次雪崩額外 +${lv * 4}% Fever`,
-    },
-    {
-      id: "fever",
-      name: "永動狂熱",
-      icon: "assets/sliced/ui/badges/badge_fever_2.png",
-      maxLv: 5,
-      baseCost: 40,
-      costScale: 1.8,
-      desc: (lv) =>
-        lv === 0
-          ? "提升 Fever 充能速度與狂熱持續時間"
-          : `Fever 充能 +${lv * 18}%，持續時間 ${(7 + lv * 1.5).toFixed(1)} 秒`,
-    },
-  ];
-
-  const SAVE_KEY = "bubble_incremental_phase1_save_v1";
+  const SAVE_KEY_V2 = "bubble_incremental_save_v2";
+  const SAVE_KEY_V1 = "bubble_incremental_phase1_save_v1";
 
   class GameEngine {
     constructor(canvas, assets, sound, uiCallbacks) {
@@ -96,56 +44,65 @@
       this.sound = sound;
       this.ui = uiCallbacks;
 
-      // High-DPI setup
+      this.viewW = W;
+      this.viewH = H;
+      this.scale = 1;
+      this.offsetX = 0;
+      this.offsetY = 0;
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.canvas.width = W * this.dpr;
-      this.canvas.height = H * this.dpr;
+      this.resizeCanvas();
+      window.addEventListener("resize", () => this.resizeCanvas());
+      document.addEventListener("fullscreenchange", () => setTimeout(() => this.resizeCanvas(), 60));
 
-      // Persistent state
       this.save = this.loadSave();
       this.theme = this.save.theme || "light";
       this.petId = this.save.petId || "cat";
 
-      // Stage state
-      this.stageNum = this.save.stageNum || 1;
+      // Stage runtime
+      this.stageCfg = BubbleGame.STAGES[0];
+      this.gridTop = 92;
+      this.dangerRow = 9;
       this.grid = [];
       this.score = 0;
-      this.targetScore = 1800;
-      this.shotsLeft = 28;
+      this.shotsLeft = 26;
+      this.timeLeft = 60;
       this.combo = 0;
       this.maxCombo = 0;
       this.stageCoins = 0;
       this.rescueTotal = 0;
       this.rescueSaved = 0;
-      this.state = "title"; // title | playing | paused | victory | gameover
+      this.state = "title"; // title | map | playing | victory | gameover
+
+      // Boss runtime
+      this.boss = null;
+      this.homingStars = [];
 
       // Shooter & Queue
       this.aimAngle = -Math.PI / 2;
       this.isPointerDown = false;
       this.currentBubble = "red";
       this.queue = ["yellow", "blue", "red"];
-      this.flying = null; // {x,y,vx,vy,type,bounces,trail[]}
+      this.flying = null;
       this.barrelRecoil = 0;
 
-      // Fever
-      this.fever = 0; // 0..100
+      // Fever & Pet Skill
+      this.fever = 0;
       this.feverActive = false;
       this.feverTimer = 0;
       this.feverDuration = 7;
-      this.feverBlend = 0; // 0..1 smooth crossfade
+      this.feverBlend = 0;
+      this.petSkillCharge = 0; // 0..100
 
-      // Pet animation state
+      // Pet animation
       this.pet = {
         x: PET_HOME_X,
         y: PET_HOME_Y,
         pose: "01_idle",
         poseTimer: 0,
         facing: 1,
-        dashTargetX: null,
-        returning: false,
       };
 
-      // Juice & Effects
+      // Effects
       this.shakeTime = 0;
       this.shakeMag = 0;
       this.hitstop = 0;
@@ -157,32 +114,102 @@
       this.lastTs = 0;
 
       this.bindInputs();
-      this.setupStage(this.stageNum, false);
+      this.setupStage(this.save.unlockedStage || 1, true);
       this.applyThemeUI();
       this.loop = this.loop.bind(this);
       requestAnimationFrame(this.loop);
     }
 
+
+    resizeCanvas() {
+      const parent = this.canvas.parentElement;
+      const cw = Math.max(320, parent ? parent.clientWidth : window.innerWidth);
+      const ch = Math.max(400, parent ? parent.clientHeight : window.innerHeight);
+      this.viewW = cw;
+      this.viewH = ch;
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.canvas.width = Math.round(cw * this.dpr);
+      this.canvas.height = Math.round(ch * this.dpr);
+      this.scale = Math.min(cw / W, ch / H);
+      this.offsetX = (cw - W * this.scale) / 2;
+      this.offsetY = (ch - H * this.scale) / 2;
+    }
+
+    drawCoverImage(ctx, img, vw, vh) {
+      if (!img || !img.width || !img.height) return;
+      const imgRatio = img.width / img.height;
+      const viewRatio = vw / vh;
+      let dw, dh, dx, dy;
+      if (viewRatio > imgRatio) {
+        dw = vw;
+        dh = vw / imgRatio;
+        dx = 0;
+        // 偏向下方海灘與海平線，寬螢幕看起來最美
+        dy = (vh - dh) * 0.72;
+      } else {
+        dh = vh;
+        dw = vh * imgRatio;
+        dx = (vw - dw) / 2;
+        dy = 0;
+      }
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    // --- Save & Migration ---
+    defaultTalents() {
+      const t = {};
+      BubbleGame.TALENT_DEFS.forEach((d) => (t[d.id] = 0));
+      return t;
+    }
+
     loadSave() {
       try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
+        const raw2 = localStorage.getItem(SAVE_KEY_V2);
+        if (raw2) {
+          const p = JSON.parse(raw2);
           return {
-            coins: parsed.coins || 0,
-            stageNum: parsed.stageNum || 1,
-            theme: parsed.theme || "light",
-            petId: parsed.petId || "cat",
-            upgrades: Object.assign({ bomb: 0, laser: 0, avalanche: 0, fever: 0 }, parsed.upgrades || {}),
+            coins: p.coins ?? 60,
+            unlockedStage: p.unlockedStage || 1,
+            stageStars: p.stageStars || {},
+            theme: p.theme || "light",
+            petId: p.petId || "cat",
+            talents: Object.assign(this.defaultTalents(), p.talents || {}),
+            unlockedBadges: Array.isArray(p.unlockedBadges) ? p.unlockedBadges : ["mb_fever_bombs", "mb_avalanche_fever"],
+            equippedBadges: Array.isArray(p.equippedBadges) ? p.equippedBadges : ["mb_fever_bombs"],
+          };
+        }
+        // Migrate from Phase 1 save if exists
+        const raw1 = localStorage.getItem(SAVE_KEY_V1);
+        if (raw1) {
+          const p1 = JSON.parse(raw1);
+          const talents = this.defaultTalents();
+          if (p1.upgrades) {
+            talents.bomb_1 = p1.upgrades.bomb || 0;
+            talents.laser_2 = p1.upgrades.laser || 0;
+            talents.avalanche_3 = p1.upgrades.avalanche || 0;
+            talents.fever_2 = p1.upgrades.fever || 0;
+          }
+          return {
+            coins: (p1.coins || 0) + 60,
+            unlockedStage: Math.min(10, p1.stageNum || 1),
+            stageStars: {},
+            theme: p1.theme || "light",
+            petId: p1.petId || "cat",
+            talents,
+            unlockedBadges: ["mb_fever_bombs", "mb_avalanche_fever"],
+            equippedBadges: ["mb_fever_bombs"],
           };
         }
       } catch (e) {}
       return {
-        coins: 40, // 初始送 40 金幣讓玩家試點強化
-        stageNum: 1,
+        coins: 80,
+        unlockedStage: 1,
+        stageStars: {},
         theme: "light",
         petId: "cat",
-        upgrades: { bomb: 0, laser: 0, avalanche: 0, fever: 0 },
+        talents: this.defaultTalents(),
+        unlockedBadges: ["mb_fever_bombs", "mb_avalanche_fever"],
+        equippedBadges: ["mb_fever_bombs"],
       };
     }
 
@@ -190,31 +217,72 @@
       try {
         this.save.theme = this.theme;
         this.save.petId = this.petId;
-        this.save.stageNum = this.stageNum;
-        localStorage.setItem(SAVE_KEY, JSON.stringify(this.save));
+        localStorage.setItem(SAVE_KEY_V2, JSON.stringify(this.save));
       } catch (e) {}
     }
 
-    getUpgradeCost(def) {
-      const lv = this.save.upgrades[def.id] || 0;
+    tLv(id) {
+      return this.save.talents[id] || 0;
+    }
+
+    hasBadge(id) {
+      return this.save.equippedBadges.includes(id);
+    }
+
+    getTotalStars() {
+      return Object.values(this.save.stageStars).reduce((a, b) => a + b, 0);
+    }
+
+    getTalentCost(def) {
+      const lv = this.tLv(def.id);
       return Math.round(def.baseCost * Math.pow(def.costScale, lv));
     }
 
-    buyUpgrade(id) {
-      const def = UPGRADE_DEFS.find((u) => u.id === id);
+    buyTalent(id) {
+      const def = BubbleGame.TALENT_DEFS.find((u) => u.id === id);
       if (!def) return false;
-      const lv = this.save.upgrades[id] || 0;
+      const lv = this.tLv(id);
       if (lv >= def.maxLv) return false;
-      const cost = this.getUpgradeCost(def);
+      const cost = this.getTalentCost(def);
       if (this.save.coins < cost) return false;
       this.save.coins -= cost;
-      this.save.upgrades[id] = lv + 1;
+      this.save.talents[id] = lv + 1;
       this.sound.playUpgrade();
       this.persist();
       this.syncHUD();
       return true;
     }
 
+    unlockOrToggleBadge(id) {
+      const def = BubbleGame.BADGE_DEFS.find((b) => b.id === id);
+      if (!def) return false;
+      if (!this.save.unlockedBadges.includes(id)) {
+        if (this.save.coins < def.unlockCost) return false;
+        this.save.coins -= def.unlockCost;
+        this.save.unlockedBadges.push(id);
+        if (this.save.equippedBadges.length < 3) {
+          this.save.equippedBadges.push(id);
+        }
+        this.sound.playUpgrade();
+        this.persist();
+        this.syncHUD();
+        return true;
+      }
+      const idx = this.save.equippedBadges.indexOf(id);
+      if (idx >= 0) {
+        this.save.equippedBadges.splice(idx, 1);
+      } else {
+        if (this.save.equippedBadges.length >= 3) {
+          this.save.equippedBadges.shift();
+        }
+        this.save.equippedBadges.push(id);
+      }
+      this.sound.playSwap();
+      this.persist();
+      return true;
+    }
+
+    // --- Theme & Pet ---
     setTheme(theme) {
       this.theme = theme;
       this.applyThemeUI();
@@ -235,6 +303,7 @@
         this.petId = petId;
         this.setPetPose("04_combo", 0.7);
         this.persist();
+        this.syncHUD();
       }
     }
 
@@ -243,25 +312,28 @@
       this.pet.poseTimer = duration;
     }
 
-    startGame() {
+    openMap() {
+      this.state = "map";
+      this.feverActive = false;
+      this.sound.setFever(false);
+      if (this.ui && this.ui.onOpenMap) this.ui.onOpenMap();
+    }
+
+    startStage(stageId) {
       this.sound.ensureContext();
+      this.setupStage(stageId, true);
       this.state = "playing";
-      this.setPetPose("04_combo", 0.8);
+      this.setPetPose("04_combo", 0.75);
       this.syncHUD();
     }
 
     restartStage() {
-      this.setupStage(this.stageNum, true);
-      this.state = "playing";
-      this.syncHUD();
+      this.startStage(this.stageCfg.id);
     }
 
     nextStage() {
-      this.stageNum++;
-      this.persist();
-      this.setupStage(this.stageNum, true);
-      this.state = "playing";
-      this.syncHUD();
+      const nextId = Math.min(BubbleGame.STAGES.length, this.stageCfg.id + 1);
+      this.startStage(nextId);
     }
 
     // --- Hex Grid Helpers ---
@@ -271,29 +343,19 @@
 
     cellCenter(r, c) {
       const x = GRID_X0 + (r % 2 === 1 ? R : 0) + c * DIAM;
-      const y = GRID_TOP + r * ROW_H;
+      const y = this.gridTop + r * ROW_H;
       return { x, y };
+    }
+
+    dangerY() {
+      return this.gridTop + (this.dangerRow - 0.15) * ROW_H;
     }
 
     neighbors(r, c) {
       const isOdd = r % 2 === 1;
       const dirs = isOdd
-        ? [
-            [0, -1],
-            [0, 1],
-            [-1, 0],
-            [-1, 1],
-            [1, 0],
-            [1, 1],
-          ]
-        : [
-            [0, -1],
-            [0, 1],
-            [-1, -1],
-            [-1, 0],
-            [1, -1],
-            [1, 0],
-          ];
+        ? [[0, -1], [0, 1], [-1, 0], [-1, 1], [1, 0], [1, 1]]
+        : [[0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]];
       const res = [];
       for (const [dr, dc] of dirs) {
         const nr = r + dr;
@@ -305,7 +367,12 @@
       return res;
     }
 
-    setupStage(stageNum, resetFever = true) {
+    setupStage(stageId, resetFever = true) {
+      const cfg = BubbleGame.STAGES.find((s) => s.id === stageId) || BubbleGame.STAGES[0];
+      this.stageCfg = cfg;
+      this.gridTop = cfg.mode === "boss" ? 196 : 94;
+      this.dangerRow = cfg.mode === "boss" ? 7 : 9;
+
       this.grid = Array.from({ length: MAX_ROWS }, (_, r) =>
         Array.from({ length: this.rowCols(r) }, () => null)
       );
@@ -313,15 +380,18 @@
       this.combo = 0;
       this.maxCombo = 0;
       this.stageCoins = 0;
-      this.shotsLeft = 26 + Math.min(10, stageNum * 2);
-      this.targetScore = 1500 + (stageNum - 1) * 700;
+      const extraAmmo = this.hasBadge("mb_extra_ammo");
+      this.shotsLeft = cfg.mode === "timed" ? 999 : (cfg.shots || 28) + (extraAmmo ? 5 : 0);
+      this.timeLeft = (cfg.timeLimit || 60) + (extraAmmo ? 10 : 0);
       this.flying = null;
       this.fallingBubbles = [];
       this.beachCoins = [];
+      this.homingStars = [];
       this.vfxList = [];
       this.popTexts = [];
       this.rescueTotal = 0;
       this.rescueSaved = 0;
+      this.petSkillCharge = 25;
 
       if (resetFever) {
         this.fever = 0;
@@ -330,54 +400,85 @@
         this.sound.setFever(false);
       }
 
-      const rows = Math.min(7, 5 + Math.floor((stageNum - 1) / 2));
-      // 建立有群聚感的盤面（玩起來比純隨機更爽快）
+      // Boss setup
+      if (cfg.mode === "boss") {
+        this.boss = {
+          x: W / 2,
+          y: 146,
+          hp: cfg.bossHp || 600,
+          maxHp: cfg.bossHp || 600,
+          shield: cfg.bossShield || 160,
+          maxShield: cfg.bossShield || 160,
+          state: "idle", // idle | hit | charge | cry
+          stateTimer: 0,
+          vulnerableTimer: 0,
+          shotsUntilMischief: 4,
+        };
+      } else {
+        this.boss = null;
+      }
+
+      // Fill rows with cluster-friendly colors
+      const rows = cfg.rows || 5;
       for (let r = 0; r < rows; r++) {
         const cols = this.rowCols(r);
-        let streakColor = COLORS[(r + stageNum) % 3];
+        let streakColor = COLORS[(r + cfg.id) % 3];
         for (let c = 0; c < cols; c++) {
-          if (Math.random() < 0.45) {
-            streakColor = COLORS[Math.floor(Math.random() * 3)];
-          }
-          let type = streakColor;
-          let hp = 1;
-
-          // 放置特色機關泡泡
-          if (r === 1 && (c === 2 || c === cols - 3) && stageNum >= 1) {
-            type = "rescue_starfish";
-            this.rescueTotal++;
-          } else if (r === 2 && c === Math.floor(cols / 2)) {
-            type = "bomb";
-          } else if (r === 3 && (c === 1 || c === cols - 2) && stageNum >= 2) {
-            type = "ice";
-            hp = 2;
-          } else if (r === 4 && c === Math.floor(cols / 2)) {
-            type = "dye";
-          } else if (stageNum >= 3 && r === 2 && (c === 1 || c === cols - 2)) {
-            type = "stone";
-          }
-
-          this.grid[r][c] = {
-            type,
-            hp,
-            offsetX: 0,
-            offsetY: 0,
-            scale: 1,
-          };
+          if (Math.random() < 0.42) streakColor = COLORS[Math.floor(Math.random() * 3)];
+          this.grid[r][c] = { type: streakColor, hp: 1, offsetX: 0, offsetY: 0, scale: 1 };
         }
       }
 
+      // Place specials from stage config
+      const sp = cfg.specials || {};
+      const placeSpecial = (type, count, minRow, maxRow, hp = 1) => {
+        const candidates = [];
+        for (let r = minRow; r <= Math.min(rows - 1, maxRow); r++) {
+          for (let c = 1; c < this.rowCols(r) - 1; c++) {
+            if (this.grid[r][c] && COLORS.includes(this.grid[r][c].type)) {
+              candidates.push([r, c]);
+            }
+          }
+        }
+        for (let i = 0; i < count && candidates.length > 0; i++) {
+          const idx = Math.floor(Math.random() * candidates.length);
+          const [rr, cc] = candidates.splice(idx, 1)[0];
+          this.grid[rr][cc] = { type, hp, offsetX: 0, offsetY: 0, scale: 1 };
+          if (type === "rescue_starfish") this.rescueTotal++;
+        }
+      };
+
+      if (sp.rescue) placeSpecial("rescue_starfish", sp.rescue, 1, 2);
+      if (sp.bomb) placeSpecial("bomb", sp.bomb, 1, rows - 1);
+      if (sp.ice) placeSpecial("ice", sp.ice, 2, rows - 1, 2);
+      if (sp.stone) placeSpecial("stone", sp.stone, 2, rows - 2);
+      if (sp.dye) placeSpecial("dye", sp.dye, 2, rows - 1);
+
       this.currentBubble = this.pickNextShooterBubble();
-      this.queue = [
-        this.pickNextShooterBubble(),
-        this.pickNextShooterBubble(),
-        this.pickNextShooterBubble(),
-      ];
+      this.queue = [this.pickNextShooterBubble(), this.pickNextShooterBubble(), this.pickNextShooterBubble()];
       this.pet.x = PET_HOME_X;
-      this.pet.dashTargetX = null;
-      this.pet.returning = false;
       this.setPetPose("01_idle", 0);
       this.syncHUD();
+    }
+
+    refillTopRows(count = 2) {
+      // Shift existing rows down and generate new top rows (for Timed & Boss modes)
+      for (let step = 0; step < count; step++) {
+        for (let r = MAX_ROWS - 1; r >= 1; r--) {
+          const cols = this.rowCols(r);
+          const prevCols = this.rowCols(r - 1);
+          for (let c = 0; c < cols; c++) {
+            this.grid[r][c] = c < prevCols ? this.grid[r - 1][c] : null;
+          }
+        }
+        const cols0 = this.rowCols(0);
+        let col = COLORS[Math.floor(Math.random() * 3)];
+        for (let c = 0; c < cols0; c++) {
+          if (Math.random() < 0.45) col = COLORS[Math.floor(Math.random() * 3)];
+          const isBomb = Math.random() < 0.09;
+          this.grid[0][c] = { type: isBomb ? "bomb" : col, hp: 1, offsetX: 0, offsetY: -20, scale: 1 };
+        }
+      }
     }
 
     pickNextShooterBubble() {
@@ -401,14 +502,103 @@
       this.sound.playSwap();
     }
 
+    // --- Pet Active Skill ---
+    triggerPetSkill() {
+      if (this.state !== "playing" || this.petSkillCharge < 100) return;
+      this.petSkillCharge = 0;
+      this.sound.playPetSkill();
+      this.setPetPose("05_fever", 1.1);
+      this.triggerShake(9, 0.25);
+
+      const skillInfo = BubbleGame.PET_SKILLS[this.petId];
+      this.spawnPopText(skillInfo.skillName + "!", W / 2, 300, "#fde047", 28);
+      this.spawnVFX("vfx_rainbow_ring", this.pet.x, this.pet.y - 70, 220, 0.6);
+
+      if (this.hasBadge("mb_pet_cheer")) {
+        this.currentBubble = "rainbow";
+      }
+
+      if (this.petId === "cat") {
+        // 彩虹肉球斬：清除最下方有球的一整排
+        let targetRow = -1;
+        for (let r = MAX_ROWS - 1; r >= 0; r--) {
+          if (this.grid[r].some((cell) => cell !== null)) {
+            targetRow = r;
+            break;
+          }
+        }
+        if (targetRow >= 0) {
+          let count = 0;
+          for (let c = 0; c < this.rowCols(targetRow); c++) {
+            if (!this.grid[targetRow][c]) continue;
+            const ctr = this.cellCenter(targetRow, c);
+            if (this.grid[targetRow][c].type === "rescue_starfish") this.rescueSaved++;
+            this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 110, 0.45);
+            if (this.boss) this.launchHomingStar(ctr.x, ctr.y, 18);
+            this.grid[targetRow][c] = null;
+            count++;
+          }
+          this.score += count * 90;
+          this.addCoins(count * 2);
+          this.dropDisconnected();
+        }
+      } else if (this.petId === "shiba") {
+        // 星芒爆破球：隨機引爆 3 個點
+        const filled = [];
+        for (let r = 0; r < MAX_ROWS; r++) {
+          for (let c = 0; c < this.rowCols(r); c++) {
+            if (this.grid[r][c]) filled.push([r, c]);
+          }
+        }
+        const popped = new Set();
+        for (let i = 0; i < 3 && filled.length > 0; i++) {
+          const [br, bc] = filled.splice(Math.floor(Math.random() * filled.length), 1)[0];
+          this.detonateBomb(br, bc, popped);
+        }
+        this.sound.playBomb();
+        this.clearPoppedSet(popped, true);
+        this.dropDisconnected();
+      } else if (this.petId === "rabbit") {
+        // 魔法同色染：把下方最多 12 顆普通泡泡染成當前色
+        const targetCol = COLORS.includes(this.currentBubble) ? this.currentBubble : COLORS[0];
+        let dyed = 0;
+        for (let r = MAX_ROWS - 1; r >= 0 && dyed < 12; r--) {
+          for (let c = 0; c < this.rowCols(r) && dyed < 12; c++) {
+            const cell = this.grid[r][c];
+            if (cell && COLORS.includes(cell.type) && cell.type !== targetCol) {
+              cell.type = targetCol;
+              cell.scale = 1.3;
+              const ctr = this.cellCenter(r, c);
+              this.spawnVFX("vfx_pop_splash", ctr.x, ctr.y, 80, 0.35);
+              dyed++;
+            }
+          }
+        }
+      } else if (this.petId === "hamster") {
+        // 狂熱黃金雨：+45% Fever + 彩虹球 + 15 金幣
+        this.currentBubble = "rainbow";
+        this.addCoins(15);
+        this.addFever(45);
+        this.spawnVFX("vfx_confetti", W / 2, 340, 380, 0.8);
+        for (let i = 0; i < 5; i++) {
+          this.beachCoins.push({ x: 160 + i * 70, y: PET_HOME_Y - 16, collected: false, bob: i });
+        }
+      }
+
+      this.checkStageEnd();
+      this.syncHUD();
+    }
+
     // --- Input Handling ---
     getCanvasPoint(e) {
       const rect = this.canvas.getBoundingClientRect();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
       return {
-        x: ((clientX - rect.left) / rect.width) * W,
-        y: ((clientY - rect.top) / rect.height) * H,
+        x: (px - this.offsetX) / this.scale,
+        y: (py - this.offsetY) / this.scale,
       };
     }
 
@@ -416,14 +606,10 @@
       const dx = pt.x - LAUNCHER_X;
       const dy = pt.y - LAUNCHER_Y;
       let angle = Math.atan2(dy, dx);
-      // 限制在上方 -165° ~ -15°
       const minA = -Math.PI + 0.22;
       const maxA = -0.22;
-      if (angle > 0) {
-        angle = dx < 0 ? minA : maxA;
-      } else {
-        angle = Math.max(minA, Math.min(maxA, angle));
-      }
+      if (angle > 0) angle = dx < 0 ? minA : maxA;
+      else angle = Math.max(minA, Math.min(maxA, angle));
       this.aimAngle = angle;
     }
 
@@ -432,78 +618,51 @@
         if (this.state !== "playing") return;
         this.sound.ensureContext();
         const pt = this.getCanvasPoint(e);
-        // 點擊待發球槽 -> 換球
         if (Math.hypot(pt.x - NEXT_SLOT_X, pt.y - NEXT_SLOT_Y) < 62) {
           this.swapBubble();
           return;
         }
+        // 點擊寵物本體也可以發動滿能大招
+        if (this.petSkillCharge >= 100 && Math.hypot(pt.x - this.pet.x, pt.y - (this.pet.y - 60)) < 68) {
+          this.triggerPetSkill();
+          return;
+        }
         this.isPointerDown = true;
         this.updateAimFromPoint(pt);
-        if (this.pet.poseTimer <= 0 && !this.feverActive) {
-          this.pet.pose = "02_aim";
-        }
+        if (this.pet.poseTimer <= 0 && !this.feverActive) this.pet.pose = "02_aim";
       };
 
       const onMove = (e) => {
         if (this.state !== "playing") return;
         const pt = this.getCanvasPoint(e);
-        if (this.isPointerDown || !e.touches) {
-          this.updateAimFromPoint(pt);
-        }
+        if (this.isPointerDown || !e.touches) this.updateAimFromPoint(pt);
       };
 
-      const onUp = (e) => {
+      const onUp = () => {
         if (!this.isPointerDown) return;
         this.isPointerDown = false;
-        if (this.state === "playing") {
-          this.fireBubble();
-        }
+        if (this.state === "playing") this.fireBubble();
       };
 
       this.canvas.addEventListener("mousedown", onDown);
       window.addEventListener("mousemove", onMove);
       window.addEventListener("mouseup", onUp);
-      this.canvas.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-        this.swapBubble();
-      });
-
-      this.canvas.addEventListener(
-        "touchstart",
-        (e) => {
-          e.preventDefault();
-          onDown(e);
-        },
-        { passive: false }
-      );
-      this.canvas.addEventListener(
-        "touchmove",
-        (e) => {
-          e.preventDefault();
-          onMove(e);
-        },
-        { passive: false }
-      );
-      this.canvas.addEventListener(
-        "touchend",
-        (e) => {
-          e.preventDefault();
-          onUp(e);
-        },
-        { passive: false }
-      );
-
+      this.canvas.addEventListener("contextmenu", (e) => { e.preventDefault(); this.swapBubble(); });
+      this.canvas.addEventListener("touchstart", (e) => { e.preventDefault(); onDown(e); }, { passive: false });
+      this.canvas.addEventListener("touchmove", (e) => { e.preventDefault(); onMove(e); }, { passive: false });
+      this.canvas.addEventListener("touchend", (e) => { e.preventDefault(); onUp(e); }, { passive: false });
       window.addEventListener("keydown", (e) => {
-        if (e.code === "Space" && this.state === "playing") {
-          e.preventDefault();
-          this.swapBubble();
-        }
+        if (this.state !== "playing") return;
+        if (e.code === "Space") { e.preventDefault(); this.swapBubble(); }
+        if (e.code === "KeyE" && this.petSkillCharge >= 100) this.triggerPetSkill();
       });
     }
 
     fireBubble() {
-      if (this.flying || this.shotsLeft <= 0) return;
-      const speed = 1150;
+      if (this.flying) return;
+      if (this.stageCfg.mode !== "timed" && this.shotsLeft <= 0) return;
+
+      const speed = 1180;
       const shotType = this.feverActive && COLORS.includes(this.currentBubble) ? "rainbow" : this.currentBubble;
       const muzzleDist = 52;
       this.flying = {
@@ -516,19 +675,16 @@
         trail: [],
       };
       this.barrelRecoil = 14;
-      if (!this.feverActive) {
+      if (!this.feverActive && this.stageCfg.mode !== "timed") {
         this.shotsLeft--;
       }
       this.currentBubble = this.queue.shift();
       this.queue.push(this.pickNextShooterBubble());
       this.sound.playShoot();
-      if (!this.feverActive) {
-        this.setPetPose("03_shoot", 0.35);
-      }
+      if (!this.feverActive) this.setPetPose("03_shoot", 0.35);
       this.syncHUD();
     }
 
-    // --- Raycast Aim Preview ---
     computeAimPath() {
       const pts = [];
       let x = LAUNCHER_X + Math.cos(this.aimAngle) * 52;
@@ -538,9 +694,9 @@
       pts.push({ x, y });
 
       const step = 7;
-      const maxSteps = 220;
+      const maxSteps = 230 + this.tLv("laser_1") * 25;
       let bounces = 0;
-      const maxBounces = 2 + (this.save.upgrades.laser > 0 ? 1 : 0);
+      const maxBounces = 2 + (this.tLv("laser_1") > 0 ? 1 : 0);
 
       for (let i = 0; i < maxSteps; i++) {
         x += dx * step;
@@ -558,8 +714,8 @@
           pts.push({ x, y });
           if (bounces > maxBounces) break;
         }
-        if (y <= GRID_TOP) {
-          pts.push({ x, y: GRID_TOP });
+        if (y <= this.gridTop) {
+          pts.push({ x, y: this.gridTop });
           break;
         }
         let hit = false;
@@ -567,18 +723,11 @@
           for (let c = 0; c < this.rowCols(r); c++) {
             if (!this.grid[r][c]) continue;
             const ctr = this.cellCenter(r, c);
-            const dist = Math.hypot(x - ctr.x, y - ctr.y);
-            if (dist <= DIAM * 0.86) {
-              hit = true;
-              break;
-            }
+            if (Math.hypot(x - ctr.x, y - ctr.y) <= DIAM * 0.86) { hit = true; break; }
           }
           if (hit) break;
         }
-        if (hit) {
-          pts.push({ x, y });
-          break;
-        }
+        if (hit) { pts.push({ x, y }); break; }
       }
       return pts;
     }
@@ -588,7 +737,6 @@
       const f = this.flying;
       this.flying = null;
 
-      // 找最近的空格
       let best = null;
       let bestDist = Infinity;
       for (let r = 0; r < MAX_ROWS; r++) {
@@ -596,20 +744,16 @@
           if (this.grid[r][c]) continue;
           const ctr = this.cellCenter(r, c);
           const d = Math.hypot(f.x - ctr.x, f.y - ctr.y);
-          if (d < bestDist) {
-            bestDist = d;
-            best = [r, c];
-          }
+          if (d < bestDist) { bestDist = d; best = [r, c]; }
         }
       }
       if (!best) return;
       const [sr, sc] = best;
       const sCtr = this.cellCenter(sr, sc);
 
-      // 放上盤面
       this.grid[sr][sc] = { type: f.type, hp: 1, offsetX: 0, offsetY: 0, scale: 1.25 };
 
-      // 果凍擠壓漣漪回饋
+      // 果凍擠壓漣漪
       for (const [nr, nc] of this.neighbors(sr, sc)) {
         const nb = this.grid[nr][nc];
         if (!nb) continue;
@@ -619,22 +763,19 @@
         nb.offsetY = Math.sin(ang) * 7;
       }
 
-      // 處理觸發效果
-      let poppedSet = new Set();
+      const poppedSet = new Set();
       const keyOf = (r, c) => `${r},${c}`;
       let bombTriggered = false;
 
-      // 1. 射出的是炸彈球
       if (f.type === "bomb") {
         bombTriggered = true;
         this.detonateBomb(sr, sc, poppedSet);
       } else {
-        // 檢查相鄰是否有特殊球（染色球、炸彈球）
+        // 染色球觸發
         for (const [nr, nc] of this.neighbors(sr, sc)) {
           const nb = this.grid[nr][nc];
           if (!nb) continue;
           if (nb.type === "dye" && COLORS.includes(f.type)) {
-            // 染色球：把周圍一般泡泡染成同一色！
             this.spawnVFX("vfx_rainbow_ring", this.cellCenter(nr, nc).x, this.cellCenter(nr, nc).y, 140, 0.45);
             nb.type = f.type;
             for (const [dr, dc] of this.neighbors(nr, nc)) {
@@ -647,7 +788,6 @@
           }
         }
 
-        // 2. 同色消除（支援彩虹萬用球）
         const matchColors = f.type === "rainbow" ? COLORS : [f.type];
         for (const col of matchColors) {
           const cluster = this.findColorCluster(sr, sc, col);
@@ -656,25 +796,35 @@
           }
         }
 
-        // 3. 反彈雷射天賦：反彈牆壁後落地劈碎周圍泡泡
-        if (f.bounces > 0 && this.save.upgrades.laser > 0) {
-          const strikes = this.save.upgrades.laser + 1;
+        // 反彈雷射流 Tier 2 & Tier 3
+        if (f.bounces > 0 && this.tLv("laser_2") > 0) {
+          const strikes = this.tLv("laser_2") + 1;
           const nbs = this.neighbors(sr, sc).filter(([nr, nc]) => this.grid[nr][nc] && this.grid[nr][nc].type !== "stone");
           if (nbs.length > 0) {
             this.sound.playLightning();
-            this.spawnVFX("vfx_lightning", sCtr.x, sCtr.y, 165, 0.35);
-            for (let i = 0; i < Math.min(strikes, nbs.length); i++) {
-              poppedSet.add(keyOf(nbs[i][0], nbs[i][1]));
-            }
+            this.spawnVFX("vfx_lightning", sCtr.x, sCtr.y, 170, 0.38);
+            for (let i = 0; i < Math.min(strikes, nbs.length); i++) poppedSet.add(keyOf(nbs[i][0], nbs[i][1]));
             poppedSet.add(keyOf(sr, sc));
+          }
+        }
+        if (f.bounces > 0 && poppedSet.size > 0 && this.tLv("laser_3") > 0) {
+          if (Math.random() < this.tLv("laser_3") * 0.2) {
+            this.sound.playLightning();
+            let swept = 0;
+            for (let c = 0; c < this.rowCols(sr) && swept < 3; c++) {
+              if (this.grid[sr][c] && !poppedSet.has(keyOf(sr, c))) {
+                poppedSet.add(keyOf(sr, c));
+                swept++;
+              }
+            }
           }
         }
       }
 
-      // 連鎖引爆：若消除清單旁有炸彈球，或波及冰塊/海星
+      // 連鎖引爆、冰塊、海星波及
       if (poppedSet.size > 0) {
-        const extraCheck = Array.from(poppedSet);
-        for (const k of extraCheck) {
+        const extra = Array.from(poppedSet);
+        for (const k of extra) {
           const [pr, pc] = k.split(",").map(Number);
           for (const [nr, nc] of this.neighbors(pr, pc)) {
             const nb = this.grid[nr][nc];
@@ -700,27 +850,20 @@
         this.combo++;
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         const popCount = poppedSet.size;
-        const mult = (this.feverActive ? 2 : 1) * (1 + (this.combo - 1) * 0.25);
-        const laserBonus = f.bounces > 0 && this.save.upgrades.laser > 0 ? 1 + this.save.upgrades.laser * 0.2 : 1;
-
-        for (const k of poppedSet) {
-          const [pr, pc] = k.split(",").map(Number);
-          const cell = this.grid[pr][pc];
-          if (!cell) continue;
-          const ctr = this.cellCenter(pr, pc);
-          if (cell.type === "rescue_starfish") {
-            this.rescueSaved++;
-            this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 130, 0.55);
-            this.spawnPopText("救援成功!", ctr.x, ctr.y - 12, "#fde047", 20);
-          } else {
-            this.spawnVFX("vfx_pop_splash", ctr.x, ctr.y, 95, 0.32);
-          }
-          this.grid[pr][pc] = null;
+        let mult = (this.feverActive ? 2 : 1) * (1 + (this.combo - 1) * 0.25);
+        if (f.bounces > 0) {
+          mult *= 1 + this.tLv("laser_1") * 0.2;
+          if (this.hasBadge("mb_ricochet_crit")) mult *= 1.6;
         }
+        if (bombTriggered) mult *= 1 + this.tLv("bomb_2") * 0.25;
 
-        const popScore = Math.round(popCount * 50 * mult * laserBonus);
+        const bossDmgPerBubble = (14 + (bombTriggered ? this.tLv("bomb_2") * 4 : 0)) * (f.bounces > 0 && this.hasBadge("mb_ricochet_crit") ? 1.6 : 1);
+        this.clearPoppedSet(poppedSet, bombTriggered, bossDmgPerBubble);
+
+        const popScore = Math.round(popCount * 50 * mult);
         this.score += popScore;
-        const earnedCoins = Math.max(1, Math.round(popCount * (this.feverActive ? 2 : 1)));
+        let earnedCoins = Math.max(1, Math.round(popCount * (this.feverActive ? 2 : 1)));
+        if (this.combo >= 3 && this.hasBadge("mb_golden_combo")) earnedCoins += 5;
         this.addCoins(earnedCoins);
 
         if (bombTriggered) {
@@ -729,48 +872,149 @@
           this.hitstop = 0.035;
         } else {
           this.sound.playPop(this.combo, popCount);
-          if (popCount >= 5) {
-            this.triggerShake(6, 0.16);
-            this.hitstop = 0.025;
-          }
+          if (popCount >= 5) { this.triggerShake(6, 0.16); this.hitstop = 0.025; }
         }
 
         this.spawnPopText(
           this.combo > 1 ? `${this.combo} COMBO! +${popScore}` : `+${popScore}`,
-          sCtr.x,
-          sCtr.y - 18,
+          sCtr.x, sCtr.y - 18,
           this.combo >= 3 ? "#fde047" : "#ffffff",
           this.combo >= 3 ? 24 : 18
         );
 
-        // 爆破充能天賦：單次消除達門檻送 1 顆炸彈
-        const bombThreshold = Math.max(3, 6 - (this.save.upgrades.bomb || 0));
-        if (this.save.upgrades.bomb > 0 && popCount >= bombThreshold && !bombTriggered) {
+        // 炸彈充能天賦
+        const bombLv = this.tLv("bomb_1");
+        const bombThreshold = Math.max(3, 7 - bombLv);
+        if (bombLv > 0 && popCount >= bombThreshold && !bombTriggered) {
           this.currentBubble = "bomb";
           this.spawnPopText("💣 爆破充能!", LAUNCHER_X, LAUNCHER_Y - 75, "#fbbf24", 20);
         }
 
-        // 連擊寵物歡呼
         if (!this.feverActive) {
           this.setPetPose("04_combo", 0.75);
-          if (this.combo >= 2) {
-            this.spawnVFX("vfx_combo_hearts", this.pet.x, this.pet.y - 85, 110, 0.55);
-          }
+          if (this.combo >= 2) this.spawnVFX("vfx_combo_hearts", this.pet.x, this.pet.y - 85, 110, 0.55);
         }
 
-        // 充能 Fever
-        const feverRate = 1 + (this.save.upgrades.fever || 0) * 0.18;
+        // 充能 Fever 與 寵物大招
+        const feverRate = 1 + this.tLv("fever_1") * 0.18;
         this.addFever(popCount * 4.5 * feverRate);
+        const petRate = this.hasBadge("mb_pet_cheer") ? 1.45 : 1;
+        this.petSkillCharge = Math.min(100, this.petSkillCharge + popCount * 4.2 * petRate);
 
-        // 檢查雪崩墜落！
         this.dropDisconnected();
       } else {
         this.combo = 0;
         this.sound.playStick();
       }
 
+      // Boss 搗蛋回合推進 + 盤面補充檢查
+      this.afterShotHousekeeping();
       this.checkStageEnd();
       this.syncHUD();
+    }
+
+    clearPoppedSet(poppedSet, isBomb = false, bossDmgEach = 14) {
+      for (const k of poppedSet) {
+        const [pr, pc] = k.split(",").map(Number);
+        const cell = this.grid[pr][pc];
+        if (!cell) continue;
+        const ctr = this.cellCenter(pr, pc);
+        if (cell.type === "rescue_starfish") {
+          this.rescueSaved++;
+          this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 130, 0.55);
+          this.spawnPopText("救援成功!", ctr.x, ctr.y - 12, "#fde047", 20);
+        } else {
+          this.spawnVFX(isBomb ? "vfx_star_burst" : "vfx_pop_splash", ctr.x, ctr.y, 95, 0.34);
+        }
+        if (this.boss && this.boss.hp > 0) {
+          this.launchHomingStar(ctr.x, ctr.y, bossDmgEach);
+        }
+        this.grid[pr][pc] = null;
+      }
+    }
+
+    afterShotHousekeeping() {
+      let remaining = 0;
+      for (let r = 0; r < MAX_ROWS; r++) {
+        for (let c = 0; c < this.rowCols(r); c++) if (this.grid[r][c]) remaining++;
+      }
+
+      // 限時狂刷／Boss 戰：若盤面太少球，自動補 2 排讓你一直爽刷
+      if ((this.stageCfg.mode === "timed" || this.stageCfg.mode === "boss") && remaining <= 12) {
+        this.refillTopRows(2);
+      }
+
+      // Boss 搗蛋機制
+      if (this.boss && this.boss.hp > 0 && this.boss.vulnerableTimer <= 0) {
+        this.boss.shotsUntilMischief--;
+        if (this.boss.shotsUntilMischief <= 0) {
+          this.boss.shotsUntilMischief = 4;
+          this.boss.state = "charge";
+          this.boss.stateTimer = 1.0;
+          this.sound.playBossMischief();
+          this.spawnPopText("👑 史萊姆王搗蛋！", this.boss.x, this.boss.y + 42, "#f472b6", 20);
+          // 隨機把 2 顆一般泡泡結冰
+          const normals = [];
+          for (let r = 0; r < MAX_ROWS; r++) {
+            for (let c = 0; c < this.rowCols(r); c++) {
+              if (this.grid[r][c] && COLORS.includes(this.grid[r][c].type)) normals.push([r, c]);
+            }
+          }
+          for (let i = 0; i < 2 && normals.length > 0; i++) {
+            const [fr, fc] = normals.splice(Math.floor(Math.random() * normals.length), 1)[0];
+            this.grid[fr][fc] = { type: "ice", hp: 2, offsetX: 0, offsetY: 0, scale: 1.25 };
+            const ic = this.cellCenter(fr, fc);
+            this.spawnVFX("vfx_ice_shatter", ic.x, ic.y, 90, 0.35);
+          }
+        }
+      }
+    }
+
+    // --- Boss Homing Star Attack ---
+    launchHomingStar(x, y, dmg) {
+      this.homingStars.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 260,
+        vy: -140 - Math.random() * 140,
+        dmg,
+        life: 1.2,
+      });
+    }
+
+    damageBoss(dmg) {
+      if (!this.boss || this.boss.hp <= 0) return;
+      const b = this.boss;
+      let actual = Math.round(dmg * (b.vulnerableTimer > 0 ? 1.8 : 1));
+      if (b.shield > 0) {
+        b.shield = Math.max(0, b.shield - actual);
+        b.state = "hit";
+        b.stateTimer = 0.45;
+        this.sound.playBossHit();
+        if (b.shield <= 0) {
+          // 破盾大爆發！
+          b.state = "cry";
+          b.vulnerableTimer = 7.0;
+          this.sound.playShieldBreak();
+          this.triggerShake(12, 0.35);
+          this.spawnVFX("vfx_ice_shatter", b.x, b.y, 240, 0.6);
+          this.spawnVFX("vfx_confetti", b.x, b.y, 320, 0.8);
+          this.spawnPopText("💥 護盾擊碎！傷害加倍!", b.x, b.y + 46, "#fde047", 24);
+          this.addFever(35);
+        }
+      } else {
+        b.hp = Math.max(0, b.hp - actual);
+        if (b.vulnerableTimer <= 0) {
+          b.state = "hit";
+          b.stateTimer = 0.45;
+        }
+        this.sound.playBossHit();
+      }
+      this.score += actual * 3;
+      this.spawnVFX("vfx_star_burst", b.x + (Math.random() - 0.5) * 60, b.y + (Math.random() - 0.5) * 40, 75, 0.28);
+      if (b.hp <= 0) {
+        b.state = "cry";
+        this.checkStageEnd();
+      }
     }
 
     findColorCluster(sr, sc, targetColor) {
@@ -795,9 +1039,9 @@
 
     detonateBomb(br, bc, poppedSet) {
       const ctr = this.cellCenter(br, bc);
-      const radiusMult = 1 + (this.save.upgrades.bomb || 0) * 0.12;
+      const radiusMult = 1 + this.tLv("bomb_3") * 0.14;
       const blastR = DIAM * 1.65 * radiusMult;
-      this.spawnVFX("vfx_bomb_boom", ctr.x, ctr.y, 190 * radiusMult, 0.45);
+      this.spawnVFX("vfx_bomb_boom", ctr.x, ctr.y, 195 * radiusMult, 0.45);
       const keyOf = (r, c) => `${r},${c}`;
       poppedSet.add(keyOf(br, bc));
 
@@ -807,12 +1051,11 @@
           if (!cell) continue;
           const k = keyOf(r, c);
           if (poppedSet.has(k)) continue;
+          if (cell.type === "stone" && this.tLv("bomb_3") === 0) continue;
           const p = this.cellCenter(r, c);
           if (Math.hypot(p.x - ctr.x, p.y - ctr.y) <= blastR) {
             poppedSet.add(k);
-            if (cell.type === "bomb") {
-              this.detonateBomb(r, c, poppedSet);
-            }
+            if (cell.type === "bomb") this.detonateBomb(r, c, poppedSet);
           }
         }
       }
@@ -822,19 +1065,13 @@
       const connected = new Set();
       const queue = [];
       for (let c = 0; c < this.rowCols(0); c++) {
-        if (this.grid[0][c]) {
-          connected.add(`0,${c}`);
-          queue.push([0, c]);
-        }
+        if (this.grid[0][c]) { connected.add(`0,${c}`); queue.push([0, c]); }
       }
       while (queue.length > 0) {
         const [r, c] = queue.shift();
         for (const [nr, nc] of this.neighbors(r, c)) {
           const k = `${nr},${nc}`;
-          if (!connected.has(k) && this.grid[nr][nc]) {
-            connected.add(k);
-            queue.push([nr, nc]);
-          }
+          if (!connected.has(k) && this.grid[nr][nc]) { connected.add(k); queue.push([nr, nc]); }
         }
       }
 
@@ -849,14 +1086,14 @@
             this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 130, 0.55);
             this.spawnPopText("海星獲救!", ctr.x, ctr.y, "#fde047", 20);
           }
+          if (this.boss && this.boss.hp > 0) {
+            const starDmg = this.tLv("avalanche_1") > 0 ? 28 : 16;
+            this.launchHomingStar(ctr.x, ctr.y, starDmg);
+          }
           this.fallingBubbles.push({
-            x: ctr.x,
-            y: ctr.y,
-            vx: (Math.random() - 0.5) * 180,
-            vy: -120 - Math.random() * 100,
-            type: cell.type,
-            rot: 0,
-            vrot: (Math.random() - 0.5) * 6,
+            x: ctr.x, y: ctr.y,
+            vx: (Math.random() - 0.5) * 180, vy: -120 - Math.random() * 100,
+            type: cell.type, rot: 0, vrot: (Math.random() - 0.5) * 6,
           });
           this.grid[r][c] = null;
           droppedCount++;
@@ -864,23 +1101,26 @@
       }
 
       if (droppedCount > 0) {
-        const avLv = this.save.upgrades.avalanche || 0;
-        const coinMult = 1 + avLv * 0.5;
-        const bonusScore = droppedCount * 80 * (this.feverActive ? 2 : 1);
+        const scoreMult = 1 + this.tLv("avalanche_1") * 0.3;
+        const coinMult = 1 + this.tLv("avalanche_3") * 0.45;
+        const bonusScore = Math.round(droppedCount * 80 * scoreMult * (this.feverActive ? 2 : 1));
         const bonusCoins = Math.round(droppedCount * 2 * coinMult);
         this.score += bonusScore;
         this.addCoins(bonusCoins);
-        this.addFever(droppedCount * 3.5 + avLv * 4);
-        this.spawnPopText(`🌊 雪崩 ×${droppedCount}! +${bonusCoins}💰`, W / 2, 340, "#38bdf8", 24);
+
+        let feverGain = droppedCount * 3.5 + this.tLv("avalanche_2") * 4;
+        if (this.hasBadge("mb_avalanche_fever")) feverGain += 15;
+        this.addFever(feverGain);
+        this.petSkillCharge = Math.min(100, this.petSkillCharge + this.tLv("avalanche_2") * 4 + droppedCount * 2);
+
+        this.spawnPopText(`🌊 雪崩 ×${droppedCount}! +${bonusCoins}💰`, W / 2, 350, "#38bdf8", 24);
         this.triggerShake(7, 0.2);
 
-        // 生成沙灘金幣讓寵物衝出去撿！
         for (let i = 0; i < Math.min(6, droppedCount); i++) {
           this.beachCoins.push({
             x: 150 + Math.random() * 300,
             y: PET_HOME_Y - 12 - Math.random() * 14,
-            collected: false,
-            bob: Math.random() * 6,
+            collected: false, bob: Math.random() * 6,
           });
         }
       }
@@ -895,14 +1135,12 @@
     addFever(amount) {
       if (this.feverActive) return;
       this.fever = Math.min(100, this.fever + amount);
-      if (this.fever >= 100) {
-        this.triggerFever();
-      }
+      if (this.fever >= 100) this.triggerFever();
     }
 
     triggerFever() {
       this.feverActive = true;
-      this.feverDuration = 7 + (this.save.upgrades.fever || 0) * 1.5;
+      this.feverDuration = 7 + this.tLv("fever_2") * 1.4;
       this.feverTimer = this.feverDuration;
       this.sound.playFeverStart();
       this.sound.setFever(true);
@@ -911,24 +1149,73 @@
       this.spawnVFX("vfx_confetti", W / 2, 260, 460, 0.9);
       this.spawnPopText("🌈 FEVER TIME!! 分數×2", W / 2, 260, "#fde047", 28);
       this.pet.pose = "05_fever";
+
+      // 狂熱炸彈雨（天賦 + 徽章）
+      let bombSpawns = (this.tLv("fever_3") > 0 ? this.tLv("fever_3") + 1 : 0) + (this.hasBadge("mb_fever_bombs") ? 2 : 0);
+      if (bombSpawns > 0) {
+        const normals = [];
+        for (let r = 0; r < MAX_ROWS; r++) {
+          for (let c = 0; c < this.rowCols(r); c++) {
+            if (this.grid[r][c] && COLORS.includes(this.grid[r][c].type)) normals.push([r, c]);
+          }
+        }
+        for (let i = 0; i < Math.min(6, bombSpawns) && normals.length > 0; i++) {
+          const [br, bc] = normals.splice(Math.floor(Math.random() * normals.length), 1)[0];
+          this.grid[br][bc] = { type: "bomb", hp: 1, offsetX: 0, offsetY: 0, scale: 1.35 };
+          const ctr = this.cellCenter(br, bc);
+          this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 90, 0.35);
+        }
+      }
     }
 
     checkStageEnd() {
+      if (this.state !== "playing") return;
+      const mode = this.stageCfg.mode;
       let remaining = 0;
       let lowestRow = -1;
       for (let r = 0; r < MAX_ROWS; r++) {
         for (let c = 0; c < this.rowCols(r); c++) {
-          if (this.grid[r][c]) {
-            remaining++;
-            lowestRow = Math.max(lowestRow, r);
-          }
+          if (this.grid[r][c]) { remaining++; lowestRow = Math.max(lowestRow, r); }
         }
       }
 
-      if (remaining === 0 || (this.rescueTotal > 0 && this.rescueSaved >= this.rescueTotal && this.score >= this.targetScore * 0.7)) {
-        // 過關！剩餘步數加分
-        this.score += this.shotsLeft * 60;
-        const stars = this.score >= this.targetScore * 1.5 ? 3 : this.score >= this.targetScore ? 2 : 1;
+      let won = false;
+      let lost = false;
+
+      if (mode === "boss") {
+        if (this.boss && this.boss.hp <= 0) won = true;
+        else if (lowestRow >= this.dangerRow || (this.shotsLeft <= 0 && !this.flying && this.homingStars.length === 0)) lost = true;
+      } else if (mode === "timed") {
+        if (this.timeLeft <= 0) {
+          won = this.score >= this.stageCfg.targetScore * 0.6;
+          lost = !won;
+        }
+      } else if (mode === "rescue") {
+        if (this.rescueTotal > 0 && this.rescueSaved >= this.rescueTotal) won = true;
+        else if (lowestRow >= this.dangerRow || (this.shotsLeft <= 0 && !this.flying)) lost = true;
+      } else {
+        // clear
+        if (remaining === 0) won = true;
+        else if (lowestRow >= this.dangerRow || (this.shotsLeft <= 0 && !this.flying)) {
+          if (this.score >= this.stageCfg.targetScore) won = true;
+          else lost = true;
+        }
+      }
+
+      if (won) {
+        if (mode !== "timed") this.score += this.shotsLeft * 60;
+        const target = this.stageCfg.targetScore;
+        const stars = this.score >= target * 1.45 ? 3 : this.score >= target ? 2 : 1;
+        const prev = this.save.stageStars[this.stageCfg.id] || 0;
+        this.save.stageStars[this.stageCfg.id] = Math.max(prev, stars);
+        if (this.stageCfg.id >= this.save.unlockedStage && this.stageCfg.id < BubbleGame.STAGES.length) {
+          this.save.unlockedStage = this.stageCfg.id + 1;
+        }
+        // 首通／過關額外金幣獎勵
+        const clearBonus = 20 + this.stageCfg.id * 8 + stars * 10;
+        this.addCoins(clearBonus);
+        this.persist();
+
         this.state = "victory";
         this.feverActive = false;
         this.sound.setFever(false);
@@ -937,43 +1224,30 @@
         this.spawnVFX("vfx_confetti", W / 2, 320, 500, 1.2);
         if (this.ui && this.ui.onStageEnd) {
           this.ui.onStageEnd({
-            win: true,
-            stageNum: this.stageNum,
-            score: this.score,
-            stars,
-            coins: this.stageCoins,
-            maxCombo: this.maxCombo,
+            win: true, stageCfg: this.stageCfg, score: this.score,
+            stars, coins: this.stageCoins, maxCombo: this.maxCombo,
           });
         }
-        return;
-      }
-
-      // 檢查失敗（超線或沒步數）
-      if (lowestRow >= 9 || (this.shotsLeft <= 0 && !this.flying)) {
+      } else if (lost) {
         this.state = "gameover";
         this.feverActive = false;
         this.sound.setFever(false);
         this.pet.pose = "09_danger";
         if (this.ui && this.ui.onStageEnd) {
           this.ui.onStageEnd({
-            win: false,
-            stageNum: this.stageNum,
-            score: this.score,
-            stars: 0,
-            coins: this.stageCoins,
-            maxCombo: this.maxCombo,
+            win: false, stageCfg: this.stageCfg, score: this.score,
+            stars: 0, coins: this.stageCoins, maxCombo: this.maxCombo,
           });
         }
       }
     }
 
-    // --- VFX & Floating Text ---
     spawnVFX(key, x, y, size = 120, life = 0.4) {
       this.vfxList.push({ key, x, y, size, life, maxLife: life, rot: (Math.random() - 0.5) * 0.5 });
     }
 
     spawnPopText(text, x, y, color = "#fff", size = 20) {
-      this.popTexts.push({ text, x, y, color, size, life: 0.9, maxLife: 0.9 });
+      this.popTexts.push({ text, x, y, color, size, life: 0.95, maxLife: 0.95 });
     }
 
     triggerShake(mag, duration) {
@@ -984,16 +1258,19 @@
     syncHUD() {
       if (this.ui && this.ui.onHUDUpdate) {
         this.ui.onHUDUpdate({
-          stageNum: this.stageNum,
+          stageCfg: this.stageCfg,
           score: this.score,
-          targetScore: this.targetScore,
           shotsLeft: this.shotsLeft,
+          timeLeft: Math.ceil(this.timeLeft),
           coins: this.save.coins,
           combo: this.combo,
           fever: this.fever,
           feverActive: this.feverActive,
           rescueSaved: this.rescueSaved,
           rescueTotal: this.rescueTotal,
+          boss: this.boss,
+          petId: this.petId,
+          petSkillCharge: this.petSkillCharge,
         });
       }
     }
@@ -1001,21 +1278,20 @@
     // --- Update Loop ---
     update(dt) {
       this.time += dt;
-      if (this.hitstop > 0) {
-        this.hitstop -= dt;
-        return;
-      }
+      if (this.hitstop > 0) { this.hitstop -= dt; return; }
 
-      if (this.shakeTime > 0) {
-        this.shakeTime = Math.max(0, this.shakeTime - dt);
-      }
-      if (this.barrelRecoil > 0) {
-        this.barrelRecoil = Math.max(0, this.barrelRecoil - dt * 75);
-      }
+      if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+      if (this.barrelRecoil > 0) this.barrelRecoil = Math.max(0, this.barrelRecoil - dt * 75);
 
-      // Smooth Fever background crossfade
       const targetBlend = this.feverActive ? 1 : 0;
       this.feverBlend += (targetBlend - this.feverBlend) * Math.min(1, dt * 4.5);
+
+      // Timed mode countdown
+      if (this.state === "playing" && this.stageCfg.mode === "timed") {
+        this.timeLeft = Math.max(0, this.timeLeft - dt);
+        this.syncHUD();
+        if (this.timeLeft <= 0) this.checkStageEnd();
+      }
 
       if (this.state === "playing" && this.feverActive) {
         this.feverTimer -= dt;
@@ -1029,7 +1305,44 @@
         this.syncHUD();
       }
 
-      // 盤面果凍回彈
+      // Boss state timers
+      if (this.boss) {
+        if (this.boss.vulnerableTimer > 0) {
+          this.boss.vulnerableTimer -= dt;
+          if (this.boss.vulnerableTimer <= 0 && this.boss.hp > 0) {
+            this.boss.shield = Math.round(this.boss.maxShield * 0.65);
+            this.boss.state = "idle";
+          }
+        } else if (this.boss.stateTimer > 0) {
+          this.boss.stateTimer -= dt;
+          if (this.boss.stateTimer <= 0 && this.boss.hp > 0) this.boss.state = "idle";
+        }
+      }
+
+      // Homing stars flying to Boss
+      for (let i = this.homingStars.length - 1; i >= 0; i--) {
+        const s = this.homingStars[i];
+        s.life -= dt;
+        if (!this.boss || s.life <= 0) { this.homingStars.splice(i, 1); continue; }
+        const dx = this.boss.x - s.x;
+        const dy = this.boss.y - s.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 36) {
+          this.damageBoss(s.dmg);
+          this.homingStars.splice(i, 1);
+          this.syncHUD();
+          continue;
+        }
+        const steer = 1850;
+        s.vx += (dx / dist) * steer * dt;
+        s.vy += (dy / dist) * steer * dt;
+        const spd = Math.hypot(s.vx, s.vy);
+        if (spd > 780) { s.vx = (s.vx / spd) * 780; s.vy = (s.vy / spd) * 780; }
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+      }
+
+      // Grid jelly spring
       for (let r = 0; r < MAX_ROWS; r++) {
         for (let c = 0; c < this.rowCols(r); c++) {
           const cell = this.grid[r][c];
@@ -1040,7 +1353,7 @@
         }
       }
 
-      // 飛行泡泡物理
+      // Flying bubble
       if (this.flying && this.state === "playing") {
         const subSteps = 3;
         const subDt = dt / subSteps;
@@ -1052,55 +1365,32 @@
           f.trail.push({ x: f.x, y: f.y, life: 0.22 });
 
           if (f.x < BOARD_LEFT + R) {
-            f.x = BOARD_LEFT + R;
-            f.vx = Math.abs(f.vx);
-            f.bounces++;
-            this.sound.playBounce();
+            f.x = BOARD_LEFT + R; f.vx = Math.abs(f.vx); f.bounces++; this.sound.playBounce();
           } else if (f.x > BOARD_RIGHT - R) {
-            f.x = BOARD_RIGHT - R;
-            f.vx = -Math.abs(f.vx);
-            f.bounces++;
-            this.sound.playBounce();
+            f.x = BOARD_RIGHT - R; f.vx = -Math.abs(f.vx); f.bounces++; this.sound.playBounce();
           }
-
-          if (f.y <= GRID_TOP) {
-            f.y = GRID_TOP;
-            this.snapFlyingBubble();
-            break;
-          }
+          if (f.y <= this.gridTop) { f.y = this.gridTop; this.snapFlyingBubble(); break; }
 
           let collided = false;
           for (let r = 0; r < MAX_ROWS; r++) {
             for (let c = 0; c < this.rowCols(r); c++) {
               if (!this.grid[r][c]) continue;
               const ctr = this.cellCenter(r, c);
-              if (Math.hypot(f.x - ctr.x, f.y - ctr.y) <= DIAM * 0.87) {
-                collided = true;
-                break;
-              }
+              if (Math.hypot(f.x - ctr.x, f.y - ctr.y) <= DIAM * 0.87) { collided = true; break; }
             }
             if (collided) break;
           }
-          if (collided) {
-            this.snapFlyingBubble();
-            break;
-          }
+          if (collided) { this.snapFlyingBubble(); break; }
         }
         if (this.flying) {
-          this.flying.trail = this.flying.trail.filter((t) => {
-            t.life -= dt;
-            return t.life > 0;
-          });
+          this.flying.trail = this.flying.trail.filter((t) => { t.life -= dt; return t.life > 0; });
         }
       }
 
-      // 雪崩掉落泡泡
+      // Falling avalanche bubbles
       for (let i = this.fallingBubbles.length - 1; i >= 0; i--) {
         const b = this.fallingBubbles[i];
-        b.vy += 1250 * dt;
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
-        b.rot += b.vrot * dt;
+        b.vy += 1250 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vrot * dt;
         if (b.y > H - 60) {
           this.sound.playCoin(i);
           this.spawnVFX("vfx_coin_trail", b.x, H - 85, 85, 0.35);
@@ -1108,33 +1398,26 @@
         }
       }
 
-      // 寵物狀態與沙灘撿金幣小碎步
       this.updatePet(dt);
 
-      // VFX 與飄字
       for (let i = this.vfxList.length - 1; i >= 0; i--) {
         this.vfxList[i].life -= dt;
         if (this.vfxList[i].life <= 0) this.vfxList.splice(i, 1);
       }
       for (let i = this.popTexts.length - 1; i >= 0; i--) {
         const t = this.popTexts[i];
-        t.y -= 42 * dt;
-        t.life -= dt;
+        t.y -= 42 * dt; t.life -= dt;
         if (t.life <= 0) this.popTexts.splice(i, 1);
       }
     }
 
     updatePet(dt) {
       const p = this.pet;
-      if (p.poseTimer > 0) {
-        p.poseTimer -= dt;
-      }
+      if (p.poseTimer > 0) p.poseTimer -= dt;
 
-      // 如果沙灘上有掉落金幣，衝出去撿！
       const targetCoin = this.beachCoins.find((c) => !c.collected);
       if (targetCoin && this.state === "playing") {
         const dx = targetCoin.x - p.x;
-        const speed = 340;
         p.facing = dx >= 0 ? 1 : -1;
         if (Math.abs(dx) < 22) {
           targetCoin.collected = true;
@@ -1143,16 +1426,13 @@
           p.pose = "08_collect";
           p.poseTimer = 0.28;
         } else {
-          p.x += Math.sign(dx) * speed * dt;
+          p.x += Math.sign(dx) * 340 * dt;
           p.pose = Math.floor(this.time * 8) % 2 === 0 ? "07_run" : "08_collect";
         }
         return;
       }
 
-      // 清理已撿金幣並跑回原位
-      if (this.beachCoins.length > 0 && !targetCoin) {
-        this.beachCoins = [];
-      }
+      if (this.beachCoins.length > 0 && !targetCoin) this.beachCoins = [];
       if (Math.abs(p.x - PET_HOME_X) > 4) {
         const dx = PET_HOME_X - p.x;
         p.facing = dx >= 0 ? 1 : -1;
@@ -1163,27 +1443,19 @@
       p.x = PET_HOME_X;
       p.facing = 1;
 
-      if (this.state === "victory") {
-        p.pose = "06_victory";
-      } else if (this.state === "gameover") {
-        p.pose = "09_danger";
-      } else if (this.feverActive) {
-        p.pose = "05_fever";
-      } else if (p.poseTimer <= 0) {
-        // 檢查危機狀態（步數 <= 4 或球接近警戒線）
+      if (this.state === "victory") p.pose = "06_victory";
+      else if (this.state === "gameover") p.pose = "09_danger";
+      else if (this.feverActive) p.pose = "05_fever";
+      else if (p.poseTimer <= 0) {
         let lowestRow = -1;
         for (let r = 0; r < MAX_ROWS; r++) {
-          for (let c = 0; c < this.rowCols(r); c++) {
-            if (this.grid[r][c]) lowestRow = Math.max(lowestRow, r);
-          }
+          for (let c = 0; c < this.rowCols(r); c++) if (this.grid[r][c]) lowestRow = Math.max(lowestRow, r);
         }
-        if (this.shotsLeft <= 4 || lowestRow >= 7) {
-          p.pose = "09_danger";
-        } else if (this.isPointerDown) {
-          p.pose = "02_aim";
-        } else {
-          p.pose = "01_idle";
-        }
+        const lowAmmo = this.stageCfg.mode !== "timed" && this.shotsLeft <= 4;
+        const lowTime = this.stageCfg.mode === "timed" && this.timeLeft <= 10;
+        if (lowAmmo || lowTime || lowestRow >= this.dangerRow - 2) p.pose = "09_danger";
+        else if (this.isPointerDown) p.pose = "02_aim";
+        else p.pose = "01_idle";
       }
     }
 
@@ -1193,44 +1465,63 @@
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
 
-      // Screen shake
-      if (this.shakeTime > 0) {
-        const sx = (Math.random() - 0.5) * this.shakeMag * 2;
-        const sy = (Math.random() - 0.5) * this.shakeMag * 2;
-        ctx.translate(sx, sy);
-      }
-
-      // 1. Background (with smooth Fever crossfade)
+      // 1. Full-Viewport Edge-to-Edge Background (with smooth Fever crossfade)
       const bgNormal = this.assets.get(`bg_${this.theme}_normal`);
       const bgFever = this.assets.get(`bg_${this.theme}_fever`);
-      if (bgNormal) ctx.drawImage(bgNormal, 0, 0, W, H);
+      this.drawCoverImage(ctx, bgNormal, this.viewW, this.viewH);
       if (bgFever && this.feverBlend > 0.01) {
         ctx.save();
         ctx.globalAlpha = this.feverBlend;
-        ctx.drawImage(bgFever, 0, 0, W, H);
+        this.drawCoverImage(ctx, bgFever, this.viewW, this.viewH);
         ctx.restore();
       }
 
-      // 2. Subtle playfield glass frame
+      // 寬螢幕左右柔和景深遮罩，讓中央主盤面更聚焦
+      if (this.offsetX > 20) {
+        const edgeGradL = ctx.createLinearGradient(0, 0, this.offsetX + 20, 0);
+        edgeGradL.addColorStop(0, this.theme === "dark" ? "rgba(7,11,26,0.52)" : "rgba(15,23,42,0.16)");
+        edgeGradL.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = edgeGradL;
+        ctx.fillRect(0, 0, this.offsetX + 20, this.viewH);
+
+        const edgeGradR = ctx.createLinearGradient(this.viewW, 0, this.viewW - this.offsetX - 20, 0);
+        edgeGradR.addColorStop(0, this.theme === "dark" ? "rgba(7,11,26,0.52)" : "rgba(15,23,42,0.16)");
+        edgeGradR.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = edgeGradR;
+        ctx.fillRect(this.viewW - this.offsetX - 20, 0, this.offsetX + 20, this.viewH);
+      }
+
+      // 切換至中央等比例 600×800 遊戲主座標系
+      ctx.translate(this.offsetX, this.offsetY);
+      ctx.scale(this.scale, this.scale);
+
+      if (this.shakeTime > 0) {
+        ctx.translate((Math.random() - 0.5) * this.shakeMag * 2, (Math.random() - 0.5) * this.shakeMag * 2);
+      }
+
+      // 2. Playfield Frame
+      const dY = this.dangerY();
       ctx.save();
       ctx.strokeStyle = this.theme === "light" ? "rgba(255,255,255,0.65)" : "rgba(125,211,252,0.35)";
-      ctx.fillStyle = this.theme === "light" ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.22)";
+      ctx.fillStyle = this.theme === "light" ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.24)";
       ctx.lineWidth = 3;
-      this.roundRect(ctx, BOARD_LEFT - 4, GRID_TOP - R - 10, BOARD_W + 8, DANGER_Y - (GRID_TOP - R - 10) + 18, 18);
+      this.roundRect(ctx, BOARD_LEFT - 4, this.gridTop - R - 8, BOARD_W + 8, dY - (this.gridTop - R - 8) + 16, 18);
       ctx.fill();
       ctx.stroke();
 
-      // Danger dashed line
       ctx.setLineDash([8, 8]);
       ctx.strokeStyle = this.shotsLeft <= 4 ? "rgba(239,68,68,0.75)" : "rgba(255,255,255,0.35)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(BOARD_LEFT + 6, DANGER_Y);
-      ctx.lineTo(BOARD_RIGHT - 6, DANGER_Y);
+      ctx.moveTo(BOARD_LEFT + 6, dY);
+      ctx.lineTo(BOARD_RIGHT - 6, dY);
       ctx.stroke();
       ctx.restore();
 
-      // 3. Hex Grid Bubbles
+      // 2.5 Boss Arena (if Stage 10)
+      if (this.boss) this.drawBoss(ctx);
+
+      // 3. Grid Bubbles
       const bubbleDrawSize = DIAM * (256 / 176);
       for (let r = 0; r < MAX_ROWS; r++) {
         for (let c = 0; c < this.rowCols(r); c++) {
@@ -1239,13 +1530,10 @@
           const ctr = this.cellCenter(r, c);
           const img = this.assets.get(`bubble_${cell.type}`);
           const sz = bubbleDrawSize * cell.scale;
-          if (img) {
-            ctx.drawImage(img, ctr.x + cell.offsetX - sz / 2, ctr.y + cell.offsetY - sz / 2, sz, sz);
-          }
-          // 冰塊裂痕提示
+          if (img) ctx.drawImage(img, ctr.x + cell.offsetX - sz / 2, ctr.y + cell.offsetY - sz / 2, sz, sz);
           if (cell.type === "ice" && cell.hp === 1) {
             ctx.save();
-            ctx.strokeStyle = "rgba(255,255,255,0.85)";
+            ctx.strokeStyle = "rgba(255,255,255,0.9)";
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(ctr.x - 10, ctr.y - 8);
@@ -1257,13 +1545,12 @@
         }
       }
 
-      // 4. Aiming dotted trajectory
+      // 4. Aim Path
       if (this.state === "playing" && !this.flying) {
-        const path = this.computeAimPath();
-        this.drawAimPath(ctx, path);
+        this.drawAimPath(ctx, this.computeAimPath());
       }
 
-      // 5. Flying bubble & trail
+      // 5. Flying Bubble
       if (this.flying) {
         const f = this.flying;
         for (const t of f.trail) {
@@ -1276,12 +1563,10 @@
           ctx.restore();
         }
         const img = this.assets.get(`bubble_${f.type}`);
-        if (img) {
-          ctx.drawImage(img, f.x - bubbleDrawSize / 2, f.y - bubbleDrawSize / 2, bubbleDrawSize, bubbleDrawSize);
-        }
+        if (img) ctx.drawImage(img, f.x - bubbleDrawSize / 2, f.y - bubbleDrawSize / 2, bubbleDrawSize, bubbleDrawSize);
       }
 
-      // 6. Falling avalanche bubbles
+      // 6. Falling Bubbles & Homing Stars
       for (const b of this.fallingBubbles) {
         const img = this.assets.get(`bubble_${b.type}`);
         if (!img) continue;
@@ -1291,44 +1576,46 @@
         ctx.drawImage(img, -bubbleDrawSize / 2, -bubbleDrawSize / 2, bubbleDrawSize, bubbleDrawSize);
         ctx.restore();
       }
+      const starImg = this.assets.get(`icon_star_on_${this.theme}`);
+      for (const s of this.homingStars) {
+        if (!starImg) continue;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(this.time * 10);
+        ctx.drawImage(starImg, -15, -15, 30, 30);
+        ctx.restore();
+      }
 
-      // 7. Beach coins
+      // 7. Beach Coins
       const coinImg = this.assets.get(`icon_coin_${this.theme}`);
       for (const c of this.beachCoins) {
         if (c.collected || !coinImg) continue;
-        const bobY = Math.sin(this.time * 7 + c.bob) * 4;
-        ctx.drawImage(coinImg, c.x - 16, c.y - 16 + bobY, 32, 32);
+        ctx.drawImage(coinImg, c.x - 16, c.y - 16 + Math.sin(this.time * 7 + c.bob) * 4, 32, 32);
       }
 
-      // 8. Launcher (Barrel + Base + Loaded Bubble)
+      // 8. Launcher, Next Slot, Fever, Pet
       this.drawLauncher(ctx, bubbleDrawSize);
-
-      // 9. Next Bubble Slot & Fever Gauge
       this.drawNextSlotAndFever(ctx, bubbleDrawSize);
-
-      // 10. Pet Character
       this.drawPet(ctx);
 
-      // 11. VFX Layer
+      // 9. VFX
       for (const v of this.vfxList) {
         const img = this.assets.get(v.key);
         if (!img) continue;
         const prog = 1 - v.life / v.maxLife;
-        const scale = 0.55 + prog * 0.75;
+        const s = v.size * (0.55 + prog * 0.75);
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - Math.pow(prog, 1.5));
         ctx.translate(v.x, v.y);
         ctx.rotate(v.rot + prog * 0.4);
-        const s = v.size * scale;
         ctx.drawImage(img, -s / 2, -s / 2, s, s);
         ctx.restore();
       }
 
-      // 12. Floating Score / Combo Texts
+      // 10. Floating Texts
       for (const t of this.popTexts) {
-        const alpha = Math.min(1, (t.life / t.maxLife) * 1.6);
         ctx.save();
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = Math.min(1, (t.life / t.maxLife) * 1.6);
         ctx.font = `900 ${t.size}px "PingFang TC", "Microsoft JhengHei", sans-serif`;
         ctx.textAlign = "center";
         ctx.lineWidth = 5;
@@ -1342,16 +1629,66 @@
       ctx.restore();
     }
 
+    drawBoss(ctx) {
+      const b = this.boss;
+      const img = this.assets.get(`boss_slime_${b.state}`) || this.assets.get("boss_slime_idle");
+      const squish = b.state === "hit" ? 0.12 : 0.04;
+      const sx = 1 + Math.sin(this.time * (b.state === "hit" ? 26 : 5)) * squish;
+      const sy = 1 - Math.sin(this.time * (b.state === "hit" ? 26 : 5)) * squish;
+      const size = 122;
+
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.scale(sx, sy);
+      if (img) ctx.drawImage(img, -size / 2, -size * 0.78, size, size);
+      ctx.restore();
+
+      // Boss HP & Shield Bars
+      const barW = 240;
+      const bx = W / 2 - barW / 2;
+      const by = 52;
+      ctx.save();
+      // HP Bar
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      this.roundRect(ctx, bx, by, barW, 14, 7);
+      ctx.fill();
+      const hpPct = Math.max(0, b.hp / b.maxHp);
+      if (hpPct > 0) {
+        const g = ctx.createLinearGradient(bx, by, bx + barW, by);
+        g.addColorStop(0, "#fb7185");
+        g.addColorStop(1, "#f43f5e");
+        ctx.fillStyle = g;
+        this.roundRect(ctx, bx + 2, by + 2, (barW - 4) * hpPct, 10, 5);
+        ctx.fill();
+      }
+      // Shield Bar (cyan)
+      if (b.shield > 0) {
+        const shPct = b.shield / b.maxShield;
+        ctx.fillStyle = "#38bdf8";
+        this.roundRect(ctx, bx + 2, by + 15, (barW - 4) * shPct, 5, 3);
+        ctx.fill();
+      }
+      ctx.font = '900 11px "PingFang TC", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fff";
+      ctx.strokeStyle = "rgba(15,23,42,0.85)";
+      ctx.lineWidth = 3;
+      const lbl = b.vulnerableTimer > 0
+        ? `👑 果凍史萊姆王（破盾易傷 ${Math.ceil(b.vulnerableTimer)}s）`
+        : `👑 果凍史萊姆王 HP ${b.hp}/${b.maxHp}`;
+      ctx.strokeText(lbl, W / 2, by - 4);
+      ctx.fillText(lbl, W / 2, by - 4);
+      ctx.restore();
+    }
+
     drawAimPath(ctx, pts) {
       if (pts.length < 2) return;
       ctx.save();
       let dotIdx = 0;
       const spacing = 16;
       const phase = (this.time * 55) % spacing;
-
       for (let i = 0; i < pts.length - 1; i++) {
-        const p1 = pts[i];
-        const p2 = pts[i + 1];
+        const p1 = pts[i], p2 = pts[i + 1];
         const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
         const steps = Math.floor(segLen / spacing);
         for (let s = 0; s <= steps; s++) {
@@ -1372,7 +1709,6 @@
           dotIdx++;
         }
       }
-      // 落點提示圈
       const end = pts[pts.length - 1];
       ctx.strokeStyle = "rgba(255,255,255,0.85)";
       ctx.lineWidth = 2.5;
@@ -1385,8 +1721,6 @@
     drawLauncher(ctx, bubbleDrawSize) {
       const barrelImg = this.assets.get(`launcher_barrel_${this.theme}`);
       const baseImg = this.assets.get(`launcher_base_${this.theme}`);
-
-      // Rotatable barrel
       if (barrelImg) {
         const bW = 104;
         const bH = bW * (barrelImg.height / barrelImg.width);
@@ -1398,15 +1732,11 @@
         ctx.drawImage(barrelImg, -bW / 2, -bH * pivotRatioY, bW, bH);
         ctx.restore();
       }
-
-      // Base pedestal
       if (baseImg) {
         const baseW = 122;
         const baseH = baseW * (baseImg.height / baseImg.width);
         ctx.drawImage(baseImg, LAUNCHER_X - baseW / 2, LAUNCHER_Y - baseH * 0.32, baseW, baseH);
       }
-
-      // Current loaded bubble preview
       if (!this.flying) {
         const showType = this.feverActive && COLORS.includes(this.currentBubble) ? "rainbow" : this.currentBubble;
         const curImg = this.assets.get(`bubble_${showType}`);
@@ -1418,31 +1748,20 @@
     }
 
     drawNextSlotAndFever(ctx, bubbleDrawSize) {
-      // Next 3-slot holder
       const slotImg = this.assets.get(`next_slot_${this.theme}`);
-      const slotW = 54;
-      const slotH = 148;
-      if (slotImg) {
-        ctx.drawImage(slotImg, NEXT_SLOT_X - slotW / 2, NEXT_SLOT_Y - slotH / 2, slotW, slotH);
-      }
+      if (slotImg) ctx.drawImage(slotImg, NEXT_SLOT_X - 27, NEXT_SLOT_Y - 74, 54, 148);
       const slotYs = [NEXT_SLOT_Y - 41, NEXT_SLOT_Y, NEXT_SLOT_Y + 41];
       for (let i = 0; i < 3; i++) {
-        const qType = this.queue[i];
-        const img = this.assets.get(`bubble_${qType}`);
+        const img = this.assets.get(`bubble_${this.queue[i]}`);
         if (img) {
           const s = bubbleDrawSize * (i === 0 ? 0.64 : 0.54);
           ctx.drawImage(img, NEXT_SLOT_X - s / 2, slotYs[i] - s / 2, s, s);
         }
       }
 
-      // Curved Vertical Fever Gauge (sleek glowing rainbow capsule)
       ctx.save();
-      const barW = 24;
-      const barH = 144;
-      const bx = FEVER_BAR_X - barW / 2;
-      const by = FEVER_BAR_Y - barH / 2;
-
-      // Outer frame
+      const barW = 24, barH = 144;
+      const bx = FEVER_BAR_X - barW / 2, by = FEVER_BAR_Y - barH / 2;
       ctx.fillStyle = this.theme === "light" ? "rgba(255,252,245,0.88)" : "rgba(15,23,42,0.88)";
       ctx.strokeStyle = this.feverActive ? "#fde047" : this.theme === "light" ? "#d4b483" : "#64748b";
       ctx.lineWidth = this.feverActive ? 4 : 3;
@@ -1450,7 +1769,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Fill inside
       const pct = Math.max(0, Math.min(1, this.fever / 100));
       if (pct > 0.01) {
         const pad = 4;
@@ -1463,15 +1781,10 @@
         grad.addColorStop(0.75, "#38bdf8");
         grad.addColorStop(1, "#a855f7");
         ctx.fillStyle = grad;
-        if (this.feverActive) {
-          ctx.shadowColor = "#f472b6";
-          ctx.shadowBlur = 14;
-        }
+        if (this.feverActive) { ctx.shadowColor = "#f472b6"; ctx.shadowBlur = 14; }
         this.roundRect(ctx, bx + pad, fy, barW - pad * 2, fh, 8);
         ctx.fill();
       }
-
-      // Label
       ctx.shadowBlur = 0;
       ctx.font = '900 11px "PingFang TC", sans-serif';
       ctx.textAlign = "center";
@@ -1488,7 +1801,7 @@
       const p = this.pet;
       const img = this.assets.get(`pet_${this.petId}_${p.pose}`) || this.assets.get(`pet_${this.petId}_01_idle`);
       if (!img) return;
-      const size = 144;
+      const size = 142;
       const bounceSpeed = this.feverActive ? 11 : p.pose === "09_danger" ? 18 : 4.2;
       const bounceAmp = this.feverActive ? 8 : p.pose === "09_danger" ? 2 : 4;
       const bobY = Math.abs(Math.sin(this.time * bounceSpeed)) * -bounceAmp;
@@ -1496,8 +1809,11 @@
 
       ctx.save();
       ctx.translate(p.x + shakeX, p.y + bobY);
+      if (this.petSkillCharge >= 100 && this.state === "playing") {
+        ctx.shadowColor = "#fde047";
+        ctx.shadowBlur = 18;
+      }
       ctx.scale(p.facing, 1);
-      // 腳底對齊 y = 300/320 = 0.9375
       ctx.drawImage(img, -size / 2, -size * 0.9375, size, size);
       ctx.restore();
     }
@@ -1524,5 +1840,4 @@
   }
 
   BubbleGame.GameEngine = GameEngine;
-  BubbleGame.UPGRADE_DEFS = UPGRADE_DEFS;
 })(window);

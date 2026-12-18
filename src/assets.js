@@ -1,18 +1,12 @@
-// 美術資源載入器（載入 assets/backgrounds/ 與 assets/sliced/ 所有切圖）
+// 美術資源載入器（Phase 2：新增小島關卡地圖與 World 1 果凍史萊姆王 Boss 4 狀態）
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
 
   const PET_IDS = ["cat", "shiba", "rabbit", "hamster"];
   const PET_POSES = [
-    "01_idle",
-    "02_aim",
-    "03_shoot",
-    "04_combo",
-    "05_fever",
-    "06_victory",
-    "07_run",
-    "08_collect",
-    "09_danger",
+    "01_idle", "02_aim", "03_shoot",
+    "04_combo", "05_fever", "06_victory",
+    "07_run", "08_collect", "09_danger",
   ];
 
   const IMAGE_MANIFEST = {
@@ -21,6 +15,16 @@
     bg_light_fever: "assets/backgrounds/w1_soda_beach_light_fever.jpg",
     bg_dark_normal: "assets/backgrounds/w1_soda_beach_dark_normal.jpg",
     bg_dark_fever: "assets/backgrounds/w1_soda_beach_dark_fever.jpg",
+
+    // Island Maps
+    map_light: "assets/maps/w1_island_map_light.jpg",
+    map_dark: "assets/maps/w1_island_map_dark.jpg",
+
+    // Boss (World 1 Slime King)
+    boss_slime_idle: "assets/sliced/bosses/w1_slime_01_idle.png",
+    boss_slime_hit: "assets/sliced/bosses/w1_slime_02_hit.png",
+    boss_slime_charge: "assets/sliced/bosses/w1_slime_03_charge.png",
+    boss_slime_cry: "assets/sliced/bosses/w1_slime_04_cry.png",
 
     // Bubbles
     bubble_red: "assets/sliced/bubbles/bubble_red.png",
@@ -39,7 +43,7 @@
     launcher_base_dark: "assets/sliced/ui/launcher/launcher_base_dark.png",
     launcher_barrel_dark: "assets/sliced/ui/launcher/launcher_barrel_dark.png",
 
-    // Core UI (Light & Dark)
+    // Core UI
     next_slot_light: "assets/sliced/ui/core_light/next_slot.png",
     next_slot_dark: "assets/sliced/ui/core_dark/next_slot.png",
     icon_coin_light: "assets/sliced/ui/core_light/icon_coin.png",

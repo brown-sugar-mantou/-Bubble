@@ -10,18 +10,17 @@
   <div id="app-shell">
     <canvas id="game-canvas"></canvas>
 
-    <!-- 頂部 HUD -->
+    <!-- 遊玩中：頂部 HUD -->
     <div id="top-hud">
       <div class="hud-center">
-        <div class="hud-pill" title="關卡與剩餘步數">
-          <img id="hud-star-icon" src="assets/sliced/ui/core_light/icon_star_on.png" alt="關卡" />
-          <span>W1-<span id="hud-stage">1</span></span>
+        <div class="hud-pill clickable" id="btn-back-map" title="返回小島地圖">
+          <span>🗺️ W1-<span id="hud-stage">1</span></span>
         </div>
-        <div class="hud-pill" title="目前分數">
-          <span>🏆 <span id="hud-score">0</span></span>
+        <div class="hud-pill" title="本關目標／分數">
+          <span id="hud-obj">🏆 0</span>
         </div>
-        <div class="hud-pill" title="剩餘球數">
-          <span>🫧 <span id="hud-shots">28</span></span>
+        <div class="hud-pill" title="剩餘球數／時間">
+          <span id="hud-ammo">🫧 26</span>
         </div>
         <div class="hud-pill" title="持有金幣">
           <img id="hud-coin-icon" src="assets/sliced/ui/core_light/icon_coin.png" alt="金幣" />
@@ -30,6 +29,7 @@
       </div>
 
       <div class="hud-actions">
+        <button class="fs-btn" id="btn-fullscreen" title="切換全螢幕（快捷鍵 F）">⛶</button>
         <button class="icon-btn" id="btn-theme" title="切換淺色／深色模式">
           <img id="img-btn-theme" src="assets/sliced/ui/core_light/btn_theme.png" alt="切換主題" />
         </button>
@@ -42,52 +42,122 @@
       </div>
     </div>
 
-    <!-- 底部快捷列（切換 4 隻寵物 ＋ 增量強化面板） -->
+    <!-- 遊玩中：底部快捷列 -->
     <div id="bottom-bar">
       <div class="pet-switcher" title="切換陪伴寵物">
-        <button class="pet-chip active" data-pet="cat" title="白貓">
+        <button class="pet-chip active" data-pet="cat" title="蘇打白貓">
           <img src="assets/sliced/characters/cat/01_idle.png" alt="白貓" />
         </button>
-        <button class="pet-chip" data-pet="shiba" title="柴犬">
+        <button class="pet-chip" data-pet="shiba" title="元氣赤柴">
           <img src="assets/sliced/characters/shiba/01_idle.png" alt="柴犬" />
         </button>
-        <button class="pet-chip" data-pet="rabbit" title="垂耳兔">
+        <button class="pet-chip" data-pet="rabbit" title="花朵垂耳兔">
           <img src="assets/sliced/characters/rabbit/01_idle.png" alt="垂耳兔" />
         </button>
-        <button class="pet-chip" data-pet="hamster" title="倉鼠">
+        <button class="pet-chip" data-pet="hamster" title="蝴蝶結倉鼠">
           <img src="assets/sliced/characters/hamster/01_idle.png" alt="倉鼠" />
         </button>
       </div>
 
-      <button class="action-chip" id="btn-open-upgrades">
-        <span>⚡ 強化天賦</span>
+      <button class="skill-btn" id="btn-pet-skill" title="能量集滿後點擊（或按 E）發動寵物大招！">
+        <div class="skill-fill" id="pet-skill-fill"></div>
+        <span id="pet-skill-label">🐾 25%</span>
       </button>
+
+      <button class="action-chip" id="btn-open-upgrades">
+        <span>⚡ 天賦</span>
+      </button>
+    </div>
+
+    <!-- World 1 小島關卡地圖（滿版背景＋置中精準小島節點） -->
+    <div id="map-screen" class="hidden">
+      <div id="map-ambient-bg"></div>
+      <div id="map-stage">
+        <div id="map-nodes-layer"></div>
+      </div>
+
+      <div class="map-top-bar">
+        <div class="hud-center">
+          <div class="hud-pill">
+            <img id="map-star-icon" src="assets/sliced/ui/core_light/icon_star_on.png" alt="星星" />
+            <span id="map-stars">0 / 30</span>
+          </div>
+          <div class="hud-pill">
+            <img id="map-coin-icon" src="assets/sliced/ui/core_light/icon_coin.png" alt="金幣" />
+            <span id="map-coins">0</span>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button class="fs-btn" id="btn-map-fullscreen" title="切換全螢幕（快捷鍵 F）">⛶</button>
+          <button class="icon-btn" id="btn-map-theme" title="切換淺色／深色模式">
+            <img id="img-map-theme" src="assets/sliced/ui/core_light/btn_theme.png" alt="切換主題" />
+          </button>
+          <button class="icon-btn" id="btn-map-settings" title="設定">
+            <img id="img-map-settings" src="assets/sliced/ui/core_light/btn_settings.png" alt="設定" />
+          </button>
+        </div>
+      </div>
+
+      <div class="map-title-banner">🏝️ World 1：蘇打海灘冒險</div>
+
+      <div class="map-bottom-bar">
+        <div class="pet-switcher" id="map-pet-switcher">
+          <button class="pet-chip active" data-pet="cat"><img src="assets/sliced/characters/cat/01_idle.png" alt="白貓" /></button>
+          <button class="pet-chip" data-pet="shiba"><img src="assets/sliced/characters/shiba/01_idle.png" alt="柴犬" /></button>
+          <button class="pet-chip" data-pet="rabbit"><img src="assets/sliced/characters/rabbit/01_idle.png" alt="垂耳兔" /></button>
+          <button class="pet-chip" data-pet="hamster"><img src="assets/sliced/characters/hamster/01_idle.png" alt="倉鼠" /></button>
+        </div>
+        <button class="action-chip" id="btn-map-upgrades" style="padding:8px 16px; font-size:13px;">
+          <span>🌳 天賦樹＆徽章</span>
+        </button>
+      </div>
     </div>
 
     <!-- 標題畫面 -->
     <div id="title-screen" class="overlay">
       <img id="title-logo" src="assets/sliced/ui/game_title_logo.png" alt="泡泡連環爆" />
-      <div id="loading-bar-wrap">
-        <div id="loading-bar"></div>
-      </div>
-      <button id="btn-start" class="primary-btn" style="display:none;">開始冒險 ▶</button>
+      <div id="loading-bar-wrap"><div id="loading-bar"></div></div>
+      <button id="btn-start" class="primary-btn" style="display:none;">進入蘇打小島 ▶</button>
       <div class="subtitle-hint">
-        拖曳瞄準放開發射 · 點擊右側球槽或按空白鍵換球<br />
-        右上角可一鍵切換 ☀️白晝／🌙星夜 模式
+        10 大關卡 × 果凍史萊姆王 Boss × 12 格天賦樹 × 寵物主動技<br />
+        拖曳瞄準放開發射 · 點擊球槽或空白鍵換球 · 按 E 放寵物大招
       </div>
     </div>
 
-    <!-- 強化天賦彈窗 -->
+    <!-- 關卡出發前預覽彈窗 -->
+    <div id="stage-preview-modal" class="overlay hidden">
+      <div class="modal-card" style="text-align:center;">
+        <div class="modal-header">
+          <h2 id="sp-title">W1-1 蘇打沙灘暖身</h2>
+          <button class="close-btn" id="btn-close-sp">✕</button>
+        </div>
+        <div id="sp-desc" style="font-size:13px; color:var(--hud-sub); margin-bottom:10px;"></div>
+        <div class="stars-row" id="sp-stars"></div>
+        <div id="sp-badges" style="font-size:12px; margin:8px 0; color:var(--hud-sub);"></div>
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:14px;">
+          <button class="buy-btn" id="btn-sp-build" style="padding:10px 14px; font-size:13px;">🏅 調整徽章</button>
+          <button class="primary-btn" id="btn-sp-go" style="margin-top:0; padding:10px 30px; font-size:16px;">出發挑戰 ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 天賦樹 / 魔法徽章 / 夥伴技能 綜合彈窗 -->
     <div id="upgrade-modal" class="overlay hidden">
       <div class="modal-card">
         <div class="modal-header">
-          <h2>⚡ 狂熱天賦強化</h2>
+          <h2>⚡ 成長與流派配置</h2>
           <button class="close-btn" id="btn-close-upgrades">✕</button>
         </div>
-        <div style="font-size:13px; margin-bottom:10px; font-weight:700;">
-          持有金幣：💰 <span id="upgrade-coins">0</span>
+        <div style="font-size:13px; margin-bottom:10px; font-weight:800; display:flex; justify-content:space-between;">
+          <span>持有金幣：💰 <span id="upgrade-coins">0</span></span>
+          <span>已裝徽章：<span id="equipped-count">0</span> / 3</span>
         </div>
-        <div class="upgrade-list" id="upgrade-list"></div>
+        <div class="modal-tabs" id="upgrade-tabs">
+          <button class="modal-tab active" data-utab="talents">🌳 天賦樹 (12)</button>
+          <button class="modal-tab" data-utab="badges">🏅 魔法徽章</button>
+          <button class="modal-tab" data-utab="pets">🐾 夥伴大招</button>
+        </div>
+        <div id="upgrade-content"></div>
       </div>
     </div>
 
@@ -99,7 +169,7 @@
           <button class="close-btn" id="btn-close-settings">✕</button>
         </div>
         <div class="settings-row">
-          <span>🔊 連擊與爆炸音效（SFX）</span>
+          <span>🔊 連擊、爆炸與 Boss 音效</span>
           <input type="checkbox" id="chk-sfx" checked />
         </div>
         <div class="settings-row">
@@ -107,8 +177,12 @@
           <input type="checkbox" id="chk-bgm" />
         </div>
         <div class="settings-row">
-          <span>🌗 畫面主題模式</span>
+          <span>🌗 畫面主題（白晝／星夜）</span>
           <button class="buy-btn" id="btn-modal-theme">切換深／淺色</button>
+        </div>
+        <div class="settings-row">
+          <span>🔓 測試模式：解鎖全 10 關＋送 500 金幣</span>
+          <button class="buy-btn" id="btn-unlock-all" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);">一鍵解鎖</button>
         </div>
         <div class="settings-row" style="border-bottom:none;">
           <span>🗑️ 清除存檔重頭開始</span>
@@ -120,34 +194,24 @@
     <!-- 過關／失敗結算彈窗 -->
     <div id="result-modal" class="overlay hidden">
       <div class="modal-card" style="text-align:center;">
-        <h2 id="result-title" style="margin:0 0 6px; font-size:22px;">🎉 關卡過關！</h2>
+        <h2 id="result-title" style="margin:0 0 6px; font-size:21px;">🎉 關卡過關！</h2>
         <div class="stars-row" id="result-stars"></div>
         <div class="stat-grid">
-          <div class="stat-box">
-            <div class="label">本關分數</div>
-            <div class="val" id="res-score">0</div>
-          </div>
-          <div class="stat-box">
-            <div class="label">獲得金幣</div>
-            <div class="val" id="res-coins">+0</div>
-          </div>
-          <div class="stat-box">
-            <div class="label">最高連擊</div>
-            <div class="val" id="res-combo">0</div>
-          </div>
-          <div class="stat-box">
-            <div class="label">關卡進度</div>
-            <div class="val" id="res-stage">W1-1</div>
-          </div>
+          <div class="stat-box"><div class="label">本關分數</div><div class="val" id="res-score">0</div></div>
+          <div class="stat-box"><div class="label">獲得金幣</div><div class="val" id="res-coins">+0</div></div>
+          <div class="stat-box"><div class="label">最高連擊</div><div class="val" id="res-combo">0</div></div>
+          <div class="stat-box"><div class="label">關卡</div><div class="val" id="res-stage">W1-1</div></div>
         </div>
-        <div style="display:flex; gap:10px; justify-content:center; margin-top:14px;">
-          <button class="buy-btn" id="btn-res-upgrade" style="padding:10px 16px; font-size:14px;">⚡ 強化天賦</button>
-          <button class="primary-btn" id="btn-res-next" style="margin-top:0; padding:10px 26px; font-size:16px;">下一關 ▶</button>
+        <div style="display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap;">
+          <button class="buy-btn" id="btn-res-map" style="padding:10px 14px; font-size:13px; background:#64748b;">🗺️ 回小島</button>
+          <button class="buy-btn" id="btn-res-upgrade" style="padding:10px 14px; font-size:13px;">⚡ 強化天賦</button>
+          <button class="primary-btn" id="btn-res-next" style="margin-top:0; padding:10px 24px; font-size:15px;">下一關 ▶</button>
         </div>
       </div>
     </div>
   </div>
 
+  <script src="src/data.js"></script>
   <script src="src/audio.js"></script>
   <script src="src/assets.js"></script>
   <script src="src/game.js"></script>
@@ -157,66 +221,233 @@
       const loader = new BubbleGame.AssetLoader();
       const sound = new BubbleGame.SoundManager();
       let engine = null;
+      let activeUTab = "talents";
+      let selectedStageId = 1;
 
       function updateThemeIcons(theme) {
         const base = `assets/sliced/ui/core_${theme}`;
-        document.getElementById("img-btn-theme").src = `${base}/btn_theme.png`;
+        ["img-btn-theme", "img-map-theme"].forEach((id) => (document.getElementById(id).src = `${base}/btn_theme.png`));
         document.getElementById("img-btn-replay").src = `${base}/btn_replay.png`;
-        document.getElementById("img-btn-settings").src = `${base}/btn_settings.png`;
-        document.getElementById("hud-coin-icon").src = `${base}/icon_coin.png`;
-        document.getElementById("hud-star-icon").src = `${base}/icon_star_on.png`;
+        ["img-btn-settings", "img-map-settings"].forEach((id) => (document.getElementById(id).src = `${base}/btn_settings.png`));
+        ["hud-coin-icon", "map-coin-icon"].forEach((id) => (document.getElementById(id).src = `${base}/icon_coin.png`));
+        document.getElementById("map-star-icon").src = `${base}/icon_star_on.png`;
+        document.getElementById("map-stage").style.backgroundImage = `url("assets/maps/w1_island_map_${theme}.jpg")`;
+        document.getElementById("map-ambient-bg").style.backgroundImage = `url("assets/maps/w1_island_map_${theme}.jpg")`;
+      }
+
+      function syncPetChips() {
+        if (!engine) return;
+        document.querySelectorAll(".pet-chip").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.pet === engine.petId);
+        });
+      }
+
+      function renderMap() {
+        if (!engine) return;
+        document.getElementById("map-stars").textContent = `${engine.getTotalStars()} / ${BubbleGame.STAGES.length * 3}`;
+        document.getElementById("map-coins").textContent = engine.save.coins;
+        const layer = document.getElementById("map-nodes-layer");
+        layer.innerHTML = "";
+        const starBase = `assets/sliced/ui/core_${engine.theme}`;
+
+        BubbleGame.STAGES.forEach((st) => {
+          const unlocked = st.id <= engine.save.unlockedStage;
+          const stars = engine.save.stageStars[st.id] || 0;
+          const isCurrent = st.id === engine.save.unlockedStage;
+
+          const btn = document.createElement("button");
+          btn.className = "map-node";
+          if (!unlocked) btn.classList.add("locked");
+          else if (stars > 0) btn.classList.add("cleared");
+          if (isCurrent) btn.classList.add("current");
+          if (st.mode === "boss") btn.classList.add("boss-node");
+          btn.style.left = st.x + "%";
+          btn.style.top = st.y + "%";
+          btn.title = `W1-${st.id} ${st.name}`;
+          btn.innerHTML = !unlocked ? "🔒" : st.mode === "boss" ? "👑" : String(st.id);
+
+          if (unlocked) {
+            const sRow = document.createElement("div");
+            sRow.className = "node-stars";
+            for (let i = 1; i <= 3; i++) {
+              const si = document.createElement("img");
+              si.src = i <= stars ? `${starBase}/icon_star_on.png` : `${starBase}/icon_star_off.png`;
+              sRow.appendChild(si);
+            }
+            btn.appendChild(sRow);
+
+            if (isCurrent) {
+              const petMark = document.createElement("img");
+              petMark.className = "node-pet-marker";
+              petMark.src = `assets/sliced/characters/${engine.petId}/01_idle.png`;
+              btn.appendChild(petMark);
+            }
+
+            btn.addEventListener("click", () => openStagePreview(st));
+          }
+          layer.appendChild(btn);
+        });
+      }
+
+      function openStagePreview(st) {
+        selectedStageId = st.id;
+        document.getElementById("sp-title").textContent = `W1-${st.id} ${st.name}`;
+        document.getElementById("sp-desc").textContent = st.desc;
+        const stars = engine.save.stageStars[st.id] || 0;
+        const starBase = `assets/sliced/ui/core_${engine.theme}`;
+        const row = document.getElementById("sp-stars");
+        row.innerHTML = "";
+        for (let i = 1; i <= 3; i++) {
+          const img = document.createElement("img");
+          img.src = i <= stars ? `${starBase}/icon_star_on.png` : `${starBase}/icon_star_off.png`;
+          row.appendChild(img);
+        }
+        const eqNames = engine.save.equippedBadges
+          .map((id) => BubbleGame.BADGE_DEFS.find((b) => b.id === id)?.name)
+          .filter(Boolean);
+        document.getElementById("sp-badges").textContent =
+          "目前裝備徽章：" + (eqNames.length > 0 ? eqNames.join("、") : "尚未裝備");
+        document.getElementById("stage-preview-modal").classList.remove("hidden");
       }
 
       function renderUpgradeModal() {
         if (!engine) return;
         document.getElementById("upgrade-coins").textContent = engine.save.coins;
-        const list = document.getElementById("upgrade-list");
-        list.innerHTML = "";
-        BubbleGame.UPGRADE_DEFS.forEach((def) => {
-          const lv = engine.save.upgrades[def.id] || 0;
-          const isMax = lv >= def.maxLv;
-          const cost = engine.getUpgradeCost(def);
-          const item = document.createElement("div");
-          item.className = "upgrade-item";
-          item.innerHTML = `
-            <img src="${def.icon}" alt="${def.name}" />
-            <div class="upgrade-info">
-              <div class="upgrade-title">${def.name} <span class="lv-pill">Lv.${lv}/${def.maxLv}</span></div>
-              <div class="upgrade-desc">${def.desc(lv)}</div>
-            </div>
-            <button class="buy-btn" ${isMax || engine.save.coins < cost ? "disabled" : ""}>
-              ${isMax ? "已滿級" : `💰 ${cost}`}
-            </button>
-          `;
-          item.querySelector("button").addEventListener("click", () => {
-            if (engine.buyUpgrade(def.id)) {
-              renderUpgradeModal();
-            }
+        document.getElementById("equipped-count").textContent = engine.save.equippedBadges.length;
+        const box = document.getElementById("upgrade-content");
+        box.innerHTML = "";
+
+        if (activeUTab === "talents") {
+          BubbleGame.TALENT_PATHS.forEach((path) => {
+            const ph = document.createElement("div");
+            ph.className = "path-header";
+            ph.style.borderLeftColor = path.color;
+            ph.textContent = path.name;
+            box.appendChild(ph);
+
+            const list = document.createElement("div");
+            list.className = "upgrade-list";
+            BubbleGame.TALENT_DEFS.filter((t) => t.path === path.id).forEach((def) => {
+              const lv = engine.tLv(def.id);
+              const isMax = lv >= def.maxLv;
+              const cost = engine.getTalentCost(def);
+              const item = document.createElement("div");
+              item.className = "upgrade-item";
+              item.innerHTML = `
+                <img src="${def.icon}" alt="${def.name}" />
+                <div class="upgrade-info">
+                  <div class="upgrade-title">${def.name} <span class="lv-pill">Lv.${lv}/${def.maxLv}</span></div>
+                  <div class="upgrade-desc">${def.desc(lv)}</div>
+                </div>
+                <button class="buy-btn" ${isMax || engine.save.coins < cost ? "disabled" : ""}>
+                  ${isMax ? "已滿級" : `💰 ${cost}`}
+                </button>
+              `;
+              item.querySelector("button").addEventListener("click", () => {
+                if (engine.buyTalent(def.id)) { renderUpgradeModal(); renderMap(); }
+              });
+              list.appendChild(item);
+            });
+            box.appendChild(list);
           });
-          list.appendChild(item);
-        });
+        } else if (activeUTab === "badges") {
+          const list = document.createElement("div");
+          list.className = "upgrade-list";
+          BubbleGame.BADGE_DEFS.forEach((b) => {
+            const unlocked = engine.save.unlockedBadges.includes(b.id);
+            const equipped = engine.save.equippedBadges.includes(b.id);
+            const item = document.createElement("div");
+            item.className = "upgrade-item" + (equipped ? " equipped" : "");
+            item.innerHTML = `
+              <img src="${b.icon}" alt="${b.name}" />
+              <div class="upgrade-info">
+                <div class="upgrade-title">${b.name} ${equipped ? '<span class="lv-pill" style="background:#22c55e;color:#fff;">已裝備</span>' : ""}</div>
+                <div class="upgrade-desc">${b.desc}</div>
+              </div>
+              <button class="buy-btn ${equipped ? "equipped-btn" : ""}" ${!unlocked && engine.save.coins < b.unlockCost ? "disabled" : ""}>
+                ${!unlocked ? `解鎖 💰${b.unlockCost}` : equipped ? "卸下" : "裝備"}
+              </button>
+            `;
+            item.querySelector("button").addEventListener("click", () => {
+              if (engine.unlockOrToggleBadge(b.id)) { renderUpgradeModal(); renderMap(); }
+            });
+            list.appendChild(item);
+          });
+          box.appendChild(list);
+        } else {
+          const list = document.createElement("div");
+          list.className = "upgrade-list";
+          Object.values(BubbleGame.PET_SKILLS).forEach((p) => {
+            const active = engine.petId === p.id;
+            const item = document.createElement("div");
+            item.className = "upgrade-item" + (active ? " equipped" : "");
+            item.innerHTML = `
+              <img src="${p.avatar}" alt="${p.name}" />
+              <div class="upgrade-info">
+                <div class="upgrade-title">${p.name} · ${p.skillName}</div>
+                <div class="upgrade-desc">${p.desc}</div>
+              </div>
+              <button class="buy-btn ${active ? "equipped-btn" : ""}">${active ? "出戰中" : "切換出戰"}</button>
+            `;
+            item.querySelector("button").addEventListener("click", () => {
+              engine.setPet(p.id);
+              syncPetChips();
+              renderUpgradeModal();
+              renderMap();
+            });
+            list.appendChild(item);
+          });
+          box.appendChild(list);
+        }
       }
 
       loader.loadAll((progress) => {
         document.getElementById("loading-bar").style.width = `${Math.round(progress * 100)}%`;
       }).then(() => {
         engine = new BubbleGame.GameEngine(canvas, loader, sound, {
-          onThemeChange: updateThemeIcons,
+          onThemeChange: (theme) => { updateThemeIcons(theme); renderMap(); },
+          onOpenMap: () => {
+            document.getElementById("result-modal").classList.add("hidden");
+            document.getElementById("map-screen").classList.remove("hidden");
+            renderMap();
+          },
           onHUDUpdate: (hud) => {
-            document.getElementById("hud-stage").textContent = hud.stageNum;
-            document.getElementById("hud-score").textContent = hud.score;
-            document.getElementById("hud-shots").textContent = hud.shotsLeft;
+            document.getElementById("hud-stage").textContent = hud.stageCfg.id;
             document.getElementById("hud-coins").textContent = hud.coins;
+
+            // Objective pill
+            const objEl = document.getElementById("hud-obj");
+            if (hud.stageCfg.mode === "rescue") objEl.textContent = `⭐ 海星 ${hud.rescueSaved}/${hud.rescueTotal}`;
+            else if (hud.stageCfg.mode === "boss" && hud.boss) objEl.textContent = `👑 ${hud.boss.hp}/${hud.boss.maxHp}`;
+            else objEl.textContent = `🏆 ${hud.score}`;
+
+            // Ammo / Timer pill
+            const ammoEl = document.getElementById("hud-ammo");
+            if (hud.stageCfg.mode === "timed") ammoEl.textContent = `⏱️ ${hud.timeLeft}s`;
+            else ammoEl.textContent = `🫧 ${hud.shotsLeft}`;
+
+            // Pet Skill Button
+            const skillBtn = document.getElementById("btn-pet-skill");
+            const pct = Math.floor(hud.petSkillCharge);
+            document.getElementById("pet-skill-fill").style.width = pct + "%";
+            const sk = BubbleGame.PET_SKILLS[hud.petId];
+            if (pct >= 100) {
+              skillBtn.classList.add("ready");
+              document.getElementById("pet-skill-label").textContent = `✨ ${sk.skillName.split(" ")[1] || "大招就緒"}!`;
+            } else {
+              skillBtn.classList.remove("ready");
+              document.getElementById("pet-skill-label").textContent = `🐾 ${pct}%`;
+            }
           },
           onStageEnd: (res) => {
             const modal = document.getElementById("result-modal");
             document.getElementById("result-title").textContent = res.win
-              ? `🎉 第 ${res.stageNum} 關過關！`
-              : "💦 差一點點！再來一次";
+              ? `🎉 W1-${res.stageCfg.id} ${res.stageCfg.name} 過關！`
+              : "💦 差一點點！強化後再挑戰";
             document.getElementById("res-score").textContent = res.score;
             document.getElementById("res-coins").textContent = `+${res.coins}`;
             document.getElementById("res-combo").textContent = `${res.maxCombo} 連擊`;
-            document.getElementById("res-stage").textContent = `W1-${res.stageNum}`;
+            document.getElementById("res-stage").textContent = `W1-${res.stageCfg.id}`;
 
             const starBase = `assets/sliced/ui/core_${engine.theme}`;
             const starsRow = document.getElementById("result-stars");
@@ -228,33 +459,63 @@
             }
 
             const nextBtn = document.getElementById("btn-res-next");
-            nextBtn.textContent = res.win ? "下一關 ▶" : "重新挑戰 ↻";
+            const isLast = res.stageCfg.id >= BubbleGame.STAGES.length;
+            nextBtn.textContent = res.win ? (isLast ? "再戰 Boss 👑" : "下一關 ▶") : "重新挑戰 ↻";
             nextBtn.onclick = () => {
               modal.classList.add("hidden");
-              if (res.win) engine.nextStage();
+              if (res.win && !isLast) engine.nextStage();
               else engine.restartStage();
             };
             modal.classList.remove("hidden");
           },
         });
 
-        // 同步寵物按鈕選取狀態
-        document.querySelectorAll(".pet-chip").forEach((btn) => {
-          btn.classList.toggle("active", btn.dataset.pet === engine.petId);
-        });
-
+        syncPetChips();
+        updateThemeIcons(engine.theme);
         document.getElementById("loading-bar-wrap").style.display = "none";
         document.getElementById("btn-start").style.display = "inline-block";
       });
 
-      // UI 事件綁定
-      document.getElementById("btn-start").addEventListener("click", () => {
-        document.getElementById("title-screen").classList.add("hidden");
-        engine.startGame();
+      // --- UI Event Listeners ---
+      // 全螢幕切換（支援點擊按鈕或按 F 鍵）
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+      function updateFsButtons() {
+        const isFs = Boolean(document.fullscreenElement);
+        ["btn-fullscreen", "btn-map-fullscreen"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.textContent = isFs ? "✕" : "⛶";
+            el.title = isFs ? "退出全螢幕（Esc 或 F）" : "進入全螢幕（快捷鍵 F）";
+          }
+        });
+      }
+      ["btn-fullscreen", "btn-map-fullscreen"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", toggleFullscreen);
+      });
+      document.addEventListener("fullscreenchange", updateFsButtons);
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "KeyF" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          toggleFullscreen();
+        }
       });
 
-      document.getElementById("btn-theme").addEventListener("click", () => engine && engine.toggleTheme());
-      document.getElementById("btn-modal-theme").addEventListener("click", () => engine && engine.toggleTheme());
+      document.getElementById("btn-start").addEventListener("click", () => {
+        document.getElementById("title-screen").classList.add("hidden");
+        engine.openMap();
+      });
+
+      document.getElementById("btn-back-map").addEventListener("click", () => engine && engine.openMap());
+      document.getElementById("btn-res-map").addEventListener("click", () => engine && engine.openMap());
+
+      ["btn-theme", "btn-map-theme", "btn-modal-theme"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", () => engine && engine.toggleTheme());
+      });
 
       document.getElementById("btn-replay").addEventListener("click", () => {
         if (!engine) return;
@@ -262,37 +523,80 @@
         engine.restartStage();
       });
 
+      document.getElementById("btn-pet-skill").addEventListener("click", () => engine && engine.triggerPetSkill());
+
       document.querySelectorAll(".pet-chip").forEach((btn) => {
         btn.addEventListener("click", () => {
           if (!engine) return;
-          document.querySelectorAll(".pet-chip").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
           engine.setPet(btn.dataset.pet);
+          syncPetChips();
+          renderMap();
         });
       });
 
-      // Upgrades Modal
-      const upModal = document.getElementById("upgrade-modal");
-      document.getElementById("btn-open-upgrades").addEventListener("click", () => {
-        renderUpgradeModal();
-        upModal.classList.remove("hidden");
+      // Stage Preview Modal
+      document.getElementById("btn-close-sp").addEventListener("click", () => {
+        document.getElementById("stage-preview-modal").classList.add("hidden");
       });
-      document.getElementById("btn-res-upgrade").addEventListener("click", () => {
+      document.getElementById("btn-sp-go").addEventListener("click", () => {
+        document.getElementById("stage-preview-modal").classList.add("hidden");
+        document.getElementById("map-screen").classList.add("hidden");
+        engine.startStage(selectedStageId);
+      });
+      document.getElementById("btn-sp-build").addEventListener("click", () => {
+        activeUTab = "badges";
+        syncUTabs();
         renderUpgradeModal();
-        upModal.classList.remove("hidden");
+        document.getElementById("upgrade-modal").classList.remove("hidden");
+      });
+
+      // Upgrade Modal Tabs
+      function syncUTabs() {
+        document.querySelectorAll("#upgrade-tabs .modal-tab").forEach((t) => {
+          t.classList.toggle("active", t.dataset.utab === activeUTab);
+        });
+      }
+      document.getElementById("upgrade-tabs").addEventListener("click", (e) => {
+        const b = e.target.closest(".modal-tab");
+        if (!b) return;
+        activeUTab = b.dataset.utab;
+        syncUTabs();
+        renderUpgradeModal();
+      });
+
+      ["btn-open-upgrades", "btn-map-upgrades", "btn-res-upgrade"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", () => {
+          renderUpgradeModal();
+          document.getElementById("upgrade-modal").classList.remove("hidden");
+        });
       });
       document.getElementById("btn-close-upgrades").addEventListener("click", () => {
-        upModal.classList.add("hidden");
+        document.getElementById("upgrade-modal").classList.add("hidden");
       });
 
       // Settings Modal
       const setModal = document.getElementById("settings-modal");
-      document.getElementById("btn-settings").addEventListener("click", () => setModal.classList.remove("hidden"));
+      ["btn-settings", "btn-map-settings"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", () => setModal.classList.remove("hidden"));
+      });
       document.getElementById("btn-close-settings").addEventListener("click", () => setModal.classList.add("hidden"));
       document.getElementById("chk-sfx").addEventListener("change", (e) => (sound.sfxEnabled = e.target.checked));
       document.getElementById("chk-bgm").addEventListener("change", (e) => sound.toggleBGM(e.target.checked));
+
+      document.getElementById("btn-unlock-all").addEventListener("click", () => {
+        if (!engine) return;
+        engine.save.unlockedStage = BubbleGame.STAGES.length;
+        engine.save.coins += 500;
+        engine.persist();
+        engine.syncHUD();
+        renderMap();
+        setModal.classList.add("hidden");
+        alert("已解鎖全部 10 關（含第 10 關果凍史萊姆王 Boss），並贈送 500 測試金幣！");
+      });
+
       document.getElementById("btn-reset-save").addEventListener("click", () => {
-        if (confirm("確定要清除所有金幣、強化與關卡進度嗎？")) {
+        if (confirm("確定要清除所有金幣、天賦、徽章與關卡星數嗎？")) {
+          localStorage.removeItem("bubble_incremental_save_v2");
           localStorage.removeItem("bubble_incremental_phase1_save_v1");
           location.reload();
         }
