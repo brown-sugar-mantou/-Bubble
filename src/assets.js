@@ -52,6 +52,14 @@
     icon_star_off_light: "assets/sliced/ui/core_light/icon_star_off.png",
     icon_star_on_dark: "assets/sliced/ui/core_dark/icon_star_on.png",
     icon_star_off_dark: "assets/sliced/ui/core_dark/icon_star_off.png",
+    btn_theme_light: "assets/sliced/ui/core_light/btn_theme.png",
+    btn_replay_light: "assets/sliced/ui/core_light/btn_replay.png",
+    btn_settings_light: "assets/sliced/ui/core_light/btn_settings.png",
+    btn_pause_light: "assets/sliced/ui/core_light/btn_pause.png",
+    btn_theme_dark: "assets/sliced/ui/core_dark/btn_theme.png",
+    btn_replay_dark: "assets/sliced/ui/core_dark/btn_replay.png",
+    btn_settings_dark: "assets/sliced/ui/core_dark/btn_settings.png",
+    btn_pause_dark: "assets/sliced/ui/core_dark/btn_pause.png",
 
     // VFX
     vfx_pop_splash: "assets/sliced/vfx/vfx_pop_splash.png",
@@ -64,6 +72,12 @@
     vfx_coin_trail: "assets/sliced/vfx/vfx_coin_trail.png",
     vfx_combo_hearts: "assets/sliced/vfx/vfx_combo_hearts.png",
   };
+
+  for (const path of ["bomb", "laser", "avalanche", "fever"]) {
+    for (let tier = 1; tier <= 3; tier++) {
+      IMAGE_MANIFEST[`badge_${path}_${tier}`] = `assets/sliced/ui/badges/badge_${path}_${tier}.png`;
+    }
+  }
 
   for (const pet of PET_IDS) {
     for (const pose of PET_POSES) {

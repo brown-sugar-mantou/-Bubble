@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>泡泡連環爆 × 狂熱升級</title>
+  <link rel="icon" type="image/png" href="assets/sliced/bubbles/bubble_rainbow.png" />
   <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
@@ -32,6 +33,9 @@
         <button class="fs-btn" id="btn-fullscreen" title="切換全螢幕（快捷鍵 F）">⛶</button>
         <button class="icon-btn" id="btn-theme" title="切換淺色／深色模式">
           <img id="img-btn-theme" src="assets/sliced/ui/core_light/btn_theme.png" alt="切換主題" />
+        </button>
+        <button class="icon-btn" id="btn-pause" title="暫停遊戲（快捷鍵 P 或 Esc）">
+          <img id="img-btn-pause" src="assets/sliced/ui/core_light/btn_pause.png" alt="暫停" />
         </button>
         <button class="icon-btn" id="btn-replay" title="重新開始本關">
           <img id="img-btn-replay" src="assets/sliced/ui/core_light/btn_replay.png" alt="重玩" />
@@ -191,6 +195,19 @@
       </div>
     </div>
 
+    <!-- 暫停彈窗 -->
+    <div id="pause-modal" class="overlay hidden">
+      <div class="modal-card" style="text-align:center;">
+        <h2 style="margin:0 0 8px; font-size:21px;">⏸️ 遊戲暫停</h2>
+        <div style="font-size:13px; color:var(--hud-sub); margin-bottom:14px;">倒數計時、狂熱與 Boss 狀態已暫停</div>
+        <div style="display:flex; flex-direction:column; gap:10px; align-items:stretch;">
+          <button class="primary-btn" id="btn-pause-resume" style="margin-top:0; padding:11px 24px; font-size:16px;">繼續遊戲 ▶</button>
+          <button class="buy-btn" id="btn-pause-restart" style="padding:11px 16px; font-size:14px;">↻ 重新開始本關</button>
+          <button class="buy-btn" id="btn-pause-map" style="padding:11px 16px; font-size:14px; background:#64748b;">🗺️ 返回小島地圖</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 過關／失敗結算彈窗 -->
     <div id="result-modal" class="overlay hidden">
       <div class="modal-card" style="text-align:center;">
@@ -227,12 +244,30 @@
       function updateThemeIcons(theme) {
         const base = `assets/sliced/ui/core_${theme}`;
         ["img-btn-theme", "img-map-theme"].forEach((id) => (document.getElementById(id).src = `${base}/btn_theme.png`));
+        document.getElementById("img-btn-pause").src = `${base}/btn_pause.png`;
         document.getElementById("img-btn-replay").src = `${base}/btn_replay.png`;
         ["img-btn-settings", "img-map-settings"].forEach((id) => (document.getElementById(id).src = `${base}/btn_settings.png`));
         ["hud-coin-icon", "map-coin-icon"].forEach((id) => (document.getElementById(id).src = `${base}/icon_coin.png`));
         document.getElementById("map-star-icon").src = `${base}/icon_star_on.png`;
         document.getElementById("map-stage").style.backgroundImage = `url("assets/maps/w1_island_map_${theme}.jpg")`;
         document.getElementById("map-ambient-bg").style.backgroundImage = `url("assets/maps/w1_island_map_${theme}.jpg")`;
+      }
+
+      function syncPauseState() {
+        if (!engine) return;
+        const anyOpen = ["pause-modal", "upgrade-modal", "settings-modal"].some(
+          (id) => !document.getElementById(id).classList.contains("hidden")
+        );
+        engine.setPaused(engine.state === "playing" && anyOpen);
+      }
+
+      function refreshStagePreviewBadges() {
+        if (!engine) return;
+        const eqNames = engine.save.equippedBadges
+          .map((id) => BubbleGame.BADGE_DEFS.find((b) => b.id === id)?.name)
+          .filter(Boolean);
+        document.getElementById("sp-badges").textContent =
+          "目前裝備徽章：" + (eqNames.length > 0 ? eqNames.join("、") : "尚未裝備");
       }
 
       function syncPetChips() {
@@ -302,11 +337,7 @@
           img.src = i <= stars ? `${starBase}/icon_star_on.png` : `${starBase}/icon_star_off.png`;
           row.appendChild(img);
         }
-        const eqNames = engine.save.equippedBadges
-          .map((id) => BubbleGame.BADGE_DEFS.find((b) => b.id === id)?.name)
-          .filter(Boolean);
-        document.getElementById("sp-badges").textContent =
-          "目前裝備徽章：" + (eqNames.length > 0 ? eqNames.join("、") : "尚未裝備");
+        refreshStagePreviewBadges();
         document.getElementById("stage-preview-modal").classList.remove("hidden");
       }
 
@@ -369,7 +400,11 @@
               </button>
             `;
             item.querySelector("button").addEventListener("click", () => {
-              if (engine.unlockOrToggleBadge(b.id)) { renderUpgradeModal(); renderMap(); }
+              if (engine.unlockOrToggleBadge(b.id)) {
+                renderUpgradeModal();
+                renderMap();
+                refreshStagePreviewBadges();
+              }
             });
             list.appendChild(item);
           });
@@ -408,6 +443,7 @@
           onThemeChange: (theme) => { updateThemeIcons(theme); renderMap(); },
           onOpenMap: () => {
             document.getElementById("result-modal").classList.add("hidden");
+            document.getElementById("pause-modal").classList.add("hidden");
             document.getElementById("map-screen").classList.remove("hidden");
             renderMap();
           },
@@ -419,7 +455,8 @@
             const objEl = document.getElementById("hud-obj");
             if (hud.stageCfg.mode === "rescue") objEl.textContent = `⭐ 海星 ${hud.rescueSaved}/${hud.rescueTotal}`;
             else if (hud.stageCfg.mode === "boss" && hud.boss) objEl.textContent = `👑 ${hud.boss.hp}/${hud.boss.maxHp}`;
-            else objEl.textContent = `🏆 ${hud.score}`;
+            else if (hud.stageCfg.mode === "timed") objEl.textContent = `🏆 ${hud.score}/${Math.round(hud.stageCfg.targetScore * 0.6)}`;
+            else objEl.textContent = `🏆 ${hud.score}/${hud.stageCfg.targetScore}`;
 
             // Ammo / Timer pill
             const ammoEl = document.getElementById("hud-ammo");
@@ -441,6 +478,7 @@
           },
           onStageEnd: (res) => {
             const modal = document.getElementById("result-modal");
+            document.getElementById("pause-modal").classList.add("hidden");
             document.getElementById("result-title").textContent = res.win
               ? `🎉 W1-${res.stageCfg.id} ${res.stageCfg.name} 過關！`
               : "💦 差一點點！強化後再挑戰";
@@ -470,6 +508,8 @@
           },
         });
 
+        document.getElementById("chk-sfx").checked = sound.sfxEnabled;
+        document.getElementById("chk-bgm").checked = sound.bgmEnabled;
         syncPetChips();
         updateThemeIcons(engine.theme);
         document.getElementById("loading-bar-wrap").style.display = "none";
@@ -500,12 +540,29 @@
       });
       document.addEventListener("fullscreenchange", updateFsButtons);
       window.addEventListener("keydown", (e) => {
+        const tag = e.target && e.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
         if (e.code === "KeyF" && !e.ctrlKey && !e.metaKey && !e.altKey) {
           toggleFullscreen();
+        } else if ((e.code === "KeyP" || e.code === "Escape") && engine) {
+          const upg = document.getElementById("upgrade-modal");
+          const set = document.getElementById("settings-modal");
+          const pause = document.getElementById("pause-modal");
+          const sp = document.getElementById("stage-preview-modal");
+          if (e.code === "Escape") {
+            if (!upg.classList.contains("hidden")) { upg.classList.add("hidden"); syncPauseState(); return; }
+            if (!set.classList.contains("hidden")) { set.classList.add("hidden"); syncPauseState(); return; }
+            if (!sp.classList.contains("hidden")) { sp.classList.add("hidden"); return; }
+          }
+          if (engine.state === "playing") {
+            pause.classList.toggle("hidden");
+            syncPauseState();
+          }
         }
       });
 
       document.getElementById("btn-start").addEventListener("click", () => {
+        sound.ensureContext();
         document.getElementById("title-screen").classList.add("hidden");
         engine.openMap();
       });
@@ -520,7 +577,28 @@
       document.getElementById("btn-replay").addEventListener("click", () => {
         if (!engine) return;
         document.getElementById("result-modal").classList.add("hidden");
+        document.getElementById("pause-modal").classList.add("hidden");
         engine.restartStage();
+      });
+
+      // Pause Modal
+      const pauseModal = document.getElementById("pause-modal");
+      document.getElementById("btn-pause").addEventListener("click", () => {
+        if (!engine || engine.state !== "playing") return;
+        pauseModal.classList.remove("hidden");
+        syncPauseState();
+      });
+      document.getElementById("btn-pause-resume").addEventListener("click", () => {
+        pauseModal.classList.add("hidden");
+        syncPauseState();
+      });
+      document.getElementById("btn-pause-restart").addEventListener("click", () => {
+        pauseModal.classList.add("hidden");
+        engine && engine.restartStage();
+      });
+      document.getElementById("btn-pause-map").addEventListener("click", () => {
+        pauseModal.classList.add("hidden");
+        engine && engine.openMap();
       });
 
       document.getElementById("btn-pet-skill").addEventListener("click", () => engine && engine.triggerPetSkill());
@@ -548,6 +626,7 @@
         syncUTabs();
         renderUpgradeModal();
         document.getElementById("upgrade-modal").classList.remove("hidden");
+        syncPauseState();
       });
 
       // Upgrade Modal Tabs
@@ -568,20 +647,35 @@
         document.getElementById(id).addEventListener("click", () => {
           renderUpgradeModal();
           document.getElementById("upgrade-modal").classList.remove("hidden");
+          syncPauseState();
         });
       });
       document.getElementById("btn-close-upgrades").addEventListener("click", () => {
         document.getElementById("upgrade-modal").classList.add("hidden");
+        refreshStagePreviewBadges();
+        syncPauseState();
       });
 
       // Settings Modal
       const setModal = document.getElementById("settings-modal");
       ["btn-settings", "btn-map-settings"].forEach((id) => {
-        document.getElementById(id).addEventListener("click", () => setModal.classList.remove("hidden"));
+        document.getElementById(id).addEventListener("click", () => {
+          setModal.classList.remove("hidden");
+          syncPauseState();
+        });
       });
-      document.getElementById("btn-close-settings").addEventListener("click", () => setModal.classList.add("hidden"));
-      document.getElementById("chk-sfx").addEventListener("change", (e) => (sound.sfxEnabled = e.target.checked));
-      document.getElementById("chk-bgm").addEventListener("change", (e) => sound.toggleBGM(e.target.checked));
+      document.getElementById("btn-close-settings").addEventListener("click", () => {
+        setModal.classList.add("hidden");
+        syncPauseState();
+      });
+      document.getElementById("chk-sfx").addEventListener("change", (e) => {
+        sound.sfxEnabled = e.target.checked;
+        engine && engine.persist();
+      });
+      document.getElementById("chk-bgm").addEventListener("change", (e) => {
+        sound.toggleBGM(e.target.checked);
+        engine && engine.persist();
+      });
 
       document.getElementById("btn-unlock-all").addEventListener("click", () => {
         if (!engine) return;
@@ -591,6 +685,7 @@
         engine.syncHUD();
         renderMap();
         setModal.classList.add("hidden");
+        syncPauseState();
         alert("已解鎖全部 10 關（含第 10 關果凍史萊姆王 Boss），並贈送 500 測試金幣！");
       });
 

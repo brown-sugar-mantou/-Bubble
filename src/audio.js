@@ -15,6 +15,7 @@
       this.feverMode = false;
       this.bgmTimer = null;
       this.bgmStep = 0;
+      this._bombNoiseBuffer = null;
     }
 
     ensureContext() {
@@ -24,6 +25,9 @@
       }
       if (this.ctx && this.ctx.state === "suspended") {
         this.ctx.resume().catch(() => {});
+      }
+      if (this.bgmEnabled && !this.bgmTimer) {
+        this.startBGM();
       }
       return this.ctx;
     }
@@ -75,14 +79,17 @@
       const ctx = this.ensureContext();
       if (!ctx) return;
       this.playTone({ freq: 150, endFreq: 38, type: "sawtooth", duration: 0.28, gain: 0.24 });
-      const bufferSize = Math.floor(ctx.sampleRate * 0.22);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+      if (!this._bombNoiseBuffer || this._bombNoiseBuffer.sampleRate !== ctx.sampleRate) {
+        const bufferSize = Math.floor(ctx.sampleRate * 0.22);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+        }
+        this._bombNoiseBuffer = buffer;
       }
       const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
+      noise.buffer = this._bombNoiseBuffer;
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
       filter.frequency.setValueAtTime(950, ctx.currentTime);

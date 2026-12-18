@@ -10,6 +10,7 @@
   const BOARD_W = BOARD_RIGHT - BOARD_LEFT;
   const R = 29;
   const DIAM = R * 2;
+  const COLLISION_DIST = DIAM * 0.87;
   const ROW_H = R * Math.sqrt(3);
   const GRID_X0 = BOARD_LEFT + (BOARD_W - 9 * DIAM) / 2 + R;
   const MAX_ROWS = 11;
@@ -57,6 +58,8 @@
       this.save = this.loadSave();
       this.theme = this.save.theme || "light";
       this.petId = this.save.petId || "cat";
+      this.sound.sfxEnabled = this.save.sfxEnabled !== false;
+      this.sound.bgmEnabled = Boolean(this.save.bgmEnabled);
 
       // Stage runtime
       this.stageCfg = BubbleGame.STAGES[0];
@@ -72,6 +75,8 @@
       this.rescueTotal = 0;
       this.rescueSaved = 0;
       this.state = "title"; // title | map | playing | victory | gameover
+      this.paused = false;
+      this._lastHudKey = "";
 
       // Boss runtime
       this.boss = null;
@@ -173,6 +178,8 @@
             stageStars: p.stageStars || {},
             theme: p.theme || "light",
             petId: p.petId || "cat",
+            sfxEnabled: p.sfxEnabled !== false,
+            bgmEnabled: Boolean(p.bgmEnabled),
             talents: Object.assign(this.defaultTalents(), p.talents || {}),
             unlockedBadges: Array.isArray(p.unlockedBadges) ? p.unlockedBadges : ["mb_fever_bombs", "mb_avalanche_fever"],
             equippedBadges: Array.isArray(p.equippedBadges) ? p.equippedBadges : ["mb_fever_bombs"],
@@ -195,6 +202,8 @@
             stageStars: {},
             theme: p1.theme || "light",
             petId: p1.petId || "cat",
+            sfxEnabled: true,
+            bgmEnabled: false,
             talents,
             unlockedBadges: ["mb_fever_bombs", "mb_avalanche_fever"],
             equippedBadges: ["mb_fever_bombs"],
@@ -207,6 +216,8 @@
         stageStars: {},
         theme: "light",
         petId: "cat",
+        sfxEnabled: true,
+        bgmEnabled: false,
         talents: this.defaultTalents(),
         unlockedBadges: ["mb_fever_bombs", "mb_avalanche_fever"],
         equippedBadges: ["mb_fever_bombs"],
@@ -217,6 +228,8 @@
       try {
         this.save.theme = this.theme;
         this.save.petId = this.petId;
+        this.save.sfxEnabled = this.sound.sfxEnabled;
+        this.save.bgmEnabled = this.sound.bgmEnabled;
         localStorage.setItem(SAVE_KEY_V2, JSON.stringify(this.save));
       } catch (e) {}
     }
@@ -312,8 +325,15 @@
       this.pet.poseTimer = duration;
     }
 
+    setPaused(flag) {
+      this.paused = Boolean(flag);
+      if (this.paused) this.isPointerDown = false;
+    }
+
     openMap() {
       this.state = "map";
+      this.paused = false;
+      this.isPointerDown = false;
       this.feverActive = false;
       this.sound.setFever(false);
       if (this.ui && this.ui.onOpenMap) this.ui.onOpenMap();
@@ -321,6 +341,9 @@
 
     startStage(stageId) {
       this.sound.ensureContext();
+      this.paused = false;
+      this.isPointerDown = false;
+      this._lastHudKey = "";
       this.setupStage(stageId, true);
       this.state = "playing";
       this.setPetPose("04_combo", 0.75);
@@ -462,23 +485,35 @@
     }
 
     refillTopRows(count = 2) {
-      // Shift existing rows down and generate new top rows (for Timed & Boss modes)
-      for (let step = 0; step < count; step++) {
-        for (let r = MAX_ROWS - 1; r >= 1; r--) {
+      // Shift by 2 rows at a time so even (9-col) / odd (8-col) hex parity is preserved without dropping edge bubbles
+      const shift = count >= 2 ? 2 : 1;
+      const loops = Math.max(1, Math.ceil(count / shift));
+      for (let step = 0; step < loops; step++) {
+        for (let r = MAX_ROWS - 1; r >= shift; r--) {
           const cols = this.rowCols(r);
-          const prevCols = this.rowCols(r - 1);
+          const prevCols = this.rowCols(r - shift);
           for (let c = 0; c < cols; c++) {
-            this.grid[r][c] = c < prevCols ? this.grid[r - 1][c] : null;
+            this.grid[r][c] = c < prevCols ? this.grid[r - shift][c] : null;
           }
         }
-        const cols0 = this.rowCols(0);
-        let col = COLORS[Math.floor(Math.random() * 3)];
-        for (let c = 0; c < cols0; c++) {
-          if (Math.random() < 0.45) col = COLORS[Math.floor(Math.random() * 3)];
-          const isBomb = Math.random() < 0.09;
-          this.grid[0][c] = { type: isBomb ? "bomb" : col, hp: 1, offsetX: 0, offsetY: -20, scale: 1 };
+        for (let r = 0; r < shift; r++) {
+          const cols = this.rowCols(r);
+          let col = COLORS[Math.floor(Math.random() * 3)];
+          for (let c = 0; c < cols; c++) {
+            if (Math.random() < 0.45) col = COLORS[Math.floor(Math.random() * 3)];
+            const isBomb = Math.random() < 0.09;
+            this.grid[r][c] = { type: isBomb ? "bomb" : col, hp: 1, offsetX: 0, offsetY: -20, scale: 1 };
+          }
         }
       }
+    }
+
+    grantSpecialBubble(type) {
+      if (this.currentBubble && this.currentBubble !== type) {
+        this.queue.unshift(this.currentBubble);
+        this.queue.length = 3;
+      }
+      this.currentBubble = type;
     }
 
     pickNextShooterBubble() {
@@ -495,7 +530,7 @@
     }
 
     swapBubble() {
-      if (this.state !== "playing" || this.flying) return;
+      if (this.state !== "playing" || this.paused || this.flying) return;
       const tmp = this.currentBubble;
       this.currentBubble = this.queue[0];
       this.queue[0] = tmp;
@@ -504,7 +539,7 @@
 
     // --- Pet Active Skill ---
     triggerPetSkill() {
-      if (this.state !== "playing" || this.petSkillCharge < 100) return;
+      if (this.state !== "playing" || this.paused || this.petSkillCharge < 100) return;
       this.petSkillCharge = 0;
       this.sound.playPetSkill();
       this.setPetPose("05_fever", 1.1);
@@ -514,19 +549,22 @@
       this.spawnPopText(skillInfo.skillName + "!", W / 2, 300, "#fde047", 28);
       this.spawnVFX("vfx_rainbow_ring", this.pet.x, this.pet.y - 70, 220, 0.6);
 
+      // Capture original held color before mb_pet_cheer replaces currentBubble with rainbow
+      const heldColor = COLORS.includes(this.currentBubble) ? this.currentBubble : COLORS[0];
       if (this.hasBadge("mb_pet_cheer")) {
-        this.currentBubble = "rainbow";
+        this.grantSpecialBubble("rainbow");
       }
 
       if (this.petId === "cat") {
-        // 彩虹肉球斬：清除最下方有球的一整排
-        let targetRow = -1;
+        // 彩虹肉球斬：從最下方往上切斷支撐排（至少 3 排時砍倒數第 3 排），引發大片雪崩
+        let lowestRow = -1;
         for (let r = MAX_ROWS - 1; r >= 0; r--) {
           if (this.grid[r].some((cell) => cell !== null)) {
-            targetRow = r;
+            lowestRow = r;
             break;
           }
         }
+        const targetRow = lowestRow >= 3 ? lowestRow - 2 : lowestRow >= 2 ? 1 : lowestRow;
         if (targetRow >= 0) {
           let count = 0;
           for (let c = 0; c < this.rowCols(targetRow); c++) {
@@ -559,8 +597,8 @@
         this.clearPoppedSet(popped, true);
         this.dropDisconnected();
       } else if (this.petId === "rabbit") {
-        // 魔法同色染：把下方最多 12 顆普通泡泡染成當前色
-        const targetCol = COLORS.includes(this.currentBubble) ? this.currentBubble : COLORS[0];
+        // 魔法同色染：把下方最多 12 顆普通泡泡染成原本手中顏色
+        const targetCol = heldColor;
         let dyed = 0;
         for (let r = MAX_ROWS - 1; r >= 0 && dyed < 12; r--) {
           for (let c = 0; c < this.rowCols(r) && dyed < 12; c++) {
@@ -576,7 +614,7 @@
         }
       } else if (this.petId === "hamster") {
         // 狂熱黃金雨：+45% Fever + 彩虹球 + 15 金幣
-        this.currentBubble = "rainbow";
+        this.grantSpecialBubble("rainbow");
         this.addCoins(15);
         this.addFever(45);
         this.spawnVFX("vfx_confetti", W / 2, 340, 380, 0.8);
@@ -615,7 +653,7 @@
 
     bindInputs() {
       const onDown = (e) => {
-        if (this.state !== "playing") return;
+        if (this.state !== "playing" || this.paused) return;
         this.sound.ensureContext();
         const pt = this.getCanvasPoint(e);
         if (Math.hypot(pt.x - NEXT_SLOT_X, pt.y - NEXT_SLOT_Y) < 62) {
@@ -633,7 +671,7 @@
       };
 
       const onMove = (e) => {
-        if (this.state !== "playing") return;
+        if (this.state !== "playing" || this.paused) return;
         const pt = this.getCanvasPoint(e);
         if (this.isPointerDown || !e.touches) this.updateAimFromPoint(pt);
       };
@@ -641,7 +679,7 @@
       const onUp = () => {
         if (!this.isPointerDown) return;
         this.isPointerDown = false;
-        if (this.state === "playing") this.fireBubble();
+        if (this.state === "playing" && !this.paused) this.fireBubble();
       };
 
       this.canvas.addEventListener("mousedown", onDown);
@@ -652,14 +690,16 @@
       this.canvas.addEventListener("touchmove", (e) => { e.preventDefault(); onMove(e); }, { passive: false });
       this.canvas.addEventListener("touchend", (e) => { e.preventDefault(); onUp(e); }, { passive: false });
       window.addEventListener("keydown", (e) => {
-        if (this.state !== "playing") return;
+        const tag = e.target && e.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (this.state !== "playing" || this.paused) return;
         if (e.code === "Space") { e.preventDefault(); this.swapBubble(); }
         if (e.code === "KeyE" && this.petSkillCharge >= 100) this.triggerPetSkill();
       });
     }
 
     fireBubble() {
-      if (this.flying) return;
+      if (this.flying || this.paused) return;
       if (this.stageCfg.mode !== "timed" && this.shotsLeft <= 0) return;
 
       const speed = 1180;
@@ -694,9 +734,9 @@
       pts.push({ x, y });
 
       const step = 7;
-      const maxSteps = 230 + this.tLv("laser_1") * 25;
+      const maxSteps = 230 + this.tLv("laser_1") * 30;
       let bounces = 0;
-      const maxBounces = 2 + (this.tLv("laser_1") > 0 ? 1 : 0);
+      const maxBounces = 2 + Math.min(3, Math.ceil(this.tLv("laser_1") / 2));
 
       for (let i = 0; i < maxSteps; i++) {
         x += dx * step;
@@ -723,7 +763,7 @@
           for (let c = 0; c < this.rowCols(r); c++) {
             if (!this.grid[r][c]) continue;
             const ctr = this.cellCenter(r, c);
-            if (Math.hypot(x - ctr.x, y - ctr.y) <= DIAM * 0.86) { hit = true; break; }
+            if (Math.hypot(x - ctr.x, y - ctr.y) <= COLLISION_DIST) { hit = true; break; }
           }
           if (hit) break;
         }
@@ -764,6 +804,7 @@
       }
 
       const poppedSet = new Set();
+      const damagedIce = new Set();
       const keyOf = (r, c) => `${r},${c}`;
       let bombTriggered = false;
 
@@ -771,17 +812,28 @@
         bombTriggered = true;
         this.detonateBomb(sr, sc, poppedSet);
       } else {
-        // 染色球觸發
+        // 染色球觸發（支援普通色與彩虹球）
         for (const [nr, nc] of this.neighbors(sr, sc)) {
           const nb = this.grid[nr][nc];
-          if (!nb) continue;
-          if (nb.type === "dye" && COLORS.includes(f.type)) {
+          if (!nb || nb.type !== "dye") continue;
+          let dyeColor = null;
+          if (COLORS.includes(f.type)) {
+            dyeColor = f.type;
+          } else if (f.type === "rainbow") {
+            const counts = {};
+            for (const [dr, dc] of this.neighbors(nr, nc)) {
+              const t = this.grid[dr][dc];
+              if (t && COLORS.includes(t.type)) counts[t.type] = (counts[t.type] || 0) + 1;
+            }
+            dyeColor = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || COLORS[0];
+          }
+          if (dyeColor) {
             this.spawnVFX("vfx_rainbow_ring", this.cellCenter(nr, nc).x, this.cellCenter(nr, nc).y, 140, 0.45);
-            nb.type = f.type;
+            nb.type = dyeColor;
             for (const [dr, dc] of this.neighbors(nr, nc)) {
               const target = this.grid[dr][dc];
               if (target && COLORS.includes(target.type)) {
-                target.type = f.type;
+                target.type = dyeColor;
                 target.scale = 1.25;
               }
             }
@@ -810,18 +862,31 @@
         if (f.bounces > 0 && poppedSet.size > 0 && this.tLv("laser_3") > 0) {
           if (Math.random() < this.tLv("laser_3") * 0.2) {
             this.sound.playLightning();
+            const cols = [];
+            for (let c = 0; c < this.rowCols(sr); c++) cols.push(c);
+            cols.sort((a, b) => Math.abs(a - sc) - Math.abs(b - sc));
             let swept = 0;
-            for (let c = 0; c < this.rowCols(sr) && swept < 3; c++) {
-              if (this.grid[sr][c] && !poppedSet.has(keyOf(sr, c))) {
-                poppedSet.add(keyOf(sr, c));
-                swept++;
+            for (const c of cols) {
+              if (swept >= 3) break;
+              const cell = this.grid[sr][c];
+              const ck = keyOf(sr, c);
+              if (!cell || poppedSet.has(ck) || cell.type === "stone") continue;
+              if (cell.type === "ice" && cell.hp > 1) {
+                cell.hp--;
+                damagedIce.add(ck);
+                this.sound.playIceShatter();
+                const ic = this.cellCenter(sr, c);
+                this.spawnVFX("vfx_ice_shatter", ic.x, ic.y, 105, 0.38);
+              } else {
+                poppedSet.add(ck);
               }
+              swept++;
             }
           }
         }
       }
 
-      // 連鎖引爆、冰塊、海星波及
+      // 連鎖引爆、冰塊、海星波及（同一顆冰塊單次消除最多受損 1 次）
       if (poppedSet.size > 0) {
         const extra = Array.from(poppedSet);
         for (const k of extra) {
@@ -833,7 +898,8 @@
             if (nb.type === "bomb" && !poppedSet.has(nk)) {
               bombTriggered = true;
               this.detonateBomb(nr, nc, poppedSet);
-            } else if (nb.type === "ice") {
+            } else if (nb.type === "ice" && !poppedSet.has(nk) && !damagedIce.has(nk)) {
+              damagedIce.add(nk);
               nb.hp--;
               this.sound.playIceShatter();
               const ic = this.cellCenter(nr, nc);
@@ -886,7 +952,7 @@
         const bombLv = this.tLv("bomb_1");
         const bombThreshold = Math.max(3, 7 - bombLv);
         if (bombLv > 0 && popCount >= bombThreshold && !bombTriggered) {
-          this.currentBubble = "bomb";
+          this.grantSpecialBubble("bomb");
           this.spawnPopText("💣 爆破充能!", LAUNCHER_X, LAUNCHER_Y - 75, "#fbbf24", 20);
         }
 
@@ -998,7 +1064,7 @@
           this.triggerShake(12, 0.35);
           this.spawnVFX("vfx_ice_shatter", b.x, b.y, 240, 0.6);
           this.spawnVFX("vfx_confetti", b.x, b.y, 320, 0.8);
-          this.spawnPopText("💥 護盾擊碎！傷害加倍!", b.x, b.y + 46, "#fde047", 24);
+          this.spawnPopText("💥 護盾擊碎！傷害 ×1.8!", b.x, b.y + 46, "#fde047", 24);
           this.addFever(35);
         }
       } else {
@@ -1087,8 +1153,10 @@
             this.spawnPopText("海星獲救!", ctr.x, ctr.y, "#fde047", 20);
           }
           if (this.boss && this.boss.hp > 0) {
-            const starDmg = this.tLv("avalanche_1") > 0 ? 28 : 16;
-            this.launchHomingStar(ctr.x, ctr.y, starDmg);
+            const starCount = this.tLv("avalanche_1") > 0 ? 2 : 1;
+            for (let si = 0; si < starCount; si++) {
+              this.launchHomingStar(ctr.x, ctr.y, 16);
+            }
           }
           this.fallingBubbles.push({
             x: ctr.x, y: ctr.y,
@@ -1150,8 +1218,10 @@
       this.spawnPopText("🌈 FEVER TIME!! 分數×2", W / 2, 260, "#fde047", 28);
       this.pet.pose = "05_fever";
 
-      // 狂熱炸彈雨（天賦 + 徽章）
-      let bombSpawns = (this.tLv("fever_3") > 0 ? this.tLv("fever_3") + 1 : 0) + (this.hasBadge("mb_fever_bombs") ? 2 : 0);
+      // 狂熱炸彈雨（天賦與徽章獨立疊加，不再互吃上限）
+      const talentBombs = this.tLv("fever_3") > 0 ? Math.min(6, this.tLv("fever_3") + 1) : 0;
+      const badgeBombs = this.hasBadge("mb_fever_bombs") ? 2 : 0;
+      const bombSpawns = talentBombs + badgeBombs;
       if (bombSpawns > 0) {
         const normals = [];
         for (let r = 0; r < MAX_ROWS; r++) {
@@ -1159,7 +1229,7 @@
             if (this.grid[r][c] && COLORS.includes(this.grid[r][c].type)) normals.push([r, c]);
           }
         }
-        for (let i = 0; i < Math.min(6, bombSpawns) && normals.length > 0; i++) {
+        for (let i = 0; i < bombSpawns && normals.length > 0; i++) {
           const [br, bc] = normals.splice(Math.floor(Math.random() * normals.length), 1)[0];
           this.grid[br][bc] = { type: "bomb", hp: 1, offsetX: 0, offsetY: 0, scale: 1.35 };
           const ctr = this.cellCenter(br, bc);
@@ -1256,27 +1326,32 @@
     }
 
     syncHUD() {
-      if (this.ui && this.ui.onHUDUpdate) {
-        this.ui.onHUDUpdate({
-          stageCfg: this.stageCfg,
-          score: this.score,
-          shotsLeft: this.shotsLeft,
-          timeLeft: Math.ceil(this.timeLeft),
-          coins: this.save.coins,
-          combo: this.combo,
-          fever: this.fever,
-          feverActive: this.feverActive,
-          rescueSaved: this.rescueSaved,
-          rescueTotal: this.rescueTotal,
-          boss: this.boss,
-          petId: this.petId,
-          petSkillCharge: this.petSkillCharge,
-        });
-      }
+      if (!this.ui || !this.ui.onHUDUpdate) return;
+      const timeSec = Math.ceil(this.timeLeft);
+      const bossKey = this.boss ? `${this.boss.hp}/${this.boss.shield}` : "";
+      const key = `${this.stageCfg.id}|${this.score}|${this.shotsLeft}|${timeSec}|${this.save.coins}|${this.combo}|${this.feverActive ? 1 : 0}|${this.rescueSaved}/${this.rescueTotal}|${bossKey}|${this.petId}|${Math.floor(this.petSkillCharge)}`;
+      if (key === this._lastHudKey) return;
+      this._lastHudKey = key;
+      this.ui.onHUDUpdate({
+        stageCfg: this.stageCfg,
+        score: this.score,
+        shotsLeft: this.shotsLeft,
+        timeLeft: timeSec,
+        coins: this.save.coins,
+        combo: this.combo,
+        fever: this.fever,
+        feverActive: this.feverActive,
+        rescueSaved: this.rescueSaved,
+        rescueTotal: this.rescueTotal,
+        boss: this.boss,
+        petId: this.petId,
+        petSkillCharge: this.petSkillCharge,
+      });
     }
 
     // --- Update Loop ---
     update(dt) {
+      if (this.paused && this.state === "playing") return;
       this.time += dt;
       if (this.hitstop > 0) { this.hitstop -= dt; return; }
 
@@ -1320,16 +1395,22 @@
       }
 
       // Homing stars flying to Boss
+      let starRemoved = false;
       for (let i = this.homingStars.length - 1; i >= 0; i--) {
         const s = this.homingStars[i];
         s.life -= dt;
-        if (!this.boss || s.life <= 0) { this.homingStars.splice(i, 1); continue; }
+        if (!this.boss || s.life <= 0) {
+          this.homingStars.splice(i, 1);
+          starRemoved = true;
+          continue;
+        }
         const dx = this.boss.x - s.x;
         const dy = this.boss.y - s.y;
         const dist = Math.hypot(dx, dy);
         if (dist < 36) {
-          this.damageBoss(s.dmg);
           this.homingStars.splice(i, 1);
+          starRemoved = true;
+          this.damageBoss(s.dmg);
           this.syncHUD();
           continue;
         }
@@ -1340,6 +1421,9 @@
         if (spd > 780) { s.vx = (s.vx / spd) * 780; s.vy = (s.vy / spd) * 780; }
         s.x += s.vx * dt;
         s.y += s.vy * dt;
+      }
+      if (starRemoved && this.homingStars.length === 0 && this.state === "playing") {
+        this.checkStageEnd();
       }
 
       // Grid jelly spring
@@ -1355,7 +1439,8 @@
 
       // Flying bubble
       if (this.flying && this.state === "playing") {
-        const subSteps = 3;
+        const frameDist = Math.hypot(this.flying.vx, this.flying.vy) * dt;
+        const subSteps = Math.max(3, Math.ceil(frameDist / 7));
         const subDt = dt / subSteps;
         for (let s = 0; s < subSteps; s++) {
           if (!this.flying) break;
@@ -1376,7 +1461,7 @@
             for (let c = 0; c < this.rowCols(r); c++) {
               if (!this.grid[r][c]) continue;
               const ctr = this.cellCenter(r, c);
-              if (Math.hypot(f.x - ctr.x, f.y - ctr.y) <= DIAM * 0.87) { collided = true; break; }
+              if (Math.hypot(f.x - ctr.x, f.y - ctr.y) <= COLLISION_DIST) { collided = true; break; }
             }
             if (collided) break;
           }
@@ -1509,8 +1594,18 @@
       ctx.fill();
       ctx.stroke();
 
+      let lowestRow = -1;
+      for (let r = 0; r < MAX_ROWS; r++) {
+        for (let c = 0; c < this.rowCols(r); c++) {
+          if (this.grid[r][c]) lowestRow = Math.max(lowestRow, r);
+        }
+      }
+      const inDanger =
+        (this.stageCfg.mode !== "timed" && this.shotsLeft <= 4) ||
+        (this.stageCfg.mode === "timed" && this.timeLeft <= 10) ||
+        lowestRow >= this.dangerRow - 2;
       ctx.setLineDash([8, 8]);
-      ctx.strokeStyle = this.shotsLeft <= 4 ? "rgba(239,68,68,0.75)" : "rgba(255,255,255,0.35)";
+      ctx.strokeStyle = inDanger ? "rgba(239,68,68,0.85)" : "rgba(255,255,255,0.35)";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(BOARD_LEFT + 6, dY);
