@@ -34,6 +34,7 @@
     dye: "#a855f7",
   };
 
+  const SAVE_KEY_V3 = "bubble_incremental_save_v3";
   const SAVE_KEY_V2 = "bubble_incremental_save_v2";
   const SAVE_KEY_V1 = "bubble_incremental_phase1_save_v1";
 
@@ -50,12 +51,63 @@
       this.scale = 1;
       this.offsetX = 0;
       this.offsetY = 0;
+      this.layout = null;
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this._persistDirty = false;
+      this._persistTimer = 0;
+      this._lastHudAt = 0;
+      this._lastHudShots = -1;
+      this._lastHudState = "";
+      this._lastHudSettling = false;
+
+      // 雙機台狀態
+      this.tubeQueue = [];
+      this.tubeParticles = [];
+      this.returnParticles = [];
+      this.bossCannons = [];
+      this.bossCannonCharge = 0;
+      this._tubeEmitCd = 0;
+      this.settling = false;
+      this.settlingTimer = 0;
+      this.settlingFast = false;
+
+      this.pinball = BubbleGame.PinballMachine ? new BubbleGame.PinballMachine(assets, sound, {
+        onScore: (pts, info) => {
+          if (this.state !== "playing") return;
+          this.score += pts;
+          if (info && info.isGold) this.hitstop = Math.max(this.hitstop, 0.035);
+          if (this.boss && this.boss.hp > 0) this.addBossCannonCharge(pts);
+          this.syncHUD();
+        },
+        onCoin: (n) => {
+          this.addCoins(n);
+          this.syncHUD();
+        },
+        onFever: (amt) => {
+          const rate = 1 + this.tLv("fever_1") * 0.18;
+          this.addFever(amt * rate);
+        },
+        onReturnEffect: (kind) => {
+          this.returnParticles.push({ kind, t: 0 });
+        },
+        onJackpot: () => {
+          this.addCoins(18);
+          this.shatterAllIceOneLayer();
+          this.grantSpecialBubble("rainbow");
+          this.spawnPopText("⭐ JACKPOT! 送彩虹球!", LAUNCHER_X, LAUNCHER_Y - 90, "#fde047", 24);
+          this.syncHUD(true);
+        },
+        onResonance: () => {
+          this.triggerResonanceWave();
+        },
+      }) : null;
+
       this.resizeCanvas();
       window.addEventListener("resize", () => this.resizeCanvas());
       window.addEventListener("orientationchange", () => setTimeout(() => this.resizeCanvas(), 120));
       document.addEventListener("fullscreenchange", () => setTimeout(() => this.resizeCanvas(), 60));
       document.addEventListener("webkitfullscreenchange", () => setTimeout(() => this.resizeCanvas(), 60));
+      window.addEventListener("pagehide", () => this.flushPersist());
       if (window.visualViewport) {
         window.visualViewport.addEventListener("resize", () => this.resizeCanvas());
       }
@@ -145,9 +197,17 @@
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.canvas.width = Math.round(cw * this.dpr);
       this.canvas.height = Math.round(ch * this.dpr);
-      this.scale = Math.min(cw / W, ch / H);
-      this.offsetX = (cw - W * this.scale) / 2;
-      this.offsetY = (ch - H * this.scale) / 2;
+      if (BubbleGame.Layout) {
+        this.layout = BubbleGame.Layout.computeLayout(cw, ch);
+        this.scale = this.layout.left.scale;
+        this.offsetX = this.layout.left.x;
+        this.offsetY = this.layout.left.y;
+        if (this.pinball) this.pinball.isCompact = this.layout.isCompact;
+      } else {
+        this.scale = Math.min(cw / W, ch / H);
+        this.offsetX = (cw - W * this.scale) / 2;
+        this.offsetY = (ch - H * this.scale) / 2;
+      }
     }
 
     drawCoverImage(ctx, img, vw, vh) {
@@ -159,7 +219,6 @@
         dw = vw;
         dh = vw / imgRatio;
         dx = 0;
-        // 偏向下方海灘與海平線，寬螢幕看起來最美
         dy = (vh - dh) * 0.72;
       } else {
         dh = vh;
@@ -170,20 +229,44 @@
       ctx.drawImage(img, dx, dy, dw, dh);
     }
 
-    // --- Save & Migration ---
+    // --- Save & Migration (v3 with v2/v1 auto-migration) ---
     defaultTalents() {
       const t = {};
       BubbleGame.TALENT_DEFS.forEach((d) => (t[d.id] = 0));
       return t;
     }
 
+    defaultPinballSave() {
+      const layout = (BubbleGame.DEFAULT_PINBALL_LAYOUT || []).slice(0, 12);
+      while (layout.length < 12) layout.push(null);
+      const owned = { bumper: 0, splitter: 0, mult_gate: 0, lightning: 0, coin_wheel: 0, whirlpool: 0 };
+      for (const id of layout) if (id && owned[id] != null) owned[id]++;
+      return {
+        pinballLayout: layout,
+        gadgetOwned: owned,
+        gadgetLevels: Object.assign({}, BubbleGame.DEFAULT_GADGET_LEVELS),
+        buckets: (BubbleGame.DEFAULT_BUCKETS || ["x1", "x2", "x5", "x2", "fever"]).slice(0, 5),
+        unlockedBuckets: ["x1", "fever"],
+        keeperLv: 1,
+      };
+    }
+
     loadSave() {
+      const pbDef = this.defaultPinballSave();
       try {
-        const raw2 = localStorage.getItem(SAVE_KEY_V2);
-        if (raw2) {
-          const p = JSON.parse(raw2);
+        const raw3 = localStorage.getItem(SAVE_KEY_V3);
+        if (raw3) {
+          const p = JSON.parse(raw3);
+          const layout = Array.isArray(p.pinballLayout) && p.pinballLayout.length === 12 ? p.pinballLayout.slice() : pbDef.pinballLayout;
+          const owned = Object.assign({}, pbDef.gadgetOwned, p.gadgetOwned || {});
+          // 確保已擺放數量不超過擁有數量
+          for (const id of layout) {
+            if (!id) continue;
+            const placed = layout.filter((x) => x === id).length;
+            if ((owned[id] || 0) < placed) owned[id] = placed;
+          }
           return {
-            coins: p.coins ?? 60,
+            coins: p.coins ?? 120,
             unlockedStage: p.unlockedStage || 1,
             stageStars: p.stageStars || {},
             theme: p.theme || "light",
@@ -193,9 +276,32 @@
             talents: Object.assign(this.defaultTalents(), p.talents || {}),
             unlockedBadges: Array.isArray(p.unlockedBadges) ? p.unlockedBadges : ["mb_fever_bombs", "mb_avalanche_fever"],
             equippedBadges: Array.isArray(p.equippedBadges) ? p.equippedBadges : ["mb_fever_bombs"],
+            pinballLayout: layout,
+            gadgetOwned: owned,
+            gadgetLevels: Object.assign({}, pbDef.gadgetLevels, p.gadgetLevels || {}),
+            buckets: Array.isArray(p.buckets) && p.buckets.length === 5 ? p.buckets.slice() : pbDef.buckets,
+            unlockedBuckets: Array.isArray(p.unlockedBuckets) ? Array.from(new Set(["x1", "fever", ...p.unlockedBuckets])) : pbDef.unlockedBuckets,
+            keeperLv: Math.max(1, Math.min(5, p.keeperLv || 1)),
           };
         }
-        // Migrate from Phase 1 save if exists
+        // Migrate from v2
+        const raw2 = localStorage.getItem(SAVE_KEY_V2);
+        if (raw2) {
+          const p = JSON.parse(raw2);
+          return Object.assign({
+            coins: (p.coins ?? 60) + 60,
+            unlockedStage: p.unlockedStage || 1,
+            stageStars: p.stageStars || {},
+            theme: p.theme || "light",
+            petId: p.petId || "cat",
+            sfxEnabled: p.sfxEnabled !== false,
+            bgmEnabled: Boolean(p.bgmEnabled),
+            talents: Object.assign(this.defaultTalents(), p.talents || {}),
+            unlockedBadges: Array.isArray(p.unlockedBadges) ? p.unlockedBadges : ["mb_fever_bombs", "mb_avalanche_fever"],
+            equippedBadges: Array.isArray(p.equippedBadges) ? p.equippedBadges : ["mb_fever_bombs"],
+          }, pbDef);
+        }
+        // Migrate from v1
         const raw1 = localStorage.getItem(SAVE_KEY_V1);
         if (raw1) {
           const p1 = JSON.parse(raw1);
@@ -206,8 +312,8 @@
             talents.avalanche_3 = p1.upgrades.avalanche || 0;
             talents.fever_2 = p1.upgrades.fever || 0;
           }
-          return {
-            coins: (p1.coins || 0) + 60,
+          return Object.assign({
+            coins: (p1.coins || 0) + 100,
             unlockedStage: Math.min(10, p1.stageNum || 1),
             stageStars: {},
             theme: p1.theme || "light",
@@ -217,11 +323,11 @@
             talents,
             unlockedBadges: ["mb_fever_bombs", "mb_avalanche_fever"],
             equippedBadges: ["mb_fever_bombs"],
-          };
+          }, pbDef);
         }
       } catch (e) {}
-      return {
-        coins: 80,
+      return Object.assign({
+        coins: 120,
         unlockedStage: 1,
         stageStars: {},
         theme: "light",
@@ -231,16 +337,18 @@
         talents: this.defaultTalents(),
         unlockedBadges: ["mb_fever_bombs", "mb_avalanche_fever"],
         equippedBadges: ["mb_fever_bombs"],
-      };
+      }, pbDef);
     }
 
     persist() {
       try {
+        this._persistDirty = false;
+        this._persistTimer = 0;
         this.save.theme = this.theme;
         this.save.petId = this.petId;
         this.save.sfxEnabled = this.sound.sfxEnabled;
         this.save.bgmEnabled = this.sound.bgmEnabled;
-        localStorage.setItem(SAVE_KEY_V2, JSON.stringify(this.save));
+        localStorage.setItem(SAVE_KEY_V3, JSON.stringify(this.save));
       } catch (e) {}
     }
 
@@ -270,6 +378,7 @@
       if (this.save.coins < cost) return false;
       this.save.coins -= cost;
       this.save.talents[id] = lv + 1;
+      if (this.pinball) this.syncPinballConfig();
       this.sound.playUpgrade();
       this.persist();
       this.syncHUD();
@@ -325,9 +434,221 @@
       if (BubbleGame.PET_IDS.includes(petId)) {
         this.petId = petId;
         this.setPetPose("04_combo", 0.7);
+        if (this.pinball) this.syncPinballConfig();
         this.persist();
-        this.syncHUD();
+        this.syncHUD(true);
       }
+    }
+
+    // --- Dual-Cabinet Transfer & Feedback ---
+    queueMarbles(type, count = 1, opts = {}) {
+      const n = Math.max(0, Math.min(40, Math.floor(count)));
+      if (n <= 0) return;
+      for (let i = 0; i < n; i++) {
+        this.tubeQueue.push({ type, opts: Object.assign({}, opts) });
+      }
+      this.sound && this.sound.playTubeSuck();
+    }
+
+    applyReturnEffect(kind) {
+      if (this.state !== "playing") return;
+      if (kind === "ammo") {
+        if (this.stageCfg.mode === "timed") {
+          this.timeLeft += 2;
+          this.spawnPopText("🫧 +2 秒!", LAUNCHER_X, LAUNCHER_Y - 82, "#34d399", 22);
+        } else {
+          this.shotsLeft += 1;
+          this.settling = false;
+          this.settlingTimer = 0;
+          this.settlingFast = false;
+          if (this.pinball) { this.pinball.disableKeepers = false; this.pinball.rushGravity = false; }
+          this.spawnPopText("🫧 回充 +1 球!", LAUNCHER_X, LAUNCHER_Y - 82, "#34d399", 22);
+        }
+        this.syncHUD(true);
+      } else if (kind === "bomb_feed") {
+        const normals = [];
+        for (let r = 0; r < MAX_ROWS; r++) {
+          for (let c = 0; c < this.rowCols(r); c++) {
+            if (this.grid[r][c] && COLORS.includes(this.grid[r][c].type)) normals.push([r, c]);
+          }
+        }
+        if (normals.length > 0) {
+          const [br, bc] = normals[Math.floor(Math.random() * normals.length)];
+          this.grid[br][bc] = { type: "bomb", hp: 1, offsetX: 0, offsetY: 0, scale: 1.35 };
+          const ctr = this.cellCenter(br, bc);
+          this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 100, 0.35);
+          this.spawnPopText("💣 送達!", ctr.x, ctr.y - 16, "#fb923c", 20);
+        }
+      }
+    }
+
+    triggerResonanceWave() {
+      if (this.state !== "playing") return;
+      // 橫掃左盤面最底排最多 2 顆非岩石泡泡
+      const lowest = [];
+      for (let r = MAX_ROWS - 1; r >= 0 && lowest.length < 2; r--) {
+        for (let c = 0; c < this.rowCols(r) && lowest.length < 2; c++) {
+          const cell = this.grid[r][c];
+          if (cell && cell.type !== "stone") lowest.push([r, c]);
+        }
+      }
+      if (lowest.length === 0) return;
+      const set = new Set(lowest.map(([r, c]) => `${r},${c}`));
+      this.spawnPopText("⚡ 雙機台共振!", W / 2, 320, "#38bdf8", 24);
+      const stars = this.clearPoppedSet(set, false);
+      if (stars > 0) this.queueMarbles("starfish", stars);
+      this.queueMarbles("basic", Math.max(1, lowest.length - stars));
+      this.dropDisconnected();
+    }
+
+    shatterAllIceOneLayer() {
+      for (let r = 0; r < MAX_ROWS; r++) {
+        for (let c = 0; c < this.rowCols(r); c++) {
+          const cell = this.grid[r][c];
+          if (!cell || cell.type !== "ice") continue;
+          const ctr = this.cellCenter(r, c);
+          this.spawnVFX("vfx_ice_shatter", ctr.x, ctr.y, 90, 0.35);
+          if (cell.hp > 1) cell.hp--;
+          else this.grid[r][c] = { type: COLORS[Math.floor(Math.random() * 3)], hp: 1, offsetX: 0, offsetY: 0, scale: 1.2 };
+        }
+      }
+    }
+
+    // --- Pinball Board-Building API ---
+    syncPinballConfig() {
+      if (!this.pinball) return;
+      this.pinball.isCompact = Boolean(this.layout && this.layout.isCompact);
+      this.pinball.configure({
+        layout: this.save.pinballLayout,
+        levels: this.save.gadgetLevels,
+        buckets: this.save.buckets,
+        activePetId: this.petId,
+        keeperLv: this.save.keeperLv || 1,
+        bombShockScale: 1 + this.tLv("bomb_2") * 0.14,
+      });
+    }
+
+    getGadgetOwned(id) {
+      return (this.save.gadgetOwned && this.save.gadgetOwned[id]) || 0;
+    }
+
+    getGadgetPlacedCount(id) {
+      return (this.save.pinballLayout || []).filter((x) => x === id).length;
+    }
+
+    getGadgetBuyCost(id) {
+      const def = BubbleGame.GADGET_DEFS.find((d) => d.id === id);
+      if (!def) return 9999;
+      const owned = this.getGadgetOwned(id);
+      return Math.round(def.buyCost * Math.pow(1.42, owned));
+    }
+
+    getGadgetUpgradeCost(id) {
+      const def = BubbleGame.GADGET_DEFS.find((d) => d.id === id);
+      if (!def) return 9999;
+      const lv = (this.save.gadgetLevels && this.save.gadgetLevels[id]) || 1;
+      return Math.round(def.upgradeBase * Math.pow(def.upgradeScale, lv - 1));
+    }
+
+    buyGadget(id) {
+      const def = BubbleGame.GADGET_DEFS.find((d) => d.id === id);
+      if (!def) return false;
+      const totalPlaced = this.save.pinballLayout.filter(Boolean).length;
+      if (this.getGadgetOwned(id) >= 6) return false;
+      const cost = this.getGadgetBuyCost(id);
+      if (this.save.coins < cost) return false;
+      this.save.coins -= cost;
+      this.save.gadgetOwned[id] = this.getGadgetOwned(id) + 1;
+      // 若有空插槽，自動放進第一個空槽
+      if (totalPlaced < 12) {
+        const emptyIdx = this.save.pinballLayout.indexOf(null);
+        if (emptyIdx >= 0) this.save.pinballLayout[emptyIdx] = id;
+      }
+      this.syncPinballConfig();
+      this.sound && this.sound.playUpgrade();
+      this.persist();
+      this.syncHUD(true);
+      return true;
+    }
+
+    upgradeGadget(id) {
+      const def = BubbleGame.GADGET_DEFS.find((d) => d.id === id);
+      if (!def) return false;
+      const lv = this.save.gadgetLevels[id] || 1;
+      if (lv >= def.maxLv) return false;
+      const cost = this.getGadgetUpgradeCost(id);
+      if (this.save.coins < cost) return false;
+      this.save.coins -= cost;
+      this.save.gadgetLevels[id] = lv + 1;
+      this.syncPinballConfig();
+      this.sound && this.sound.playUpgrade();
+      this.persist();
+      this.syncHUD(true);
+      return true;
+    }
+
+    swapPinballSlots(a, b) {
+      if (a === b || a < 0 || b < 0 || a >= 12 || b >= 12) return false;
+      const tmp = this.save.pinballLayout[a];
+      this.save.pinballLayout[a] = this.save.pinballLayout[b];
+      this.save.pinballLayout[b] = tmp;
+      this.syncPinballConfig();
+      this.sound && this.sound.playSwap();
+      this.persist();
+      return true;
+    }
+
+    assignGadgetToSlot(slotIdx, gadgetId) {
+      if (slotIdx < 0 || slotIdx >= 12) return false;
+      if (gadgetId === null) {
+        this.save.pinballLayout[slotIdx] = null;
+      } else {
+        const spare = this.getGadgetOwned(gadgetId) - this.getGadgetPlacedCount(gadgetId);
+        if (spare <= 0 && this.save.pinballLayout[slotIdx] !== gadgetId) return false;
+        this.save.pinballLayout[slotIdx] = gadgetId;
+      }
+      this.syncPinballConfig();
+      this.sound && this.sound.playSwap();
+      this.persist();
+      return true;
+    }
+
+    buyOrEquipBucket(slotIdx, bucketId) {
+      if (slotIdx !== 0 && slotIdx !== 4) return false;
+      const def = BubbleGame.BUCKET_DEFS.find((b) => b.id === bucketId && b.custom);
+      if (!def) return false;
+      if (!this.save.unlockedBuckets.includes(bucketId)) {
+        if (this.save.coins < def.unlockCost) return false;
+        this.save.coins -= def.unlockCost;
+        this.save.unlockedBuckets.push(bucketId);
+        this.sound && this.sound.playUpgrade();
+      } else {
+        this.sound && this.sound.playSwap();
+      }
+      this.save.buckets[slotIdx] = bucketId;
+      this.syncPinballConfig();
+      this.persist();
+      this.syncHUD(true);
+      return true;
+    }
+
+    getKeeperUpgradeCost() {
+      const lv = this.save.keeperLv || 1;
+      return Math.round(55 * Math.pow(1.75, lv - 1));
+    }
+
+    upgradeKeeper() {
+      const lv = this.save.keeperLv || 1;
+      if (lv >= 5) return false;
+      const cost = this.getKeeperUpgradeCost();
+      if (this.save.coins < cost) return false;
+      this.save.coins -= cost;
+      this.save.keeperLv = lv + 1;
+      this.syncPinballConfig();
+      this.sound && this.sound.playUpgrade();
+      this.persist();
+      this.syncHUD(true);
+      return true;
     }
 
     setPetPose(pose, duration = 0.6) {
@@ -422,6 +743,15 @@
       this.fallingBubbles = [];
       this.beachCoins = [];
       this.homingStars = [];
+      this.tubeQueue = [];
+      this.tubeParticles = [];
+      this.returnParticles = [];
+      this.bossCannons = [];
+      this.bossCannonCharge = 0;
+      this._tubeEmitCd = 0;
+      this.settling = false;
+      this.settlingTimer = 0;
+      this.settlingFast = false;
       this.vfxList = [];
       this.popTexts = [];
       this.wallFlashL = 0;
@@ -442,17 +772,22 @@
         this.boss = {
           x: W / 2,
           y: 146,
-          hp: cfg.bossHp || 960,
-          maxHp: cfg.bossHp || 960,
-          shield: cfg.bossShield || 220,
-          maxShield: cfg.bossShield || 220,
+          hp: cfg.bossHp || 2000,
+          maxHp: cfg.bossHp || 2000,
+          shield: cfg.bossShield || 500,
+          maxShield: cfg.bossShield || 500,
           state: "idle", // idle | hit | charge | cry
           stateTimer: 0,
           vulnerableTimer: 0,
-          shotsUntilMischief: 5,
+          shotsUntilMischief: 4,
         };
       } else {
         this.boss = null;
+      }
+
+      if (this.pinball) {
+        this.syncPinballConfig();
+        this.pinball.resetRun();
       }
 
       // Fill rows with progressive per-stage cluster density
@@ -583,21 +918,23 @@
         const targetRow = lowestRow >= 3 ? lowestRow - 2 : lowestRow >= 2 ? 1 : lowestRow;
         if (targetRow >= 0) {
           let count = 0;
+          let stars = 0;
           for (let c = 0; c < this.rowCols(targetRow); c++) {
             if (!this.grid[targetRow][c]) continue;
             const ctr = this.cellCenter(targetRow, c);
-            if (this.grid[targetRow][c].type === "rescue_starfish") this.rescueSaved++;
+            if (this.grid[targetRow][c].type === "rescue_starfish") { this.rescueSaved++; stars++; }
             this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 110, 0.45);
-            if (this.boss) this.launchHomingStar(ctr.x, ctr.y, 18);
             this.grid[targetRow][c] = null;
             count++;
           }
-          this.score += count * 90;
+          if (stars > 0) this.queueMarbles("starfish", stars);
+          if (count - stars > 0) this.queueMarbles("avalanche", count - stars);
+          if (this.pinball) this.pinball.boostKeepers(3.0);
           this.addCoins(count * 2);
           this.dropDisconnected();
         }
       } else if (this.petId === "shiba") {
-        // 星芒爆破球：隨機引爆 3 個點
+        // 星芒爆破球：隨機引爆 3 個點並送出爆裂彈珠
         const filled = [];
         for (let r = 0; r < MAX_ROWS; r++) {
           for (let c = 0; c < this.rowCols(r); c++) {
@@ -610,7 +947,9 @@
           this.detonateBomb(br, bc, popped);
         }
         this.sound.playBomb();
-        this.clearPoppedSet(popped, true);
+        const stars = this.clearPoppedSet(popped, true);
+        if (stars > 0) this.queueMarbles("starfish", stars);
+        this.queueMarbles("bomb", Math.max(2, Math.min(5, Math.ceil(popped.size / 3))), { multAdd: this.tLv("bomb_2") * 0.5 });
         this.dropDisconnected();
       } else if (this.petId === "rabbit") {
         // 魔法同色染：把下方最多 12 顆普通泡泡染成原本手中顏色
@@ -644,16 +983,19 @@
     }
 
     // --- Input Handling ---
-    getCanvasPoint(e) {
+    getScreenPoint(e) {
       const rect = this.canvas.getBoundingClientRect();
       const touch = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
       const clientX = touch ? touch.clientX : e.clientX;
       const clientY = touch ? touch.clientY : e.clientY;
-      const px = clientX - rect.left;
-      const py = clientY - rect.top;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    getCanvasPoint(e) {
+      const sp = this.getScreenPoint(e);
       return {
-        x: (px - this.offsetX) / this.scale,
-        y: (py - this.offsetY) / this.scale,
+        x: (sp.x - this.offsetX) / this.scale,
+        y: (sp.y - this.offsetY) / this.scale,
       };
     }
 
@@ -677,6 +1019,16 @@
           this.aimCanceled = false;
           return;
         }
+        // 手機直立模式點擊上方彈珠台區域（含右側提示鈕）→ 暫停並開啟編輯器
+        if (this.layout && this.layout.mode === "stacked") {
+          const sp = this.getScreenPoint(e);
+          const rr = this.layout.right;
+          if (sp.y >= rr.y && sp.y <= rr.y + rr.h && sp.x >= rr.x) {
+            if (this.ui && this.ui.onOpenPinballEditor) this.ui.onOpenPinballEditor();
+            return;
+          }
+        }
+        if (this.settling) return;
         const pt = this.getCanvasPoint(e);
         if (Math.hypot(pt.x - NEXT_SLOT_X, pt.y - NEXT_SLOT_Y) < 64) {
           this.swapBubble();
@@ -694,7 +1046,7 @@
       };
 
       const onMove = (e) => {
-        if (this.state !== "playing" || this.paused) return;
+        if (this.state !== "playing" || this.paused || this.settling) return;
         if (e.touches && e.touches.length > 1) {
           this.isPointerDown = false;
           this.aimCanceled = false;
@@ -714,7 +1066,7 @@
         const canceled = this.aimCanceled;
         this.isPointerDown = false;
         this.aimCanceled = false;
-        if (!canceled && this.state === "playing" && !this.paused) this.fireBubble();
+        if (!canceled && this.state === "playing" && !this.paused && !this.settling) this.fireBubble();
       };
 
       const onCancel = () => {
@@ -741,7 +1093,7 @@
     }
 
     fireBubble() {
-      if (this.flying || this.paused) return;
+      if (this.flying || this.paused || this.settling) return;
       if (this.stageCfg.mode !== "timed" && this.shotsLeft <= 0) return;
 
       const speed = 1180;
@@ -849,6 +1201,7 @@
       const damagedIce = new Set();
       const keyOf = (r, c) => `${r},${c}`;
       let bombTriggered = false;
+      let dyeTriggered = false;
 
       if (f.type === "bomb") {
         bombTriggered = true;
@@ -870,6 +1223,7 @@
             dyeColor = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || COLORS[0];
           }
           if (dyeColor) {
+            dyeTriggered = true;
             this.spawnVFX("vfx_rainbow_ring", this.cellCenter(nr, nc).x, this.cellCenter(nr, nc).y, 140, 0.45);
             nb.type = dyeColor;
             for (const [dr, dc] of this.neighbors(nr, nc)) {
@@ -958,19 +1312,38 @@
         this.combo++;
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         const popCount = poppedSet.size;
-        let mult = (this.feverActive ? 2 : 1) * (1 + Math.min(10, this.combo - 1) * 0.2);
-        if (f.bounces > 0) {
-          mult *= 1 + this.tLv("laser_1") * 0.2;
-          if (this.hasBadge("mb_ricochet_crit")) mult *= 1.6;
+        const starfishCount = this.clearPoppedSet(poppedSet, bombTriggered);
+
+        // 依消除行為轉化為右側彈珠（所有過關分數由彈珠台產出！）
+        const laserMult = f.bounces > 0 ? this.tLv("laser_1") * 0.3 : 0;
+        const comboMult = Math.min(8, this.combo - 1) * 0.12;
+        const ricochetCrit = f.bounces > 0 && this.hasBadge("mb_ricochet_crit");
+        const baseOpts = {
+          multAdd: laserMult + comboMult,
+          multScale: ricochetCrit ? 1.6 : 1,
+        };
+
+        let emitType = "basic";
+        let emitCount = popCount >= 4 ? 2 : 1;
+        if (bombTriggered) {
+          emitType = "bomb";
+          emitCount = Math.max(1, Math.min(4, Math.ceil(popCount / 3)));
+          baseOpts.multAdd += this.tLv("bomb_2") * 0.5;
+        } else if (f.type === "rainbow" || dyeTriggered) {
+          emitType = "rainbow";
+          emitCount = Math.max(1, Math.min(3, Math.ceil(popCount / 4)));
+        } else if (ricochetCrit || popCount >= 5 || this.combo >= 3) {
+          emitType = "gold";
+          emitCount = Math.max(1, Math.min(5, Math.ceil(popCount / 3)));
         }
-        if (bombTriggered) mult *= 1 + this.tLv("bomb_2") * 0.25;
 
-        const bossDmgPerBubble = (14 + (bombTriggered ? this.tLv("bomb_2") * 4 : 0)) * (f.bounces > 0 && this.hasBadge("mb_ricochet_crit") ? 1.6 : 1);
-        this.clearPoppedSet(poppedSet, bombTriggered, bossDmgPerBubble);
+        this.queueMarbles(emitType, emitCount, baseOpts);
+        if (starfishCount > 0) this.queueMarbles("starfish", starfishCount, baseOpts);
+        if ((f.type === "rainbow" || dyeTriggered) && popCount > 6) {
+          this.queueMarbles("basic", Math.min(3, popCount - 6), baseOpts);
+        }
 
-        const popScore = Math.round(popCount * 50 * mult);
-        this.score += popScore;
-        let earnedCoins = Math.max(1, Math.round(popCount * (this.feverActive ? 2 : 1)));
+        let earnedCoins = Math.max(1, Math.round(popCount * 0.6 * (this.feverActive ? 2 : 1)));
         if (this.combo >= 3 && this.hasBadge("mb_golden_combo")) earnedCoins += 5;
         this.addCoins(earnedCoins);
 
@@ -983,12 +1356,10 @@
           if (popCount >= 5) { this.triggerShake(6, 0.16); this.hitstop = 0.025; }
         }
 
-        this.spawnPopText(
-          this.combo > 1 ? `${this.combo} COMBO! +${popScore}` : `+${popScore}`,
-          sCtr.x, sCtr.y - 18,
-          this.combo >= 3 ? "#fde047" : "#ffffff",
-          this.combo >= 3 ? 28 : 22
-        );
+        const mDef = BubbleGame.MARBLE_DEFS && BubbleGame.MARBLE_DEFS[emitType];
+        const emoji = mDef ? mDef.emoji : "🫧";
+        const label = this.combo > 1 ? `${this.combo}C → ×${emitCount}${emoji}` : `→ ×${emitCount}${emoji}`;
+        this.spawnPopText(label, sCtr.x, sCtr.y - 18, this.combo >= 3 ? "#fde047" : "#e0f2fe", this.combo >= 3 ? 25 : 21);
 
         // 炸彈充能天賦
         const bombLv = this.tLv("bomb_1");
@@ -1005,7 +1376,7 @@
 
         // 充能 Fever 與 寵物大招
         const feverRate = 1 + this.tLv("fever_1") * 0.18;
-        this.addFever(popCount * 3.0 * feverRate);
+        this.addFever(popCount * 2.8 * feverRate);
         const petRate = this.hasBadge("mb_pet_cheer") ? 1.45 : 1;
         this.petSkillCharge = Math.min(100, this.petSkillCharge + popCount * 2.8 * petRate);
 
@@ -1018,10 +1389,11 @@
       // Boss 搗蛋回合推進 + 盤面補充檢查
       this.afterShotHousekeeping();
       this.checkStageEnd();
-      this.syncHUD();
+      this.syncHUD(true);
     }
 
-    clearPoppedSet(poppedSet, isBomb = false, bossDmgEach = 14) {
+    clearPoppedSet(poppedSet, isBomb = false) {
+      let starfishCount = 0;
       for (const k of poppedSet) {
         const [pr, pc] = k.split(",").map(Number);
         const cell = this.grid[pr][pc];
@@ -1029,16 +1401,15 @@
         const ctr = this.cellCenter(pr, pc);
         if (cell.type === "rescue_starfish") {
           this.rescueSaved++;
+          starfishCount++;
           this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 130, 0.55);
-          this.spawnPopText("救援成功!", ctr.x, ctr.y - 12, "#fde047", 20);
+          this.spawnPopText("⭐ 大獎珠!", ctr.x, ctr.y - 12, "#fde047", 22);
         } else {
           this.spawnVFX(isBomb ? "vfx_star_burst" : "vfx_pop_splash", ctr.x, ctr.y, 95, 0.34);
         }
-        if (this.boss && this.boss.hp > 0) {
-          this.launchHomingStar(ctr.x, ctr.y, bossDmgEach);
-        }
         this.grid[pr][pc] = null;
       }
+      return starfishCount;
     }
 
     afterShotHousekeeping() {
@@ -1050,8 +1421,8 @@
         }
       }
 
-      // 限時模式壓線保護：清除壓線排、重置連擊並扣 3 秒，避免泡泡一路堆到砲台
-      if (this.stageCfg.mode === "timed" && lowestRow >= this.dangerRow) {
+      // 全模式壓線保護：清除壓線排、重置連擊並扣 3 秒（限時）或扣 3 球（一般／Boss）
+      if (lowestRow >= this.dangerRow) {
         for (let r = this.dangerRow; r < MAX_ROWS; r++) {
           for (let c = 0; c < this.rowCols(r); c++) {
             if (this.grid[r][c]) {
@@ -1062,8 +1433,13 @@
           }
         }
         this.combo = 0;
-        this.timeLeft = Math.max(0, this.timeLeft - 3);
-        this.spawnPopText("⚠️ 壓線！-3 秒", W / 2, this.dangerY() - 18, "#f87171", 24);
+        if (this.stageCfg.mode === "timed") {
+          this.timeLeft = Math.max(0, this.timeLeft - 3);
+          this.spawnPopText("⚠️ 壓線！-3 秒", W / 2, this.dangerY() - 18, "#f87171", 24);
+        } else {
+          this.shotsLeft = Math.max(0, this.shotsLeft - 3);
+          this.spawnPopText("⚠️ 壓線！-3 球", W / 2, this.dangerY() - 18, "#f87171", 24);
+        }
         remaining = 0;
         lowestRow = -1;
         for (let r = 0; r < MAX_ROWS; r++) {
@@ -1073,8 +1449,8 @@
         }
       }
 
-      // 限時狂刷／Boss 戰：若盤面太少球，自動補 2 排；避免把落單低位泡泡硬推過警戒線
-      if ((this.stageCfg.mode === "timed" || this.stageCfg.mode === "boss") && remaining <= 14) {
+      // 全模式自動補球：盤面剩餘 <= 12 顆時安全補 2 排（確保永遠有球可造彈珠）
+      if (remaining <= 12) {
         if (lowestRow >= this.dangerRow - 2) {
           if (remaining <= 4) {
             for (let r = this.dangerRow - 2; r < MAX_ROWS; r++) {
@@ -1093,33 +1469,39 @@
         }
       }
 
-      // Boss 搗蛋機制
+      if (this.pinball) this.pinball.tickLocks();
+
+      // Boss 雙機台搗蛋機制（50% 左邊結冰 2 顆、50% 右邊鎖住 1 個機關）
       if (this.boss && this.boss.hp > 0 && this.boss.vulnerableTimer <= 0) {
         this.boss.shotsUntilMischief--;
         if (this.boss.shotsUntilMischief <= 0) {
-          this.boss.shotsUntilMischief = 5;
+          this.boss.shotsUntilMischief = 4;
           this.boss.state = "charge";
           this.boss.stateTimer = 1.0;
           this.sound.playBossMischief();
-          this.spawnPopText("👑 史萊姆王搗蛋！", this.boss.x, this.boss.y + 42, "#f472b6", 20);
-          // 隨機把 2 顆一般泡泡結冰
-          const normals = [];
-          for (let r = 0; r < MAX_ROWS; r++) {
-            for (let c = 0; c < this.rowCols(r); c++) {
-              if (this.grid[r][c] && COLORS.includes(this.grid[r][c].type)) normals.push([r, c]);
+          const lockRight = this.pinball && Math.random() < 0.5 && this.pinball.lockRandomGadget(3);
+          if (lockRight) {
+            this.spawnPopText("👑 史萊姆王凍結了彈珠台機關！", W / 2, this.boss.y + 42, "#93c5fd", 20);
+          } else {
+            this.spawnPopText("👑 史萊姆王搗蛋！", this.boss.x, this.boss.y + 42, "#f472b6", 20);
+            const normals = [];
+            for (let r = 0; r < MAX_ROWS; r++) {
+              for (let c = 0; c < this.rowCols(r); c++) {
+                if (this.grid[r][c] && COLORS.includes(this.grid[r][c].type)) normals.push([r, c]);
+              }
             }
-          }
-          for (let i = 0; i < 2 && normals.length > 0; i++) {
-            const [fr, fc] = normals.splice(Math.floor(Math.random() * normals.length), 1)[0];
-            this.grid[fr][fc] = { type: "ice", hp: 2, offsetX: 0, offsetY: 0, scale: 1.25 };
-            const ic = this.cellCenter(fr, fc);
-            this.spawnVFX("vfx_ice_shatter", ic.x, ic.y, 90, 0.35);
+            for (let i = 0; i < 2 && normals.length > 0; i++) {
+              const [fr, fc] = normals.splice(Math.floor(Math.random() * normals.length), 1)[0];
+              this.grid[fr][fc] = { type: "ice", hp: 2, offsetX: 0, offsetY: 0, scale: 1.25 };
+              const ic = this.cellCenter(fr, fc);
+              this.spawnVFX("vfx_ice_shatter", ic.x, ic.y, 90, 0.35);
+            }
           }
         }
       }
     }
 
-    // --- Boss Homing Star Attack ---
+    // --- Boss Heavy Cannon & Homing Star ---
     launchHomingStar(x, y, dmg) {
       this.homingStars.push({
         x, y,
@@ -1130,25 +1512,48 @@
       });
     }
 
+    addBossCannonCharge(amount) {
+      if (!this.boss || this.boss.hp <= 0 || amount <= 0) return;
+      const th = this.stageCfg.bossCannonThreshold || 3000;
+      const dmg = this.stageCfg.bossCannonDmg || 110;
+      this.bossCannonCharge += amount;
+      while (this.bossCannonCharge >= th) {
+        this.bossCannonCharge -= th;
+        const rr = this.layout ? this.layout.right : { x: 400, y: 100, w: 200 };
+        this.bossCannons.push({
+          x: rr.x + rr.w / 2,
+          y: rr.y + 36,
+          tx: this.boss.x,
+          ty: this.boss.y,
+          dmg,
+        });
+        this.sound && this.sound.playCannon();
+        if (this.pinball) {
+          this.pinball.triggerFlash("#f97316", 0.65);
+          this.pinball.spawnPopText("💥 重砲發射!", this.pinball.PW / 2, 118, "#fb923c", 22, true);
+        }
+      }
+    }
+
     damageBoss(dmg) {
       if (!this.boss || this.boss.hp <= 0) return;
       const b = this.boss;
-      let actual = Math.round(dmg * (b.vulnerableTimer > 0 ? 1.8 : 1));
+      const actual = Math.round(dmg * (b.vulnerableTimer > 0 ? 1.8 : 1));
       if (b.shield > 0) {
         b.shield = Math.max(0, b.shield - actual);
         b.state = "hit";
         b.stateTimer = 0.45;
         this.sound.playBossHit();
         if (b.shield <= 0) {
-          // 破盾大爆發！
           b.state = "cry";
           b.vulnerableTimer = 7.0;
           this.sound.playShieldBreak();
           this.triggerShake(12, 0.35);
           this.spawnVFX("vfx_ice_shatter", b.x, b.y, 240, 0.6);
           this.spawnVFX("vfx_confetti", b.x, b.y, 320, 0.8);
-          this.spawnPopText("💥 護盾擊碎！傷害 ×1.8!", b.x, b.y + 46, "#fde047", 24);
+          this.spawnPopText("💥 破盾！開啟 7 秒彩虹彈簧床!", b.x, b.y + 46, "#fde047", 23);
           this.addFever(35);
+          if (this.pinball) this.pinball.activateTrampoline(7.0);
         }
       } else {
         b.hp = Math.max(0, b.hp - actual);
@@ -1158,8 +1563,8 @@
         }
         this.sound.playBossHit();
       }
-      this.score += actual * 3;
-      this.spawnVFX("vfx_star_burst", b.x + (Math.random() - 0.5) * 60, b.y + (Math.random() - 0.5) * 40, 75, 0.28);
+      this.spawnVFX("vfx_star_burst", b.x + (Math.random() - 0.5) * 60, b.y + (Math.random() - 0.5) * 40, 95, 0.32);
+      this.spawnPopText(`-${actual}`, b.x, b.y - 10, "#fb7185", 22);
       if (b.hp <= 0) {
         b.state = "cry";
         this.checkStageEnd();
@@ -1225,6 +1630,7 @@
       }
 
       let droppedCount = 0;
+      let starfishDropped = 0;
       for (let r = 0; r < MAX_ROWS; r++) {
         for (let c = 0; c < this.rowCols(r); c++) {
           const cell = this.grid[r][c];
@@ -1232,14 +1638,9 @@
           const ctr = this.cellCenter(r, c);
           if (cell.type === "rescue_starfish") {
             this.rescueSaved++;
+            starfishDropped++;
             this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 130, 0.55);
-            this.spawnPopText("海星獲救!", ctr.x, ctr.y, "#fde047", 20);
-          }
-          if (this.boss && this.boss.hp > 0) {
-            const starCount = this.tLv("avalanche_1") > 0 ? 2 : 1;
-            for (let si = 0; si < starCount; si++) {
-              this.launchHomingStar(ctr.x, ctr.y, 16);
-            }
+            this.spawnPopText("⭐ 大獎珠!", ctr.x, ctr.y, "#fde047", 22);
           }
           this.fallingBubbles.push({
             x: ctr.x, y: ctr.y,
@@ -1252,11 +1653,19 @@
       }
 
       if (droppedCount > 0) {
-        const scoreMult = 1 + this.tLv("avalanche_1") * 0.3;
+        const avLv = this.tLv("avalanche_1");
+        const normalDrops = Math.max(0, droppedCount - starfishDropped);
+        if (starfishDropped > 0) this.queueMarbles("starfish", starfishDropped);
+        if (normalDrops > 0) {
+          this.queueMarbles("avalanche", normalDrops, { baseScale: 1 + avLv * 0.25 });
+        }
+        if (this.boss && avLv > 0) {
+          const th = this.stageCfg.bossCannonThreshold || 3000;
+          this.addBossCannonCharge(droppedCount * avLv * 0.02 * th);
+        }
+
         const coinMult = 1 + this.tLv("avalanche_3") * 0.45;
-        const bonusScore = Math.round(droppedCount * 80 * scoreMult * (this.feverActive ? 2 : 1));
-        const bonusCoins = Math.round(droppedCount * 2 * coinMult);
-        this.score += bonusScore;
+        const bonusCoins = Math.round(droppedCount * 1.5 * coinMult);
         this.addCoins(bonusCoins);
 
         let feverGain = droppedCount * 2.2 + this.tLv("avalanche_2") * 4;
@@ -1264,10 +1673,10 @@
         this.addFever(feverGain);
         this.petSkillCharge = Math.min(100, this.petSkillCharge + this.tLv("avalanche_2") * 4 + droppedCount * 1.5);
 
-        this.spawnPopText(`🌊 雪崩 ×${droppedCount}! +${bonusCoins}💰`, W / 2, 350, "#38bdf8", 26);
+        this.spawnPopText(`🌊 雪崩 → ×${droppedCount} 🫧`, W / 2, 350, "#38bdf8", 26);
         this.triggerShake(7, 0.2);
 
-        for (let i = 0; i < Math.min(6, droppedCount); i++) {
+        for (let i = 0; i < Math.min(5, droppedCount); i++) {
           this.beachCoins.push({
             x: 150 + Math.random() * 300,
             y: PET_HOME_Y - 12 - Math.random() * 14,
@@ -1278,8 +1687,20 @@
     }
 
     addCoins(amount) {
+      if (!amount) return;
       this.stageCoins += amount;
       this.save.coins += amount;
+      this.schedulePersist();
+    }
+
+    schedulePersist() {
+      this._persistDirty = true;
+    }
+
+    flushPersist() {
+      if (!this._persistDirty) return;
+      this._persistDirty = false;
+      this._persistTimer = 0;
       this.persist();
     }
 
@@ -1332,67 +1753,109 @@
         }
       }
 
+      const isBusy = this.isDualCabinetBusy();
+      const outOfMoves = mode === "timed" ? this.timeLeft <= 0 : this.shotsLeft <= 0;
+
       let won = false;
       let lost = false;
 
       if (mode === "boss") {
         if (this.boss && this.boss.hp <= 0) won = true;
-        else if (lowestRow >= this.dangerRow || (this.shotsLeft <= 0 && !this.flying && this.homingStars.length === 0)) lost = true;
-      } else if (mode === "timed") {
-        if (this.timeLeft <= 0) {
-          won = this.score >= this.stageCfg.targetScore * 0.6;
-          lost = !won;
+        else if (outOfMoves) {
+          if (isBusy) {
+            this.settling = true;
+            this.syncHUD(true);
+            return;
+          }
+          lost = true;
         }
-      } else if (mode === "rescue") {
-        if (this.rescueTotal > 0 && this.rescueSaved >= this.rescueTotal) won = true;
-        else if (lowestRow >= this.dangerRow || (this.shotsLeft <= 0 && !this.flying)) lost = true;
       } else {
-        // clear
-        if (remaining === 0) won = true;
-        else if (lowestRow >= this.dangerRow) lost = true;
-        else if (this.shotsLeft <= 0 && !this.flying) {
-          if (this.score >= this.stageCfg.targetScore) won = true;
-          else lost = true;
+        // score 與 timed 模式統一看彈珠台目標分數
+        if (outOfMoves) {
+          if (isBusy) {
+            this.settling = true;
+            this.syncHUD(true);
+            return;
+          }
+          won = this.score >= this.stageCfg.targetScore;
+          lost = !won;
         }
       }
 
       if (won) {
-        if (mode !== "timed") this.score += this.shotsLeft * 80;
-        const target = this.stageCfg.targetScore;
-        const stars = this.score >= target * 1.5 ? 3 : this.score >= target ? 2 : 1;
-        const prev = this.save.stageStars[this.stageCfg.id] || 0;
-        this.save.stageStars[this.stageCfg.id] = Math.max(prev, stars);
-        if (this.stageCfg.id >= this.save.unlockedStage && this.stageCfg.id < BubbleGame.STAGES.length) {
-          this.save.unlockedStage = this.stageCfg.id + 1;
-        }
-        // 首通／過關額外金幣獎勵
-        const clearBonus = 25 + this.stageCfg.id * 10 + stars * 12;
-        this.addCoins(clearBonus);
-        this.persist();
-
-        this.state = "victory";
-        this.feverActive = false;
-        this.sound.setFever(false);
-        this.sound.playVictory();
-        this.pet.pose = "06_victory";
-        this.spawnVFX("vfx_confetti", W / 2, 320, 500, 1.2);
-        if (this.ui && this.ui.onStageEnd) {
-          this.ui.onStageEnd({
-            win: true, stageCfg: this.stageCfg, score: this.score,
-            stars, coins: this.stageCoins, maxCombo: this.maxCombo,
-          });
-        }
+        this._finishStageVictory();
       } else if (lost) {
+        this.settling = false;
+        this.settlingFast = false;
         this.state = "gameover";
         this.feverActive = false;
         this.sound.setFever(false);
         this.pet.pose = "09_danger";
+        this.flushPersist();
         if (this.ui && this.ui.onStageEnd) {
           this.ui.onStageEnd({
             win: false, stageCfg: this.stageCfg, score: this.score,
             stars: 0, coins: this.stageCoins, maxCombo: this.maxCombo,
           });
         }
+      }
+    }
+
+    isDualCabinetBusy() {
+      return (
+        Boolean(this.flying) ||
+        this.tubeQueue.length > 0 ||
+        this.tubeParticles.length > 0 ||
+        this.returnParticles.length > 0 ||
+        this.bossCannons.length > 0 ||
+        this.homingStars.length > 0 ||
+        Boolean(this.pinball && this.pinball.hasActiveBalls())
+      );
+    }
+
+    claimEarlyVictory() {
+      if (this.state !== "playing" || this.stageCfg.mode === "boss") return false;
+      if (this.score < this.stageCfg.targetScore) return false;
+      this._finishStageVictory();
+      return true;
+    }
+
+    toggleFastSettle() {
+      if (!this.settling) return;
+      this.settlingFast = !this.settlingFast;
+      if (this.settlingFast && this.pinball) {
+        this.pinball.disableKeepers = true;
+        this.pinball.rushGravity = true;
+      }
+      this.syncHUD(true);
+    }
+
+    _finishStageVictory() {
+      this.settling = false;
+      this.settlingFast = false;
+      const target = this.stageCfg.targetScore;
+      const stars = this.score >= target * 1.6 ? 3 : this.score >= target * 1.25 ? 2 : 1;
+      const prev = this.save.stageStars[this.stageCfg.id] || 0;
+      this.save.stageStars[this.stageCfg.id] = Math.max(prev, stars);
+      if (this.stageCfg.id >= this.save.unlockedStage && this.stageCfg.id < BubbleGame.STAGES.length) {
+        this.save.unlockedStage = this.stageCfg.id + 1;
+      }
+      // 過關額外金幣獎勵
+      const clearBonus = 30 + this.stageCfg.id * 14 + stars * 16;
+      this.addCoins(clearBonus);
+      this.flushPersist();
+
+      this.state = "victory";
+      this.feverActive = false;
+      this.sound.setFever(false);
+      this.sound.playVictory();
+      this.pet.pose = "06_victory";
+      this.spawnVFX("vfx_confetti", W / 2, 320, 500, 1.2);
+      if (this.ui && this.ui.onStageEnd) {
+        this.ui.onStageEnd({
+          win: true, stageCfg: this.stageCfg, score: this.score,
+          stars, coins: this.stageCoins, maxCombo: this.maxCombo,
+        });
       }
     }
 
@@ -1409,13 +1872,22 @@
       this.shakeTime = Math.max(this.shakeTime, duration);
     }
 
-    syncHUD() {
+    syncHUD(force = false) {
       if (!this.ui || !this.ui.onHUDUpdate) return;
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
       const timeSec = Math.ceil(this.timeLeft);
-      const bossKey = this.boss ? `${this.boss.hp}/${this.boss.shield}` : "";
-      const key = `${this.stageCfg.id}|${this.score}|${this.shotsLeft}|${timeSec}|${this.save.coins}|${this.combo}|${this.feverActive ? 1 : 0}|${this.rescueSaved}/${this.rescueTotal}|${bossKey}|${this.petId}|${Math.floor(this.petSkillCharge)}`;
+      const bossKey = this.boss ? `${this.boss.hp}/${this.boss.shield}/${Math.floor(this.bossCannonCharge)}` : "";
+      const canClaimEarly = this.state === "playing" && !this.settling && this.stageCfg.mode !== "boss" && this.score >= this.stageCfg.targetScore;
+      const key = `${this.stageCfg.id}|${this.score}|${this.shotsLeft}|${timeSec}|${this.save.coins}|${this.combo}|${this.feverActive ? 1 : 0}|${this.settling ? 1 : 0}|${this.settlingFast ? 1 : 0}|${canClaimEarly ? 1 : 0}|${bossKey}|${this.petId}|${Math.floor(this.petSkillCharge)}`;
       if (key === this._lastHudKey) return;
+      if (!force && now - (this._lastHudAt || 0) < 50 && this._lastHudShots === this.shotsLeft && this._lastHudState === this.state && this._lastHudSettling === this.settling) {
+        return;
+      }
+      this._lastHudAt = now;
       this._lastHudKey = key;
+      this._lastHudShots = this.shotsLeft;
+      this._lastHudState = this.state;
+      this._lastHudSettling = this.settling;
       this.ui.onHUDUpdate({
         stageCfg: this.stageCfg,
         score: this.score,
@@ -1428,8 +1900,15 @@
         rescueSaved: this.rescueSaved,
         rescueTotal: this.rescueTotal,
         boss: this.boss,
+        bossCannonCharge: this.bossCannonCharge,
+        bossCannonThreshold: this.stageCfg.bossCannonThreshold || 3000,
         petId: this.petId,
         petSkillCharge: this.petSkillCharge,
+        settling: this.settling,
+        settlingTimer: this.settlingTimer,
+        settlingFast: this.settlingFast,
+        canClaimEarly,
+        isCompact: Boolean(this.layout && this.layout.isCompact),
       });
     }
 
@@ -1437,7 +1916,94 @@
     update(dt) {
       if (this.paused && this.state === "playing") return;
       this.time += dt;
+
+      // 防抖存檔排程（每 1.5s 寫入一次，避免彈珠狂掉金幣卡頓）
+      if (this._persistDirty) {
+        this._persistTimer += dt;
+        if (this._persistTimer >= 1.5) this.flushPersist();
+      }
+
       if (this.hitstop > 0) { this.hitstop -= dt; return; }
+
+      const speedMult = this.settling && this.settlingFast ? 3 : 1;
+      const effDt = Math.min(0.05, dt) * speedMult;
+
+      // 更新蘇打傳送管待發彈珠
+      if (this.tubeQueue.length > 0) {
+        this._tubeEmitCd -= effDt;
+        while (this._tubeEmitCd <= 0 && this.tubeQueue.length > 0) {
+          const item = this.tubeQueue.shift();
+          this.tubeParticles.push({ type: item.type, opts: item.opts, t: 0 });
+          this._tubeEmitCd += this.tubeQueue.length > 10 ? 0.028 : 0.055;
+        }
+      }
+      let anyTubeDone = false;
+      for (let i = this.tubeParticles.length - 1; i >= 0; i--) {
+        const p = this.tubeParticles[i];
+        p.t += effDt / 0.34;
+        if (p.t >= 1) {
+          this.tubeParticles.splice(i, 1);
+          if (this.pinball) this.pinball.spawnMarble(p.type, p.opts);
+          anyTubeDone = true;
+        }
+      }
+
+      // 更新回流管粒子（右→左：+1 球 / 染炸彈）
+      for (let i = this.returnParticles.length - 1; i >= 0; i--) {
+        const p = this.returnParticles[i];
+        p.t += effDt / 0.32;
+        if (p.t >= 1) {
+          this.returnParticles.splice(i, 1);
+          this.applyReturnEffect(p.kind);
+        }
+      }
+
+      // 更新 Boss 巨型蘇打重砲彈（螢幕座標）
+      let cannonHit = false;
+      for (let i = this.bossCannons.length - 1; i >= 0; i--) {
+        const c = this.bossCannons[i];
+        const target = this.boss && this.layout
+          ? BubbleGame.Layout.rectToScreen(this.boss.x, this.boss.y, this.layout.left)
+          : { x: c.tx, y: c.ty };
+        const dx = target.x - c.x;
+        const dy = target.y - c.y;
+        const dist = Math.hypot(dx, dy);
+        const spd = 920 * effDt;
+        if (dist <= spd + 18 || !this.boss) {
+          this.bossCannons.splice(i, 1);
+          if (this.boss) this.damageBoss(c.dmg);
+          cannonHit = true;
+        } else {
+          c.x += (dx / dist) * spd;
+          c.y += (dy / dist) * spd;
+        }
+      }
+
+      // 更新右側彈珠台物理
+      if (this.pinball && this.state === "playing") {
+        const steps = this.settling && this.settlingFast ? 3 : 1;
+        for (let s = 0; s < steps; s++) {
+          this.pinball.update(Math.min(0.05, dt), {
+            feverActive: this.feverActive,
+            stageCoins: this.stageCoins,
+          });
+        }
+      }
+
+      // 結算等待狀態看門狗
+      if (this.settling && this.state === "playing") {
+        this.settlingTimer += dt;
+        if (this.settlingTimer >= 8 && this.pinball) {
+          this.pinball.disableKeepers = true;
+          this.pinball.rushGravity = true;
+        }
+        if (anyTubeDone || cannonHit || !this.isDualCabinetBusy()) {
+          this.checkStageEnd();
+        }
+        this.syncHUD();
+      } else if (cannonHit && this.state === "playing") {
+        this.syncHUD(true);
+      }
 
       if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
       if (this.barrelRecoil > 0) this.barrelRecoil = Math.max(0, this.barrelRecoil - dt * 75);
@@ -1558,7 +2124,11 @@
           if (collided) { this.snapFlyingBubble(); break; }
         }
         if (this.flying) {
-          this.flying.trail = this.flying.trail.filter((t) => { t.life -= dt; return t.life > 0; });
+          const tr = this.flying.trail;
+          for (let ti = tr.length - 1; ti >= 0; ti--) {
+            tr[ti].life -= dt;
+            if (tr[ti].life <= 0) tr.splice(ti, 1);
+          }
         }
       }
 
@@ -1666,7 +2236,8 @@
         ctx.fillRect(this.viewW - this.offsetX - 20, 0, this.offsetX + 20, this.viewH);
       }
 
-      // 切換至中央等比例 600×800 遊戲主座標系
+      // 切換至左機台（泡泡射擊）600×800 座標系
+      ctx.save();
       ctx.translate(this.offsetX, this.offsetY);
       ctx.scale(this.scale, this.scale);
 
@@ -1675,7 +2246,7 @@
       }
 
       // Precompute aim path once so side walls can reactively glow on bank shots
-      const aimPts = this.state === "playing" && !this.flying && !this.aimCanceled
+      const aimPts = this.state === "playing" && !this.settling && !this.flying && !this.aimCanceled
         ? this.computeAimPath()
         : null;
 
@@ -1802,6 +2373,128 @@
         ctx.restore();
       }
 
+      ctx.restore(); // end left cabinet transform
+
+      // 11. 雙機台透明蘇打傳送管、回流管與彈珠飛行粒子
+      if (this.layout && this.state !== "title") {
+        this.drawSodaTubes(ctx);
+
+        // 12. 右機台（自訂彈珠台）
+        if (this.pinball) {
+          const rr = this.layout.right;
+          ctx.save();
+          ctx.translate(rr.x, rr.y);
+          ctx.scale(rr.scale, rr.scale);
+          this.pinball.draw(ctx, {
+            theme: this.theme,
+            scale: rr.scale,
+            score: this.score,
+            targetScore: this.stageCfg ? this.stageCfg.targetScore : 2000,
+            isBoss: Boolean(this.boss),
+            cannonCharge: this.bossCannonCharge,
+            cannonThreshold: (this.stageCfg && this.stageCfg.bossCannonThreshold) || 3000,
+          });
+          ctx.restore();
+
+          // 手機直立模式：在彈珠台兩側顯示簡潔目標分數與「點擊編輯」提示
+          if (this.layout.mode === "stacked" && this.state === "playing") {
+            this.drawStackedSideBadges(ctx, rr);
+          }
+        }
+
+        // 13. Boss 巨型蘇打重砲彈（螢幕座標從右機台飛向左機台 Boss）
+        for (const c of this.bossCannons) {
+          ctx.save();
+          ctx.fillStyle = "rgba(249, 115, 22, 0.35)";
+          ctx.beginPath(); ctx.arc(c.x, c.y, 26, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath(); ctx.arc(c.x, c.y, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.font = "18px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("💥", c.x, c.y + 1);
+          ctx.restore();
+        }
+      }
+
+      ctx.restore(); // end dpr transform
+    }
+
+    drawSodaTubes(ctx) {
+      const L = this.layout;
+      const isDark = this.theme === "dark";
+      const drawPipe = (t, width, color, alpha) => {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.strokeStyle = isDark ? `rgba(15,23,42,${alpha * 0.7})` : `rgba(255,255,255,${alpha * 0.55})`;
+        ctx.lineWidth = width + 6;
+        ctx.beginPath();
+        ctx.moveTo(t.sx, t.sy);
+        ctx.bezierCurveTo(t.c1x, t.c1y, t.c2x, t.c2y, t.ex, t.ey);
+        ctx.stroke();
+
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = width;
+        ctx.setLineDash([14, 14]);
+        ctx.lineDashOffset = -this.time * 68;
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawPipe(L.tube, L.isCompact ? 9 : 14, this.feverActive ? "#fde047" : "#38bdf8", 0.52);
+      drawPipe(L.returnTube, L.isCompact ? 4 : 6, "#34d399", 0.28);
+
+      // 管線內飛行中的彈珠
+      for (const p of this.tubeParticles) {
+        const pt = BubbleGame.Layout.evalBezier(p.t, L.tube);
+        const def = BubbleGame.MARBLE_DEFS && BubbleGame.MARBLE_DEFS[p.type];
+        const col = def ? def.color : "#38bdf8";
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, L.isCompact ? 5.5 : 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      // 回流管粒子
+      for (const p of this.returnParticles) {
+        const pt = BubbleGame.Layout.evalBezier(p.t, L.returnTube);
+        ctx.fillStyle = p.kind === "ammo" ? "#34d399" : "#fb923c";
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, L.isCompact ? 5 : 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    drawStackedSideBadges(ctx, rr) {
+      const rightSpace = this.viewW - (rr.x + rr.w);
+      if (rightSpace < 58) return;
+      const bx = rr.x + rr.w + 8;
+      const bw = Math.min(88, rightSpace - 14);
+      const isDark = this.theme === "dark";
+
+      // 編輯彈珠台提示
+      const by = rr.y + rr.h / 2 - 22;
+      ctx.save();
+      ctx.fillStyle = isDark ? "rgba(15,23,42,0.82)" : "rgba(255,255,255,0.88)";
+      ctx.strokeStyle = isDark ? "rgba(125,211,252,0.6)" : "rgba(245,158,11,0.55)";
+      ctx.lineWidth = 1.8;
+      this.roundRect(ctx, bx, by, bw, 44, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '900 12px "PingFang TC", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+      ctx.fillText("⚙️ 編輯", bx + bw / 2, by + 18);
+      ctx.font = '800 10.5px "PingFang TC", sans-serif';
+      ctx.fillStyle = isDark ? "#94a3b8" : "#64748b";
+      ctx.fillText("點機台", bx + bw / 2, by + 34);
       ctx.restore();
     }
 
@@ -2107,11 +2800,18 @@
         grad.addColorStop(0.75, "#38bdf8");
         grad.addColorStop(1, "#a855f7");
         ctx.fillStyle = grad;
-        if (this.feverActive) { ctx.shadowColor = "#f472b6"; ctx.shadowBlur = 14; }
+        if (this.feverActive) {
+          ctx.save();
+          ctx.globalAlpha = 0.32;
+          ctx.fillStyle = "#f472b6";
+          this.roundRect(ctx, bx - 4, fy - 4, barW + 8, fh + 8, 12);
+          ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = grad;
+        }
         this.roundRect(ctx, bx + pad, fy, barW - pad * 2, fh, 8);
         ctx.fill();
       }
-      ctx.shadowBlur = 0;
       ctx.font = '900 14px "PingFang TC", sans-serif';
       ctx.textAlign = "center";
       ctx.fillStyle = this.feverActive ? "#fde047" : "#ffffff";
@@ -2136,8 +2836,11 @@
       ctx.save();
       ctx.translate(p.x + shakeX, p.y + bobY);
       if (this.petSkillCharge >= 100 && this.state === "playing") {
-        ctx.shadowColor = "#fde047";
-        ctx.shadowBlur = 18;
+        const pulse = 0.24 + 0.12 * Math.sin(this.time * 8);
+        ctx.fillStyle = `rgba(253, 224, 71, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(0, -size * 0.48, size * 0.46, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.scale(p.facing, 1);
       ctx.drawImage(img, -size / 2, -size * 0.9375, size, size);
