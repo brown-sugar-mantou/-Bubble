@@ -1,0 +1,106 @@
+// 美術資源載入器（載入 assets/backgrounds/ 與 assets/sliced/ 所有切圖）
+(function (global) {
+  const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
+
+  const PET_IDS = ["cat", "shiba", "rabbit", "hamster"];
+  const PET_POSES = [
+    "01_idle",
+    "02_aim",
+    "03_shoot",
+    "04_combo",
+    "05_fever",
+    "06_victory",
+    "07_run",
+    "08_collect",
+    "09_danger",
+  ];
+
+  const IMAGE_MANIFEST = {
+    // Backgrounds
+    bg_light_normal: "assets/backgrounds/w1_soda_beach_light_normal.jpg",
+    bg_light_fever: "assets/backgrounds/w1_soda_beach_light_fever.jpg",
+    bg_dark_normal: "assets/backgrounds/w1_soda_beach_dark_normal.jpg",
+    bg_dark_fever: "assets/backgrounds/w1_soda_beach_dark_fever.jpg",
+
+    // Bubbles
+    bubble_red: "assets/sliced/bubbles/bubble_red.png",
+    bubble_yellow: "assets/sliced/bubbles/bubble_yellow.png",
+    bubble_blue: "assets/sliced/bubbles/bubble_blue.png",
+    bubble_bomb: "assets/sliced/bubbles/bubble_bomb.png",
+    bubble_rainbow: "assets/sliced/bubbles/bubble_rainbow.png",
+    bubble_ice: "assets/sliced/bubbles/bubble_ice.png",
+    bubble_stone: "assets/sliced/bubbles/bubble_stone.png",
+    bubble_rescue_starfish: "assets/sliced/bubbles/bubble_rescue_starfish.png",
+    bubble_dye: "assets/sliced/bubbles/bubble_dye.png",
+
+    // Launchers
+    launcher_base_light: "assets/sliced/ui/launcher/launcher_base_light.png",
+    launcher_barrel_light: "assets/sliced/ui/launcher/launcher_barrel_light.png",
+    launcher_base_dark: "assets/sliced/ui/launcher/launcher_base_dark.png",
+    launcher_barrel_dark: "assets/sliced/ui/launcher/launcher_barrel_dark.png",
+
+    // Core UI (Light & Dark)
+    next_slot_light: "assets/sliced/ui/core_light/next_slot.png",
+    next_slot_dark: "assets/sliced/ui/core_dark/next_slot.png",
+    icon_coin_light: "assets/sliced/ui/core_light/icon_coin.png",
+    icon_coin_dark: "assets/sliced/ui/core_dark/icon_coin.png",
+    icon_star_on_light: "assets/sliced/ui/core_light/icon_star_on.png",
+    icon_star_off_light: "assets/sliced/ui/core_light/icon_star_off.png",
+    icon_star_on_dark: "assets/sliced/ui/core_dark/icon_star_on.png",
+    icon_star_off_dark: "assets/sliced/ui/core_dark/icon_star_off.png",
+
+    // VFX
+    vfx_pop_splash: "assets/sliced/vfx/vfx_pop_splash.png",
+    vfx_bomb_boom: "assets/sliced/vfx/vfx_bomb_boom.png",
+    vfx_lightning: "assets/sliced/vfx/vfx_lightning.png",
+    vfx_star_burst: "assets/sliced/vfx/vfx_star_burst.png",
+    vfx_rainbow_ring: "assets/sliced/vfx/vfx_rainbow_ring.png",
+    vfx_confetti: "assets/sliced/vfx/vfx_confetti.png",
+    vfx_ice_shatter: "assets/sliced/vfx/vfx_ice_shatter.png",
+    vfx_coin_trail: "assets/sliced/vfx/vfx_coin_trail.png",
+    vfx_combo_hearts: "assets/sliced/vfx/vfx_combo_hearts.png",
+  };
+
+  for (const pet of PET_IDS) {
+    for (const pose of PET_POSES) {
+      IMAGE_MANIFEST[`pet_${pet}_${pose}`] = `assets/sliced/characters/${pet}/${pose}.png`;
+    }
+  }
+
+  class AssetLoader {
+    constructor() {
+      this.images = {};
+    }
+
+    loadAll(onProgress) {
+      const entries = Object.entries(IMAGE_MANIFEST);
+      let loaded = 0;
+      return Promise.all(
+        entries.map(([key, src]) => {
+          return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              this.images[key] = img;
+              loaded++;
+              if (onProgress) onProgress(loaded / entries.length);
+              resolve();
+            };
+            img.onerror = () => {
+              loaded++;
+              if (onProgress) onProgress(loaded / entries.length);
+              resolve();
+            };
+            img.src = src;
+          });
+        })
+      ).then(() => this.images);
+    }
+
+    get(key) {
+      return this.images[key] || null;
+    }
+  }
+
+  BubbleGame.AssetLoader = AssetLoader;
+  BubbleGame.PET_IDS = PET_IDS;
+})(window);
