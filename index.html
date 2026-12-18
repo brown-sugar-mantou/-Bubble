@@ -129,7 +129,7 @@
     <div id="title-screen" class="overlay">
       <img id="title-logo" src="assets/sliced/ui/game_title_logo.png" alt="泡泡連環爆" />
       <div id="loading-bar-wrap"><div id="loading-bar"></div></div>
-      <button id="btn-start" class="primary-btn" style="display:none;">進入蘇打小島 ▶</button>
+      <button id="btn-start" class="g-btn g-btn--pink g-btn--xl" style="display:none;">進入蘇打小島 ▶</button>
       <div class="subtitle-hint">
         10 大關卡 × 果凍史萊姆王 Boss × 12 格天賦樹 × 寵物主動技<br />
         拖曳瞄準放開發射（往下拉可取消）· 點擊球槽或空白鍵換球 · 點寵物或按 E 放大招
@@ -137,103 +137,194 @@
     </div>
 
     <!-- 關卡出發前預覽彈窗 -->
-    <div id="stage-preview-modal" class="overlay hidden">
-      <div class="modal-card" style="text-align:center;">
-        <div class="modal-header">
-          <h2 id="sp-title">W1-1 蘇打沙灘暖身</h2>
-          <button class="close-btn" id="btn-close-sp">✕</button>
-        </div>
-        <div id="sp-desc" style="font-size:13px; color:var(--hud-sub); margin-bottom:10px;"></div>
-        <div class="stars-row" id="sp-stars"></div>
-        <div id="sp-badges" style="font-size:12px; margin:8px 0; color:var(--hud-sub);"></div>
-        <div style="display:flex; gap:10px; justify-content:center; margin-top:14px;">
-          <button class="buy-btn" id="btn-sp-build" style="padding:10px 14px; font-size:13px;">🏅 調整徽章</button>
-          <button class="primary-btn" id="btn-sp-go" style="margin-top:0; padding:10px 30px; font-size:16px;">出發挑戰 ▶</button>
+    <div id="stage-preview-modal" class="overlay hidden" data-backdrop-close="true">
+      <div class="modal-shell modal-shell--mascot" style="text-align:center;">
+        <img id="sp-mascot" class="modal-mascot" src="assets/sliced/bubbles/bubble_rainbow.png" alt="" />
+        <div class="modal-ribbon modal-ribbon--theme"><span id="sp-ribbon">W1-1</span></div>
+        <button class="modal-close-btn" id="btn-close-sp" aria-label="關閉"></button>
+        <div class="modal-body">
+          <div class="stage-subhead">
+            <span class="stage-name" id="sp-title">蘇打沙灘暖身</span>
+            <span class="mode-chip mode-chip--clear" id="sp-mode">🎯 清除</span>
+          </div>
+          <div id="sp-desc" class="stage-desc"></div>
+
+          <div class="star-pedestal" id="sp-stars"></div>
+
+          <div class="modal-section">
+            <div class="stage-meta-grid" id="sp-meta"></div>
+            <div class="specials-preview" id="sp-specials"></div>
+          </div>
+
+          <div class="modal-section">
+            <div class="section-label">
+              <span>🏅 出戰徽章插槽</span>
+              <span id="sp-badge-hint">點擊調整</span>
+            </div>
+            <div class="socket-row" id="sp-sockets"></div>
+          </div>
+
+          <div class="btn-row" style="margin-top:14px;">
+            <button class="g-btn g-btn--blue" id="btn-sp-build">🏅 徽章</button>
+            <button class="g-btn g-btn--pink g-btn--lg" id="btn-sp-go" style="flex:1;">出發挑戰 ▶</button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- 天賦樹 / 魔法徽章 / 夥伴技能 綜合彈窗 -->
-    <div id="upgrade-modal" class="overlay hidden">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h2>⚡ 成長與流派配置</h2>
-          <button class="close-btn" id="btn-close-upgrades">✕</button>
+    <div id="upgrade-modal" class="overlay hidden" data-backdrop-close="true">
+      <div class="modal-shell modal-shell--wide modal-shell--tabs">
+        <div class="modal-folder-tabs" id="upgrade-tabs">
+          <button class="folder-tab active" data-utab="talents">🌳 天賦樹</button>
+          <button class="folder-tab" data-utab="badges">🏅 魔法徽章</button>
+          <button class="folder-tab" data-utab="pets">🐱 夥伴大招</button>
         </div>
-        <div style="font-size:13px; margin-bottom:10px; font-weight:800; display:flex; justify-content:space-between;">
-          <span>持有金幣：💰 <span id="upgrade-coins">0</span></span>
-          <span>已裝徽章：<span id="equipped-count">0</span> / 3</span>
+        <button class="modal-close-btn" id="btn-close-upgrades" aria-label="關閉"></button>
+        <div class="upgrade-status-bar">
+          <span class="status-coin">
+            <img id="upg-coin-icon" src="assets/sliced/ui/core_light/icon_coin.png" alt="金幣" />
+            <span id="upgrade-coins">0</span>
+          </span>
+          <span style="display:inline-flex; align-items:center;">
+            徽章 <span id="equipped-count" style="margin:0 2px;">0</span>/3
+            <span class="mini-dots" id="upg-badge-dots">
+              <span class="mini-dot"></span><span class="mini-dot"></span><span class="mini-dot"></span>
+            </span>
+          </span>
         </div>
-        <div class="modal-tabs" id="upgrade-tabs">
-          <button class="modal-tab active" data-utab="talents">🌳 天賦樹 (12)</button>
-          <button class="modal-tab" data-utab="badges">🏅 魔法徽章</button>
-          <button class="modal-tab" data-utab="pets">🐾 夥伴大招</button>
+        <div class="modal-body">
+          <div id="upgrade-content"></div>
         </div>
-        <div id="upgrade-content"></div>
       </div>
     </div>
 
     <!-- 設定彈窗 -->
-    <div id="settings-modal" class="overlay hidden">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h2>⚙️ 遊戲設定</h2>
-          <button class="close-btn" id="btn-close-settings">✕</button>
-        </div>
-        <div class="settings-row">
-          <span>🔊 連擊、爆炸與 Boss 音效</span>
-          <input type="checkbox" id="chk-sfx" checked />
-        </div>
-        <div class="settings-row">
-          <span>🎵 輕快合成背景節奏（BGM）</span>
-          <input type="checkbox" id="chk-bgm" />
-        </div>
-        <div class="settings-row">
-          <span>🌗 畫面主題（白晝／星夜）</span>
-          <button class="buy-btn" id="btn-modal-theme">切換深／淺色</button>
-        </div>
-        <div class="settings-row">
-          <span>🔓 測試模式：解鎖全 10 關＋送 500 金幣</span>
-          <button class="buy-btn" id="btn-unlock-all" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);">一鍵解鎖</button>
-        </div>
-        <div class="settings-row" style="border-bottom:none;">
-          <span>🗑️ 清除存檔重頭開始</span>
-          <button class="buy-btn" id="btn-reset-save" style="background:#ef4444;">重置進度</button>
+    <div id="settings-modal" class="overlay hidden" data-backdrop-close="true">
+      <div class="modal-shell modal-shell--compact">
+        <div class="modal-ribbon modal-ribbon--theme"><span>⚙️ 遊戲設定</span></div>
+        <button class="modal-close-btn" id="btn-close-settings" aria-label="關閉"></button>
+        <div class="modal-body">
+          <div class="modal-section">
+            <div class="section-label"><span>聲音與畫面</span></div>
+            <div class="settings-row">
+              <span>🔊 遊戲音效（SFX）</span>
+              <label class="jelly-switch">
+                <input type="checkbox" id="chk-sfx" checked />
+                <span class="jelly-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row">
+              <span>🎵 背景音樂（BGM）</span>
+              <label class="jelly-switch">
+                <input type="checkbox" id="chk-bgm" />
+                <span class="jelly-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row">
+              <span>🌗 畫面主題</span>
+              <div class="seg-switch" id="theme-seg">
+                <button type="button" class="seg-opt active" data-theme="light">☀️ 白晝</button>
+                <button type="button" class="seg-opt" data-theme="dark">🌙 星夜</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <div class="section-label"><span>進度管理</span></div>
+            <div class="settings-row">
+              <span>🔓 測試解鎖全 10 關</span>
+              <button class="g-btn g-btn--blue g-btn--sm" id="btn-unlock-all">一鍵解鎖</button>
+            </div>
+            <div class="settings-row">
+              <span>🗑️ 清除所有存檔</span>
+              <button class="g-btn g-btn--red g-btn--sm" id="btn-reset-save">重置進度</button>
+            </div>
+          </div>
+
+          <div class="controls-tip">
+            拖曳瞄準 · 往下拉取消 · 點球槽／空白鍵換球 · 點寵物／E 放大招
+          </div>
         </div>
       </div>
     </div>
 
     <!-- 暫停彈窗 -->
-    <div id="pause-modal" class="overlay hidden">
-      <div class="modal-card" style="text-align:center;">
-        <h2 style="margin:0 0 8px; font-size:21px;">⏸️ 遊戲暫停</h2>
-        <div style="font-size:13px; color:var(--hud-sub); margin-bottom:14px;">倒數計時、狂熱與 Boss 狀態已暫停</div>
-        <div style="display:flex; flex-direction:column; gap:10px; align-items:stretch;">
-          <button class="primary-btn" id="btn-pause-resume" style="margin-top:0; padding:11px 24px; font-size:16px;">繼續遊戲 ▶</button>
-          <button class="buy-btn" id="btn-pause-restart" style="padding:11px 16px; font-size:14px;">↻ 重新開始本關</button>
-          <button class="buy-btn" id="btn-pause-map" style="padding:11px 16px; font-size:14px; background:#64748b;">🗺️ 返回小島地圖</button>
+    <div id="pause-modal" class="overlay hidden" data-backdrop-close="true">
+      <div class="modal-shell modal-shell--compact modal-shell--mascot" style="text-align:center;">
+        <img id="pause-mascot" class="modal-mascot" src="assets/sliced/characters/cat/01_idle.png" alt="" />
+        <div class="modal-ribbon modal-ribbon--theme"><span>⏸️ 遊戲暫停</span></div>
+        <button class="modal-close-btn" id="btn-close-pause" aria-label="繼續遊戲"></button>
+        <div class="modal-body">
+          <div class="pause-stage-line" id="pause-stage-line">W1-1 蘇打沙灘暖身 · 已暫停</div>
+
+          <div class="pause-quick-row">
+            <button type="button" class="quick-toggle" id="qt-sfx">
+              <span class="qt-ico" id="qt-sfx-ico">🔊</span><span>音效</span>
+            </button>
+            <button type="button" class="quick-toggle" id="qt-bgm">
+              <span class="qt-ico" id="qt-bgm-ico">🎵</span><span>音樂</span>
+            </button>
+            <button type="button" class="quick-toggle" id="qt-theme">
+              <span class="qt-ico" id="qt-theme-ico">☀️</span><span id="qt-theme-lbl">白晝</span>
+            </button>
+          </div>
+
+          <div class="btn-stack">
+            <button class="g-btn g-btn--pink g-btn--lg g-btn--block" id="btn-pause-resume">繼續遊戲 ▶</button>
+            <button class="g-btn g-btn--amber g-btn--block" id="btn-pause-restart">↻ 重新開始本關</button>
+            <button class="g-btn g-btn--gray g-btn--block" id="btn-pause-map">🗺️ 返回小島地圖</button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- 過關／失敗結算彈窗 -->
     <div id="result-modal" class="overlay hidden">
-      <div class="modal-card" style="text-align:center;">
-        <h2 id="result-title" style="margin:0 0 6px; font-size:21px;">🎉 關卡過關！</h2>
-        <div class="stars-row" id="result-stars"></div>
-        <div class="stat-grid">
-          <div class="stat-box"><div class="label">本關分數</div><div class="val" id="res-score">0</div></div>
-          <div class="stat-box"><div class="label">獲得金幣</div><div class="val" id="res-coins">+0</div></div>
-          <div class="stat-box"><div class="label">最高連擊</div><div class="val" id="res-combo">0</div></div>
-          <div class="stat-box"><div class="label">關卡</div><div class="val" id="res-stage">W1-1</div></div>
-        </div>
-        <div style="display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap;">
-          <button class="buy-btn" id="btn-res-map" style="padding:10px 14px; font-size:13px; background:#64748b;">🗺️ 回小島</button>
-          <button class="buy-btn" id="btn-res-upgrade" style="padding:10px 14px; font-size:13px;">⚡ 強化天賦</button>
-          <button class="primary-btn" id="btn-res-next" style="margin-top:0; padding:10px 24px; font-size:15px;">下一關 ▶</button>
+      <div class="modal-shell modal-shell--compact modal-shell--mascot" style="text-align:center;">
+        <img id="result-mascot" class="modal-mascot" src="assets/sliced/characters/cat/06_victory.png" alt="" />
+        <div class="modal-ribbon modal-ribbon--victory" id="result-ribbon"><span id="result-title">🎉 關卡過關！</span></div>
+        <div class="modal-body">
+          <div class="stage-desc" id="result-subtitle" style="margin-bottom:2px; font-weight:800;"></div>
+          <div class="star-pedestal" id="result-stars"></div>
+
+          <div class="stat-grid">
+            <div class="stat-box"><div class="label">🏆 本關分數</div><div class="val" id="res-score">0</div></div>
+            <div class="stat-box stat-box--gold"><div class="label">💰 獲得金幣</div><div class="val" id="res-coins">+0</div></div>
+            <div class="stat-box"><div class="label">🔥 最高連擊</div><div class="val" id="res-combo">0</div></div>
+            <div class="stat-box"><div class="label">🗺️ 關卡</div><div class="val" id="res-stage">W1-1</div></div>
+          </div>
+
+          <div class="btn-stack">
+            <button class="g-btn g-btn--pink g-btn--lg g-btn--block" id="btn-res-next">下一關 ▶</button>
+            <div class="btn-row btn-row--split">
+              <button class="g-btn g-btn--gray" id="btn-res-map">🗺️ 回小島</button>
+              <button class="g-btn g-btn--amber" id="btn-res-upgrade">⚡ 強化天賦</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
+
+    <!-- 遊戲內確認彈窗（取代原生 confirm） -->
+    <div id="confirm-modal" class="overlay hidden" data-backdrop-close="true">
+      <div class="modal-shell modal-shell--compact" style="text-align:center;">
+        <div class="modal-ribbon modal-ribbon--theme"><span id="confirm-title">⚠️ 確認操作</span></div>
+        <button class="modal-close-btn" id="btn-confirm-close" aria-label="取消"></button>
+        <div class="modal-body">
+          <div id="confirm-msg" class="stage-desc" style="font-size:14px; font-weight:800; color:var(--hud-text); margin:6px 0 16px;">
+            確定要執行嗎？
+          </div>
+          <div class="btn-row btn-row--split">
+            <button class="g-btn g-btn--gray" id="btn-confirm-cancel">取消</button>
+            <button class="g-btn g-btn--red" id="btn-confirm-ok">確定清除</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 輕量浮動提示（取代原生 alert） -->
+    <div id="toast-banner" role="status" aria-live="polite"></div>
   </div>
 
   <script src="src/data.js"></script>
@@ -249,35 +340,165 @@
       let activeUTab = "talents";
       let selectedStageId = 1;
 
+      let toastTimer = null;
+      let confirmCallback = null;
+
+      function showToast(msg, duration = 2400) {
+        const el = document.getElementById("toast-banner");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), duration);
+      }
+
+      function renderStarPedestal(container, earned, animate = false) {
+        const starBase = `assets/sliced/ui/core_${engine ? engine.theme : "light"}`;
+        container.innerHTML = "";
+        for (let i = 1; i <= 3; i++) {
+          const img = document.createElement("img");
+          const on = i <= earned;
+          img.src = on ? `${starBase}/icon_star_on.png` : `${starBase}/icon_star_off.png`;
+          if (i === 2) img.classList.add("star-mid");
+          if (animate && on) {
+            img.classList.add("star-pop");
+            img.style.animationDelay = `${(i - 1) * 0.16}s`;
+          }
+          container.appendChild(img);
+        }
+      }
+
+      function syncThemeControls(theme) {
+        document.querySelectorAll("#theme-seg .seg-opt").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.theme === theme);
+        });
+        const qtIco = document.getElementById("qt-theme-ico");
+        const qtLbl = document.getElementById("qt-theme-lbl");
+        if (qtIco) qtIco.textContent = theme === "dark" ? "🌙" : "☀️";
+        if (qtLbl) qtLbl.textContent = theme === "dark" ? "星夜" : "白晝";
+      }
+
+      function syncAudioControls() {
+        const chkSfx = document.getElementById("chk-sfx");
+        const chkBgm = document.getElementById("chk-bgm");
+        if (chkSfx) chkSfx.checked = sound.sfxEnabled;
+        if (chkBgm) chkBgm.checked = sound.bgmEnabled;
+        const qtSfx = document.getElementById("qt-sfx");
+        const qtBgm = document.getElementById("qt-bgm");
+        if (qtSfx) {
+          qtSfx.classList.toggle("off", !sound.sfxEnabled);
+          document.getElementById("qt-sfx-ico").textContent = sound.sfxEnabled ? "🔊" : "🔇";
+        }
+        if (qtBgm) {
+          qtBgm.classList.toggle("off", !sound.bgmEnabled);
+          document.getElementById("qt-bgm-ico").textContent = sound.bgmEnabled ? "🎵" : "🔕";
+        }
+      }
+
       function updateThemeIcons(theme) {
         const base = `assets/sliced/ui/core_${theme}`;
         ["img-btn-theme", "img-map-theme"].forEach((id) => (document.getElementById(id).src = `${base}/btn_theme.png`));
         document.getElementById("img-btn-pause").src = `${base}/btn_pause.png`;
         document.getElementById("img-btn-replay").src = `${base}/btn_replay.png`;
         ["img-btn-settings", "img-map-settings"].forEach((id) => (document.getElementById(id).src = `${base}/btn_settings.png`));
-        ["hud-coin-icon", "map-coin-icon"].forEach((id) => (document.getElementById(id).src = `${base}/icon_coin.png`));
+        ["hud-coin-icon", "map-coin-icon", "upg-coin-icon"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.src = `${base}/icon_coin.png`;
+        });
         document.getElementById("map-star-icon").src = `${base}/icon_star_on.png`;
         document.getElementById("map-stage").style.backgroundImage = `url("assets/maps/w1_island_map_${theme}.jpg")`;
         document.getElementById("map-ambient-bg").style.backgroundImage = `url("assets/maps/w1_island_map_${theme}.jpg")`;
         const metaTheme = document.getElementById("meta-theme-color");
         if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0f172a" : "#38bdf8");
+        syncThemeControls(theme);
       }
 
       function syncPauseState() {
         if (!engine) return;
-        const anyOpen = ["pause-modal", "upgrade-modal", "settings-modal"].some(
+        const anyOpen = ["pause-modal", "upgrade-modal", "settings-modal", "confirm-modal"].some(
           (id) => !document.getElementById(id).classList.contains("hidden")
         );
         engine.setPaused(engine.state === "playing" && anyOpen);
       }
 
+      function openPauseModal() {
+        if (!engine || engine.state !== "playing") return;
+        document.getElementById("pause-mascot").src = `assets/sliced/characters/${engine.petId}/01_idle.png`;
+        document.getElementById("pause-stage-line").textContent =
+          `W1-${engine.stageCfg.id} ${engine.stageCfg.name} · 已暫停`;
+        syncAudioControls();
+        syncThemeControls(engine.theme);
+        document.getElementById("pause-modal").classList.remove("hidden");
+        syncPauseState();
+      }
+
+      function openUpgradeModal(tab) {
+        if (tab) {
+          activeUTab = tab;
+          syncUTabs();
+        }
+        renderUpgradeModal();
+        document.getElementById("upgrade-modal").classList.remove("hidden");
+        syncPauseState();
+      }
+
+      function openConfirm({ title, message, okText = "確定", onOk }) {
+        document.getElementById("confirm-title").textContent = title;
+        document.getElementById("confirm-msg").textContent = message;
+        document.getElementById("btn-confirm-ok").textContent = okText;
+        confirmCallback = onOk;
+        document.getElementById("confirm-modal").classList.remove("hidden");
+        syncPauseState();
+      }
+
+      function closeConfirm() {
+        confirmCallback = null;
+        document.getElementById("confirm-modal").classList.add("hidden");
+        syncPauseState();
+      }
+
+      function renderSocketRow(container, mode) {
+        container.innerHTML = "";
+        for (let i = 0; i < 3; i++) {
+          const bid = engine.save.equippedBadges[i];
+          const b = bid ? BubbleGame.BADGE_DEFS.find((x) => x.id === bid) : null;
+          const slot = document.createElement("button");
+          slot.type = "button";
+          slot.className = "badge-socket";
+          if (b) {
+            slot.title = mode === "unequip" ? `${b.name}（點擊卸下）` : `${b.name}（點擊調整）`;
+            slot.innerHTML = `<img src="${b.icon}" alt="${b.name}" />` +
+              (mode === "unequip" ? `<span class="socket-remove">−</span>` : "");
+            slot.addEventListener("click", () => {
+              if (mode === "unequip") {
+                engine.unlockOrToggleBadge(b.id);
+                renderUpgradeModal();
+                renderMap();
+                refreshStagePreviewBadges();
+              } else {
+                openUpgradeModal("badges");
+              }
+            });
+          } else {
+            slot.title = "空插槽（點擊裝備徽章）";
+            slot.innerHTML = `<span class="socket-plus">+</span>`;
+            slot.addEventListener("click", () => {
+              if (mode !== "unequip") openUpgradeModal("badges");
+            });
+          }
+          container.appendChild(slot);
+        }
+      }
+
       function refreshStagePreviewBadges() {
         if (!engine) return;
-        const eqNames = engine.save.equippedBadges
-          .map((id) => BubbleGame.BADGE_DEFS.find((b) => b.id === id)?.name)
-          .filter(Boolean);
-        document.getElementById("sp-badges").textContent =
-          "目前裝備徽章：" + (eqNames.length > 0 ? eqNames.join("、") : "尚未裝備");
+        const container = document.getElementById("sp-sockets");
+        if (container) renderSocketRow(container, "preview");
+        const hint = document.getElementById("sp-badge-hint");
+        if (hint) {
+          const n = engine.save.equippedBadges.length;
+          hint.textContent = n > 0 ? `已裝 ${n} / 3` : "點擊＋裝備";
+        }
       }
 
       function syncPetChips() {
@@ -334,19 +555,58 @@
         });
       }
 
+      const MODE_META = {
+        clear: { label: "🎯 清除", cls: "mode-chip--clear", mascot: "assets/sliced/bubbles/bubble_rainbow.png" },
+        rescue: { label: "⭐ 救援", cls: "mode-chip--rescue", mascot: "assets/sliced/bubbles/bubble_rescue_starfish.png" },
+        timed: { label: "⏱️ 限時", cls: "mode-chip--timed", mascot: "assets/sliced/bubbles/bubble_bomb.png" },
+        boss: { label: "👑 Boss", cls: "mode-chip--boss", mascot: "assets/sliced/bosses/w1_slime_01_idle.png" },
+      };
+      const SPECIAL_ICON = {
+        rescue: ["assets/sliced/bubbles/bubble_rescue_starfish.png", "海星"],
+        bomb: ["assets/sliced/bubbles/bubble_bomb.png", "炸彈"],
+        dye: ["assets/sliced/bubbles/bubble_dye.png", "染色"],
+        ice: ["assets/sliced/bubbles/bubble_ice.png", "冰塊"],
+        stone: ["assets/sliced/bubbles/bubble_stone.png", "岩石"],
+      };
+
       function openStagePreview(st) {
         selectedStageId = st.id;
-        document.getElementById("sp-title").textContent = `W1-${st.id} ${st.name}`;
+        const mm = MODE_META[st.mode] || MODE_META.clear;
+        document.getElementById("sp-ribbon").textContent = `W1-${st.id}`;
+        document.getElementById("sp-title").textContent = st.name;
         document.getElementById("sp-desc").textContent = st.desc;
-        const stars = engine.save.stageStars[st.id] || 0;
-        const starBase = `assets/sliced/ui/core_${engine.theme}`;
-        const row = document.getElementById("sp-stars");
-        row.innerHTML = "";
-        for (let i = 1; i <= 3; i++) {
-          const img = document.createElement("img");
-          img.src = i <= stars ? `${starBase}/icon_star_on.png` : `${starBase}/icon_star_off.png`;
-          row.appendChild(img);
-        }
+        document.getElementById("sp-mascot").src = mm.mascot;
+        const modeEl = document.getElementById("sp-mode");
+        modeEl.textContent = mm.label;
+        modeEl.className = `mode-chip ${mm.cls}`;
+
+        renderStarPedestal(document.getElementById("sp-stars"), engine.save.stageStars[st.id] || 0, false);
+
+        const metaEl = document.getElementById("sp-meta");
+        const ammoText = st.mode === "timed" ? `⏱️ ${st.timeLimit || 60} 秒` : `🫧 ${st.shots || 28} 球`;
+        const goalText = st.mode === "boss"
+          ? `👑 HP ${st.bossHp}`
+          : st.mode === "rescue"
+          ? `⭐ 救出 ${st.specials?.rescue || 0} 隻`
+          : st.mode === "timed"
+          ? `🏆 目標 ${Math.round(st.targetScore * 0.6)}`
+          : `🏆 目標 ${st.targetScore}`;
+        metaEl.innerHTML = `<span class="meta-pill">${ammoText}</span><span class="meta-pill">${goalText}</span>`;
+
+        const spEl = document.getElementById("sp-specials");
+        spEl.innerHTML = "";
+        const entries = Object.entries(st.specials || {}).filter(([, v]) => v > 0);
+        spEl.style.display = entries.length > 0 ? "flex" : "none";
+        entries.forEach(([k, v]) => {
+          const info = SPECIAL_ICON[k];
+          if (!info) return;
+          const tag = document.createElement("span");
+          tag.className = "special-tag";
+          tag.title = info[1];
+          tag.innerHTML = `<img src="${info[0]}" alt="${info[1]}" />×${v}`;
+          spEl.appendChild(tag);
+        });
+
         refreshStagePreviewBadges();
         document.getElementById("stage-preview-modal").classList.remove("hidden");
       }
@@ -355,59 +615,85 @@
         if (!engine) return;
         document.getElementById("upgrade-coins").textContent = engine.save.coins;
         document.getElementById("equipped-count").textContent = engine.save.equippedBadges.length;
+        document.querySelectorAll("#upg-badge-dots .mini-dot").forEach((dot, i) => {
+          dot.classList.toggle("on", i < engine.save.equippedBadges.length);
+        });
         const box = document.getElementById("upgrade-content");
         box.innerHTML = "";
 
         if (activeUTab === "talents") {
           BubbleGame.TALENT_PATHS.forEach((path) => {
-            const ph = document.createElement("div");
-            ph.className = "path-header";
-            ph.style.borderLeftColor = path.color;
-            ph.textContent = path.name;
-            box.appendChild(ph);
+            const defs = BubbleGame.TALENT_DEFS.filter((t) => t.path === path.id);
+            const pathLv = defs.reduce((sum, d) => sum + engine.tLv(d.id), 0);
+            const pathMax = defs.reduce((sum, d) => sum + d.maxLv, 0);
+
+            const group = document.createElement("div");
+            group.className = "path-group";
+            group.style.setProperty("--path-color", path.color);
+            group.innerHTML = `<div class="path-header"><span>${path.name}</span><span class="path-count">${pathLv} / ${pathMax}</span></div>`;
 
             const list = document.createElement("div");
             list.className = "upgrade-list";
-            BubbleGame.TALENT_DEFS.filter((t) => t.path === path.id).forEach((def) => {
+            defs.forEach((def) => {
               const lv = engine.tLv(def.id);
               const isMax = lv >= def.maxLv;
               const cost = engine.getTalentCost(def);
+              let dotsHtml = '<span class="lv-dots">';
+              for (let i = 1; i <= def.maxLv; i++) dotsHtml += `<span class="lv-dot${i <= lv ? " on" : ""}"></span>`;
+              dotsHtml += "</span>";
+
               const item = document.createElement("div");
               item.className = "upgrade-item";
               item.innerHTML = `
-                <img src="${def.icon}" alt="${def.name}" />
+                <div class="item-icon-wrap"><img class="item-art" src="${def.icon}" alt="${def.name}" /></div>
                 <div class="upgrade-info">
-                  <div class="upgrade-title">${def.name} <span class="lv-pill">Lv.${lv}/${def.maxLv}</span></div>
+                  <div class="upgrade-title">${def.name} ${dotsHtml} <span class="lv-pill">Lv.${lv}/${def.maxLv}</span></div>
                   <div class="upgrade-desc">${def.desc(lv)}</div>
                 </div>
-                <button class="buy-btn" ${isMax || engine.save.coins < cost ? "disabled" : ""}>
-                  ${isMax ? "已滿級" : `💰 ${cost}`}
-                </button>
+                ${isMax
+                  ? `<span class="max-badge">MAX</span>`
+                  : `<button class="g-btn g-btn--amber g-btn--sm" ${engine.save.coins < cost ? "disabled" : ""}>💰 ${cost}</button>`}
               `;
-              item.querySelector("button").addEventListener("click", () => {
-                if (engine.buyTalent(def.id)) { renderUpgradeModal(); renderMap(); }
-              });
+              const btn = item.querySelector("button");
+              if (btn) {
+                btn.addEventListener("click", () => {
+                  if (engine.buyTalent(def.id)) { renderUpgradeModal(); renderMap(); }
+                });
+              }
               list.appendChild(item);
             });
-            box.appendChild(list);
+            group.appendChild(list);
+            box.appendChild(group);
           });
         } else if (activeUTab === "badges") {
+          const topSec = document.createElement("div");
+          topSec.className = "modal-section";
+          topSec.innerHTML = `<div class="section-label"><span>目前裝備欄（最多 3 顆）</span><span>點擊圖示卸下</span></div>`;
+          const sRow = document.createElement("div");
+          sRow.className = "socket-row";
+          renderSocketRow(sRow, "unequip");
+          topSec.appendChild(sRow);
+          box.appendChild(topSec);
+
           const list = document.createElement("div");
           list.className = "upgrade-list";
           BubbleGame.BADGE_DEFS.forEach((b) => {
             const unlocked = engine.save.unlockedBadges.includes(b.id);
             const equipped = engine.save.equippedBadges.includes(b.id);
             const item = document.createElement("div");
-            item.className = "upgrade-item" + (equipped ? " equipped" : "");
+            item.className = "upgrade-item" + (equipped ? " equipped" : "") + (!unlocked ? " locked" : "");
+            const btnCls = !unlocked ? "g-btn--amber" : equipped ? "g-btn--gray" : "g-btn--blue";
+            const btnTxt = !unlocked ? `解鎖 💰${b.unlockCost}` : equipped ? "卸下" : "裝備";
             item.innerHTML = `
-              <img src="${b.icon}" alt="${b.name}" />
+              <div class="item-icon-wrap">
+                <img class="item-art" src="${b.icon}" alt="${b.name}" />
+                ${!unlocked ? `<img class="item-lock-badge" src="assets/sliced/ui/modals/icon_lock.png" alt="未解鎖" />` : ""}
+              </div>
               <div class="upgrade-info">
-                <div class="upgrade-title">${b.name} ${equipped ? '<span class="lv-pill" style="background:#22c55e;color:#fff;">已裝備</span>' : ""}</div>
+                <div class="upgrade-title">${b.name} ${equipped ? '<span class="lv-pill lv-pill--green">已裝備</span>' : ""}</div>
                 <div class="upgrade-desc">${b.desc}</div>
               </div>
-              <button class="buy-btn ${equipped ? "equipped-btn" : ""}" ${!unlocked && engine.save.coins < b.unlockCost ? "disabled" : ""}>
-                ${!unlocked ? `解鎖 💰${b.unlockCost}` : equipped ? "卸下" : "裝備"}
-              </button>
+              <button class="g-btn ${btnCls} g-btn--sm" ${!unlocked && engine.save.coins < b.unlockCost ? "disabled" : ""}>${btnTxt}</button>
             `;
             item.querySelector("button").addEventListener("click", () => {
               if (engine.unlockOrToggleBadge(b.id)) {
@@ -427,12 +713,14 @@
             const item = document.createElement("div");
             item.className = "upgrade-item" + (active ? " equipped" : "");
             item.innerHTML = `
-              <img src="${p.avatar}" alt="${p.name}" />
+              <div class="item-icon-wrap item-icon-wrap--pet">
+                <img class="item-art" src="${p.avatar}" alt="${p.name}" />
+              </div>
               <div class="upgrade-info">
-                <div class="upgrade-title">${p.name} · ${p.skillName}</div>
+                <div class="upgrade-title">${p.name} <span class="lv-pill${active ? " lv-pill--green" : ""}">${p.skillName}</span></div>
                 <div class="upgrade-desc">${p.desc}</div>
               </div>
-              <button class="buy-btn ${active ? "equipped-btn" : ""}">${active ? "出戰中" : "切換出戰"}</button>
+              <button class="g-btn ${active ? "g-btn--green" : "g-btn--blue"} g-btn--sm">${active ? "出戰中" : "出戰"}</button>
             `;
             item.querySelector("button").addEventListener("click", () => {
               engine.setPet(p.id);
@@ -489,26 +777,26 @@
           onStageEnd: (res) => {
             const modal = document.getElementById("result-modal");
             document.getElementById("pause-modal").classList.add("hidden");
-            document.getElementById("result-title").textContent = res.win
-              ? `🎉 W1-${res.stageCfg.id} ${res.stageCfg.name} 過關！`
-              : "💦 差一點點！強化後再挑戰";
+            const ribbon = document.getElementById("result-ribbon");
+            ribbon.className = "modal-ribbon " + (res.win ? "modal-ribbon--victory" : "modal-ribbon--defeat");
+            document.getElementById("result-title").textContent = res.win ? "🎉 關卡過關！" : "💦 差一點點！";
+            document.getElementById("result-subtitle").textContent = res.win
+              ? `W1-${res.stageCfg.id} ${res.stageCfg.name}`
+              : "強化天賦或調整徽章後再挑戰";
+            document.getElementById("result-mascot").src =
+              `assets/sliced/characters/${engine.petId}/${res.win ? "06_victory" : "09_danger"}.png`;
+
             document.getElementById("res-score").textContent = res.score;
             document.getElementById("res-coins").textContent = `+${res.coins}`;
             document.getElementById("res-combo").textContent = `${res.maxCombo} 連擊`;
             document.getElementById("res-stage").textContent = `W1-${res.stageCfg.id}`;
 
-            const starBase = `assets/sliced/ui/core_${engine.theme}`;
-            const starsRow = document.getElementById("result-stars");
-            starsRow.innerHTML = "";
-            for (let i = 1; i <= 3; i++) {
-              const img = document.createElement("img");
-              img.src = i <= res.stars ? `${starBase}/icon_star_on.png` : `${starBase}/icon_star_off.png`;
-              starsRow.appendChild(img);
-            }
+            renderStarPedestal(document.getElementById("result-stars"), res.stars, res.win);
 
             const nextBtn = document.getElementById("btn-res-next");
             const isLast = res.stageCfg.id >= BubbleGame.STAGES.length;
             nextBtn.textContent = res.win ? (isLast ? "再戰 Boss 👑" : "下一關 ▶") : "重新挑戰 ↻";
+            nextBtn.className = `g-btn ${res.win ? "g-btn--pink" : "g-btn--blue"} g-btn--lg g-btn--block`;
             nextBtn.onclick = () => {
               modal.classList.add("hidden");
               if (res.win && !isLast) engine.nextStage();
@@ -518,12 +806,11 @@
           },
         });
 
-        document.getElementById("chk-sfx").checked = sound.sfxEnabled;
-        document.getElementById("chk-bgm").checked = sound.bgmEnabled;
+        syncAudioControls();
         syncPetChips();
         updateThemeIcons(engine.theme);
         document.getElementById("loading-bar-wrap").style.display = "none";
-        document.getElementById("btn-start").style.display = "inline-block";
+        document.getElementById("btn-start").style.display = "inline-flex";
       });
 
       // --- UI Event Listeners ---
@@ -539,9 +826,19 @@
       document.addEventListener("visibilitychange", () => {
         sound.setBackgrounded(document.hidden);
         if (document.hidden && engine && engine.state === "playing") {
-          document.getElementById("pause-modal").classList.remove("hidden");
-          syncPauseState();
+          openPauseModal();
         }
+      });
+
+      // 點擊暗色遮罩關閉可關閉的彈窗
+      document.querySelectorAll('.overlay[data-backdrop-close="true"]').forEach((ov) => {
+        ov.addEventListener("click", (e) => {
+          if (e.target !== ov) return;
+          if (ov.id === "confirm-modal") { closeConfirm(); return; }
+          ov.classList.add("hidden");
+          if (ov.id === "upgrade-modal") refreshStagePreviewBadges();
+          syncPauseState();
+        });
       });
 
       // 全螢幕切換（支援點擊按鈕或按 F 鍵；iPhone Safari 不支援時自動隱藏）
@@ -588,18 +885,22 @@
         if (e.code === "KeyF" && !e.ctrlKey && !e.metaKey && !e.altKey) {
           toggleFullscreen();
         } else if ((e.code === "KeyP" || e.code === "Escape") && engine) {
+          const cfm = document.getElementById("confirm-modal");
           const upg = document.getElementById("upgrade-modal");
           const set = document.getElementById("settings-modal");
           const pause = document.getElementById("pause-modal");
           const sp = document.getElementById("stage-preview-modal");
           if (e.code === "Escape") {
-            if (!upg.classList.contains("hidden")) { upg.classList.add("hidden"); syncPauseState(); return; }
+            if (!cfm.classList.contains("hidden")) { closeConfirm(); return; }
+            if (!upg.classList.contains("hidden")) { upg.classList.add("hidden"); refreshStagePreviewBadges(); syncPauseState(); return; }
             if (!set.classList.contains("hidden")) { set.classList.add("hidden"); syncPauseState(); return; }
             if (!sp.classList.contains("hidden")) { sp.classList.add("hidden"); return; }
+          } else if (!upg.classList.contains("hidden") || !set.classList.contains("hidden") || !cfm.classList.contains("hidden")) {
+            return;
           }
           if (engine.state === "playing") {
-            pause.classList.toggle("hidden");
-            syncPauseState();
+            if (pause.classList.contains("hidden")) openPauseModal();
+            else { pause.classList.add("hidden"); syncPauseState(); }
           }
         }
       });
@@ -613,8 +914,13 @@
       document.getElementById("btn-back-map").addEventListener("click", () => engine && engine.openMap());
       document.getElementById("btn-res-map").addEventListener("click", () => engine && engine.openMap());
 
-      ["btn-theme", "btn-map-theme", "btn-modal-theme"].forEach((id) => {
+      ["btn-theme", "btn-map-theme"].forEach((id) => {
         document.getElementById(id).addEventListener("click", () => engine && engine.toggleTheme());
+      });
+      document.getElementById("theme-seg").addEventListener("click", (e) => {
+        const opt = e.target.closest(".seg-opt");
+        if (!opt || !engine) return;
+        engine.setTheme(opt.dataset.theme);
       });
 
       document.getElementById("btn-replay").addEventListener("click", () => {
@@ -624,16 +930,14 @@
         engine.restartStage();
       });
 
-      // Pause Modal
+      // Pause Modal & Quick Toggles
       const pauseModal = document.getElementById("pause-modal");
-      document.getElementById("btn-pause").addEventListener("click", () => {
-        if (!engine || engine.state !== "playing") return;
-        pauseModal.classList.remove("hidden");
-        syncPauseState();
-      });
-      document.getElementById("btn-pause-resume").addEventListener("click", () => {
-        pauseModal.classList.add("hidden");
-        syncPauseState();
+      document.getElementById("btn-pause").addEventListener("click", openPauseModal);
+      ["btn-pause-resume", "btn-close-pause"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", () => {
+          pauseModal.classList.add("hidden");
+          syncPauseState();
+        });
       });
       document.getElementById("btn-pause-restart").addEventListener("click", () => {
         pauseModal.classList.add("hidden");
@@ -643,6 +947,17 @@
         pauseModal.classList.add("hidden");
         engine && engine.openMap();
       });
+      document.getElementById("qt-sfx").addEventListener("click", () => {
+        sound.sfxEnabled = !sound.sfxEnabled;
+        syncAudioControls();
+        engine && engine.persist();
+      });
+      document.getElementById("qt-bgm").addEventListener("click", () => {
+        sound.toggleBGM(!sound.bgmEnabled);
+        syncAudioControls();
+        engine && engine.persist();
+      });
+      document.getElementById("qt-theme").addEventListener("click", () => engine && engine.toggleTheme());
 
       document.getElementById("btn-pet-skill").addEventListener("click", () => engine && engine.triggerPetSkill());
 
@@ -664,22 +979,16 @@
         document.getElementById("map-screen").classList.add("hidden");
         engine.startStage(selectedStageId);
       });
-      document.getElementById("btn-sp-build").addEventListener("click", () => {
-        activeUTab = "badges";
-        syncUTabs();
-        renderUpgradeModal();
-        document.getElementById("upgrade-modal").classList.remove("hidden");
-        syncPauseState();
-      });
+      document.getElementById("btn-sp-build").addEventListener("click", () => openUpgradeModal("badges"));
 
-      // Upgrade Modal Tabs
+      // Upgrade Modal Folder Tabs
       function syncUTabs() {
-        document.querySelectorAll("#upgrade-tabs .modal-tab").forEach((t) => {
+        document.querySelectorAll("#upgrade-tabs .folder-tab").forEach((t) => {
           t.classList.toggle("active", t.dataset.utab === activeUTab);
         });
       }
       document.getElementById("upgrade-tabs").addEventListener("click", (e) => {
-        const b = e.target.closest(".modal-tab");
+        const b = e.target.closest(".folder-tab");
         if (!b) return;
         activeUTab = b.dataset.utab;
         syncUTabs();
@@ -687,11 +996,7 @@
       });
 
       ["btn-open-upgrades", "btn-map-upgrades", "btn-res-upgrade"].forEach((id) => {
-        document.getElementById(id).addEventListener("click", () => {
-          renderUpgradeModal();
-          document.getElementById("upgrade-modal").classList.remove("hidden");
-          syncPauseState();
-        });
+        document.getElementById(id).addEventListener("click", () => openUpgradeModal());
       });
       document.getElementById("btn-close-upgrades").addEventListener("click", () => {
         document.getElementById("upgrade-modal").classList.add("hidden");
@@ -703,6 +1008,8 @@
       const setModal = document.getElementById("settings-modal");
       ["btn-settings", "btn-map-settings"].forEach((id) => {
         document.getElementById(id).addEventListener("click", () => {
+          syncAudioControls();
+          if (engine) syncThemeControls(engine.theme);
           setModal.classList.remove("hidden");
           syncPauseState();
         });
@@ -713,10 +1020,12 @@
       });
       document.getElementById("chk-sfx").addEventListener("change", (e) => {
         sound.sfxEnabled = e.target.checked;
+        syncAudioControls();
         engine && engine.persist();
       });
       document.getElementById("chk-bgm").addEventListener("change", (e) => {
         sound.toggleBGM(e.target.checked);
+        syncAudioControls();
         engine && engine.persist();
       });
 
@@ -729,17 +1038,32 @@
         renderMap();
         setModal.classList.add("hidden");
         syncPauseState();
-        alert("已解鎖全部 10 關（含第 10 關果凍史萊姆王 Boss），並贈送 500 測試金幣！");
+        showToast("🎉 已解鎖全 10 關（含 Boss），並送 500 金幣！");
       });
 
       document.getElementById("btn-reset-save").addEventListener("click", () => {
-        if (confirm("確定要清除所有金幣、天賦、徽章與關卡星數嗎？")) {
-          try {
-            localStorage.removeItem("bubble_incremental_save_v2");
-            localStorage.removeItem("bubble_incremental_phase1_save_v1");
-          } catch (e) {}
-          location.reload();
-        }
+        openConfirm({
+          title: "⚠️ 清除存檔",
+          message: "確定要清除所有金幣、天賦、徽章與關卡星數嗎？此動作無法復原。",
+          okText: "確定清除",
+          onOk: () => {
+            try {
+              localStorage.removeItem("bubble_incremental_save_v2");
+              localStorage.removeItem("bubble_incremental_phase1_save_v1");
+            } catch (e) {}
+            location.reload();
+          },
+        });
+      });
+
+      // Confirm Modal
+      ["btn-confirm-cancel", "btn-confirm-close"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", closeConfirm);
+      });
+      document.getElementById("btn-confirm-ok").addEventListener("click", () => {
+        const fn = confirmCallback;
+        closeConfirm();
+        if (fn) fn();
       });
     })();
   </script>

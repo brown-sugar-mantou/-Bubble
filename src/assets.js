@@ -79,6 +79,17 @@
     }
   }
 
+  for (const name of [
+    "frame_light", "frame_dark",
+    "btn_pink", "btn_amber", "btn_green", "btn_blue", "btn_gray", "btn_red",
+    "ribbon_light", "ribbon_dark", "ribbon_victory", "ribbon_defeat",
+    "btn_close_light", "btn_close_dark",
+    "tab_active_light", "tab_inactive_light", "tab_active_dark", "tab_inactive_dark",
+    "socket_light", "socket_dark", "icon_lock",
+  ]) {
+    IMAGE_MANIFEST[`modal_${name}`] = `assets/sliced/ui/modals/${name}.png`;
+  }
+
   for (const pet of PET_IDS) {
     for (const pose of PET_POSES) {
       IMAGE_MANIFEST[`pet_${pet}_${pose}`] = `assets/sliced/characters/${pet}/${pose}.png`;
