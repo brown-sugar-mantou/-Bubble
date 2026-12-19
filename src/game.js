@@ -148,6 +148,29 @@
           this.spawnPopText("⭐ JACKPOT! 送彩虹球!", LAUNCHER_X, LAUNCHER_Y - 90, "#fde047", 24);
           this.syncHUD(true);
         });
+        this.pinball.on(EV.CAPACITOR_BURST, () => {
+          if (this.state !== "playing") return;
+          if (this.sound) this.sound.playJackpot();
+          this.triggerShake(9, 0.28);
+          this.spawnPopText("🔋 電容滿能爆發!", W / 2, 290, "#22d3ee", 24);
+        });
+        this.pinball.on(EV.PORTAL_TELEPORTED, () => {
+          if (this.state !== "playing") return;
+          if (this.sound) this.sound.playWarp();
+        });
+        this.pinball.on(EV.CANNON_FIRED, () => {
+          if (this.state !== "playing") return;
+          if (this.sound) this.sound.playCannon();
+          this.triggerShake(5, 0.14);
+        });
+        this.pinball.on(EV.SYNERGY_TRIGGERED, () => {
+          if (this.state !== "playing") return;
+          if (this.sound) this.sound.playMultGate(4);
+        });
+        this.pinball.on(EV.SYNERGY_BINGO_RESONANCE, () => {
+          if (this.state !== "playing") return;
+          this.triggerResonanceWave();
+        });
       }
 
       this.resizeCanvas();
@@ -1385,6 +1408,10 @@
       if (poppedSet.size > 0) {
         this.combo++;
         this.maxCombo = Math.max(this.maxCombo, this.combo);
+        if (this.pinball && (this.combo === 5 || (this.combo > 5 && (this.combo - 5) % 3 === 0))) {
+          this.pinball.triggerHighTide(6.0);
+          this.spawnPopText("🌊 連擊滿潮增壓! 6s", W / 2, 230, "#fde047", 24);
+        }
         const popCount = poppedSet.size;
         const starfishCount = this.clearPoppedSet(poppedSet, bombTriggered);
 
@@ -1869,6 +1896,7 @@
           this.ui.onStageEnd({
             win: false, stageCfg: this.stageCfg, score: this.score,
             stars: 0, coins: this.stageCoins, maxCombo: this.maxCombo,
+            pinballReport: this.pinball ? this.pinball.getRunReport() : null,
           });
         }
       }
@@ -1927,6 +1955,7 @@
         this.ui.onStageEnd({
           win: true, stageCfg: this.stageCfg, score: this.score,
           stars, coins: this.stageCoins, maxCombo: this.maxCombo,
+          pinballReport: this.pinball ? this.pinball.getRunReport() : null,
         });
       }
     }

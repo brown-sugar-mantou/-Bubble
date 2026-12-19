@@ -176,6 +176,14 @@
             <div class="socket-row" id="sp-sockets"></div>
           </div>
 
+          <div class="modal-section">
+            <div class="section-label">
+              <span>🎰 出戰彈珠台藍圖</span>
+              <span id="sp-bp-hint">一鍵切換流派</span>
+            </div>
+            <div class="bp-bar bp-bar--center" id="sp-blueprints"></div>
+          </div>
+
           <div class="btn-row" style="margin-top:14px;">
             <button class="g-btn g-btn--blue" id="btn-sp-build">🏅 徽章</button>
             <button class="g-btn g-btn--pink g-btn--lg" id="btn-sp-go" style="flex:1;">出發挑戰 ▶</button>
@@ -239,6 +247,15 @@
               <div class="seg-switch" id="theme-seg">
                 <button type="button" class="seg-opt active" data-theme="light">☀️ 白晝</button>
                 <button type="button" class="seg-opt" data-theme="dark">🌙 星夜</button>
+              </div>
+            </div>
+            <div class="settings-row">
+              <span>✨ 3D 彈珠台畫質</span>
+              <div class="seg-switch" id="quality-seg">
+                <button type="button" class="seg-opt active" data-quality="auto">自動</button>
+                <button type="button" class="seg-opt" data-quality="high">高</button>
+                <button type="button" class="seg-opt" data-quality="medium">中</button>
+                <button type="button" class="seg-opt" data-quality="low">低</button>
               </div>
             </div>
           </div>
@@ -308,6 +325,15 @@
             <div class="stat-box"><div class="label">🗺️ 關卡</div><div class="val" id="res-stage">W1-1</div></div>
           </div>
 
+          <details class="pb-report-box" id="res-pb-report" open>
+            <summary>
+              <span>📊 彈珠台 MVP 戰報</span>
+              <span id="res-pb-mvp-tag" style="font-size:12px; color:var(--hud-sub);">點擊收合</span>
+            </summary>
+            <div class="pb-report-kpis" id="res-pb-kpis"></div>
+            <div class="pb-mvp-list" id="res-pb-holes"></div>
+          </details>
+
           <div class="btn-stack">
             <button class="g-btn g-btn--pink g-btn--lg g-btn--block" id="btn-res-next">下一關 ▶</button>
             <div class="btn-row btn-row--split">
@@ -338,16 +364,21 @@
 
     <!-- 3D 彈珠台即時插槽編輯抽屜 -->
     <div id="pb-edit-bar" class="hidden">
+      <div class="bp-bar" id="pb-edit-bp-row" style="margin-bottom:7px;"></div>
+      <div class="pb-syn-bar" id="pb-edit-synergies"></div>
       <div class="pb-edit-head">
         <div>
           <div class="pb-edit-title" id="pb-edit-slot-title">🔧 點擊 3D 機台上的發光圓環選擇插槽</div>
           <div class="pb-edit-sub" id="pb-edit-slot-sub">中段 5 洞（賓果）／ 4 個導流機關槽 ／ 底層 5 結算洞</div>
         </div>
-        <div style="display:flex; gap:6px; align-items:center;">
+        <div class="pb-edit-btn-row">
+          <button type="button" class="g-btn g-btn--amber g-btn--sm" id="btn-pb-rotate" style="display:none;">🔄 傾角 0°</button>
+          <button type="button" class="g-btn g-btn--gray g-btn--sm" id="btn-pb-load-glb" style="display:none;" title="替換此零件為本地 .glb 3D 模型">📦 換GLB</button>
           <button type="button" class="g-btn g-btn--blue g-btn--sm" id="btn-pb-open-shop">🛒 商店</button>
           <button type="button" class="g-btn g-btn--green g-btn--sm" id="btn-pb-edit-done">✅ 完成</button>
         </div>
       </div>
+      <input type="file" id="pb-glb-file" accept=".glb,.gltf" style="display:none;" />
       <div class="pb-edit-choices" id="pb-edit-choices"></div>
     </div>
 
@@ -356,6 +387,8 @@
   </div>
 
   <script src="src/vendor/three.min.js"></script>
+  <script src="src/vendor/DRACOLoader.js"></script>
+  <script src="src/vendor/GLTFLoader.js"></script>
   <script src="src/data.js"></script>
   <script src="src/layout.js"></script>
   <script src="src/audio.js"></script>
@@ -363,8 +396,11 @@
   <script src="src/pinball/event_bus.js"></script>
   <script src="src/pinball/pinball_slots.js"></script>
   <script src="src/pinball/pinball_catalog.js"></script>
+  <script src="src/pinball/pinball_synergy.js"></script>
+  <script src="src/pinball/pinball_stats.js"></script>
   <script src="src/pinball/pinball_state.js"></script>
   <script src="src/pinball/pinball_sim.js"></script>
+  <script src="src/pinball/pinball_vfx3d.js"></script>
   <script src="src/pinball/pinball_view3d.js"></script>
   <script src="src/pinball/index.js"></script>
   <script src="src/game.js"></script>
@@ -538,6 +574,42 @@
         }
       }
 
+      function renderBlueprintBar(container, { compact = false, onSwitched = null } = {}) {
+        if (!container || !engine || !engine.pinball) return;
+        container.innerHTML = "";
+        const bps = engine.pinball.getBlueprintsInfo();
+        bps.forEach((bp) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "bp-pill" + (compact ? " bp-pill--sm" : "") + (bp.active ? " active" : "");
+          btn.title = bp.desc;
+          btn.textContent = compact ? `${bp.emoji} ${bp.name}` : `${bp.emoji} 藍圖${bp.id}·${bp.name}`;
+          btn.addEventListener("click", () => {
+            const res = engine.pinball.switchBlueprint(bp.id);
+            if (res.ok) {
+              sound.playSwap();
+              showToast(`📋 已切換至藍圖 ${bp.id}（${bp.name}）！`);
+              if (onSwitched) onSwitched(bp.id);
+            }
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function refreshStagePreviewBlueprints() {
+        if (!engine || !engine.pinball) return;
+        const container = document.getElementById("sp-blueprints");
+        renderBlueprintBar(container, {
+          compact: false,
+          onSwitched: () => refreshStagePreviewBlueprints(),
+        });
+        const hint = document.getElementById("sp-bp-hint");
+        if (hint) {
+          const synCount = (engine.pinball.getSynergies().activeRules || []).length;
+          hint.textContent = `藍圖 ${engine.pinball.state.data.activeBlueprint} · 協同 ${synCount} 組`;
+        }
+      }
+
       function syncPetChips() {
         if (!engine) return;
         document.querySelectorAll(".pet-chip").forEach((btn) => {
@@ -643,6 +715,7 @@
         });
 
         refreshStagePreviewBadges();
+        refreshStagePreviewBlueprints();
         document.getElementById("stage-preview-modal").classList.remove("hidden");
       }
 
@@ -749,6 +822,19 @@
           const pbState = pb.state;
           const PB = BubbleGame.Pinball;
 
+          // 0. 3 組構築藍圖一鍵切換（A / B / C）
+          const bpSec = document.createElement("div");
+          bpSec.className = "modal-section";
+          bpSec.innerHTML = `<div class="section-label"><span>📋 構築藍圖切換（獨立存檔）</span><span>目前：藍圖 ${pbState.data.activeBlueprint}</span></div>`;
+          const bpBar = document.createElement("div");
+          bpBar.className = "bp-bar";
+          renderBlueprintBar(bpBar, {
+            compact: false,
+            onSwitched: () => { renderUpgradeModal(); refreshStagePreviewBlueprints(); },
+          });
+          bpSec.appendChild(bpBar);
+          box.appendChild(bpSec);
+
           // 1. 進入 3D 盤面插槽編輯模式 CTA
           const editBanner = document.createElement("div");
           editBanner.className = "modal-section";
@@ -769,6 +855,29 @@
             enterPinballEditMode();
           });
           box.appendChild(editBanner);
+
+          // 1.5 目前啟動的空間協同連線清單
+          const synInfo = pb.getSynergies();
+          const synSec = document.createElement("div");
+          synSec.className = "modal-section";
+          const rules = synInfo.activeRules || [];
+          synSec.innerHTML = `<div class="section-label"><span>✨ 已啟動空間協同連線</span><span>${rules.length} / 6 組</span></div>`;
+          const synBar = document.createElement("div");
+          synBar.className = "pb-syn-bar";
+          if (rules.length === 0) {
+            synBar.innerHTML = `<span class="pb-syn-pill pb-syn-pill--muted">尚無啟動連線：將機關與對應分數洞擺在相鄰插槽即可亮線！</span>`;
+          } else {
+            rules.forEach((r) => {
+              const pill = document.createElement("span");
+              pill.className = "pb-syn-pill";
+              pill.style.setProperty("--syn-col", r.colorHex);
+              pill.title = r.desc;
+              pill.textContent = `${r.emoji} ${r.name}`;
+              synBar.appendChild(pill);
+            });
+          }
+          synSec.appendChild(synBar);
+          box.appendChild(synSec);
 
           // 2. 全域彈珠台升級（5 項）
           const gGroup = document.createElement("div");
@@ -805,55 +914,67 @@
           gGroup.appendChild(gList);
           box.appendChild(gGroup);
 
-          // 3. 分數洞與導流機關商店＆等級強化
-          const iGroup = document.createElement("div");
-          iGroup.className = "path-group";
-          iGroup.style.setProperty("--path-color", "#f59e0b");
-          iGroup.innerHTML = `<div class="path-header"><span>🕳️ 分數洞＆導流機關庫</span><span class="path-count">可自訂裝配</span></div>`;
-          const iList = document.createElement("div");
-          iList.className = "upgrade-list";
-          Object.values(PB.ITEM_CATALOG).forEach((def) => {
-            const owned = pbState.data.ownedItems[def.id];
-            const count = owned ? owned.count : 0;
-            const lv = owned ? owned.lv : 0;
-            const avail = pbState.getAvailableCount(def.id);
-            const upCost = owned ? pbState.getItemUpgradeCost(def.id) : Infinity;
-            const isMax = owned && lv >= def.maxLv;
-            const item = document.createElement("div");
-            item.className = "upgrade-item";
-            item.innerHTML = `
-              <div class="pb-gadget-ico" style="background:#${def.color.toString(16).padStart(6, "0")};">${def.emoji || "🎰"}</div>
-              <div class="upgrade-info">
-                <div class="upgrade-title">
-                  ${def.name}
-                  <span class="lv-pill">${count > 0 ? `Lv.${lv} · 持有${count}(閒置${avail})` : "未擁有"}</span>
+          // 3. 依三大功能職能分類顯示模組庫＆Lv.5／Lv.10 質變詞條
+          (PB.MODULE_CATEGORIES || []).forEach((cat) => {
+            const catItems = Object.values(PB.ITEM_CATALOG).filter((d) => d.category === cat.id);
+            if (catItems.length === 0) return;
+            const iGroup = document.createElement("div");
+            iGroup.className = "path-group";
+            iGroup.style.setProperty("--path-color", cat.color);
+            iGroup.innerHTML = `<div class="path-header"><span>${cat.name}</span><span class="path-count">${catItems.length} 款</span></div>`;
+            const iList = document.createElement("div");
+            iList.className = "upgrade-list";
+            catItems.forEach((def) => {
+              const owned = pbState.data.ownedItems[def.id];
+              const count = owned ? owned.count : 0;
+              const lv = owned ? owned.lv : 0;
+              const avail = pbState.getAvailableCount(def.id);
+              const upCost = owned ? pbState.getItemUpgradeCost(def.id) : Infinity;
+              const isMax = owned && lv >= def.maxLv;
+              const perkHtml = def.perks
+                ? `<div class="pb-perk-list">` +
+                  Object.entries(def.perks).map(([reqLv, txt]) => {
+                    const unlocked = lv >= Number(reqLv);
+                    return `<div class="pb-perk-tag${unlocked ? " unlocked" : ""}">${unlocked ? "✅ " : "🔒 "}${txt}</div>`;
+                  }).join("") + `</div>`
+                : "";
+              const item = document.createElement("div");
+              item.className = "upgrade-item";
+              item.innerHTML = `
+                <div class="pb-gadget-ico" style="background:#${def.color.toString(16).padStart(6, "0")};">${def.emoji || "🎰"}</div>
+                <div class="upgrade-info">
+                  <div class="upgrade-title">
+                    ${def.name}
+                    <span class="lv-pill">${count > 0 ? `Lv.${lv}/${def.maxLv} · 持有${count}(閒置${avail})` : "未擁有"}</span>
+                  </div>
+                  <div class="upgrade-desc">${def.desc}</div>
+                  ${perkHtml}
                 </div>
-                <div class="upgrade-desc">${def.desc}</div>
-              </div>
-              <div class="pb-shop-actions">
-                <button class="g-btn g-btn--blue g-btn--sm btn-pb-buy" ${engine.save.coins < def.buyCost ? "disabled" : ""}>買+1 💰${def.buyCost}</button>
-                ${count > 0
-                  ? (isMax
-                    ? `<span class="max-badge">MAX</span>`
-                    : `<button class="g-btn g-btn--amber g-btn--sm btn-pb-upg" ${engine.save.coins < upCost ? "disabled" : ""}>升Lv 💰${upCost}</button>`)
-                  : ""}
-              </div>
-            `;
-            item.querySelector(".btn-pb-buy").addEventListener("click", () => {
-              const res = pb.buyItemCopy(def.id);
-              if (res.ok) { sound.playUpgrade(); renderUpgradeModal(); renderMap(); showToast(`已購入「${def.name}」×1！`); }
-            });
-            const upBtn = item.querySelector(".btn-pb-upg");
-            if (upBtn) {
-              upBtn.addEventListener("click", () => {
-                const res = pb.upgradeItem(def.id);
-                if (res.ok) { sound.playUpgrade(); renderUpgradeModal(); renderMap(); }
+                <div class="pb-shop-actions">
+                  <button class="g-btn g-btn--blue g-btn--sm btn-pb-buy" ${engine.save.coins < def.buyCost ? "disabled" : ""}>買+1 💰${def.buyCost}</button>
+                  ${count > 0
+                    ? (isMax
+                      ? `<span class="max-badge">MAX</span>`
+                      : `<button class="g-btn g-btn--amber g-btn--sm btn-pb-upg" ${engine.save.coins < upCost ? "disabled" : ""}>升Lv 💰${upCost}</button>`)
+                    : ""}
+                </div>
+              `;
+              item.querySelector(".btn-pb-buy").addEventListener("click", () => {
+                const res = pb.buyItemCopy(def.id);
+                if (res.ok) { sound.playUpgrade(); renderUpgradeModal(); renderMap(); showToast(`已購入「${def.name}」×1！`); }
               });
-            }
-            iList.appendChild(item);
+              const upBtn = item.querySelector(".btn-pb-upg");
+              if (upBtn) {
+                upBtn.addEventListener("click", () => {
+                  const res = pb.upgradeItem(def.id);
+                  if (res.ok) { sound.playUpgrade(); renderUpgradeModal(); renderMap(); }
+                });
+              }
+              iList.appendChild(item);
+            });
+            iGroup.appendChild(iList);
+            box.appendChild(iGroup);
           });
-          iGroup.appendChild(iList);
-          box.appendChild(iGroup);
 
           // 4. 釘陣模板切換
           const pGroup = document.createElement("div");
@@ -884,6 +1005,101 @@
           });
           pGroup.appendChild(pList);
           box.appendChild(pGroup);
+
+          // 5. 機台外觀皮膚商店（支援星數免費解鎖或金幣購入）
+          const totalStars = engine.getTotalStars();
+          const skinGroup = document.createElement("div");
+          skinGroup.className = "path-group";
+          skinGroup.style.setProperty("--path-color", "#ec4899");
+          skinGroup.innerHTML = `<div class="path-header"><span>🎨 3D 機台外框皮膚</span><span class="path-count">目前 ⭐${totalStars}</span></div>`;
+          const skinGrid = document.createElement("div");
+          skinGrid.className = "pb-skin-grid";
+          Object.values(PB.CABINET_SKINS || {}).forEach((sk) => {
+            const unlocked = pbState.data.unlockedCabinetSkins.includes(sk.id);
+            const active = pbState.data.cabinetSkin === sk.id;
+            const freeByStars = !unlocked && sk.unlockStars > 0 && totalStars >= sk.unlockStars;
+            const canBuy = unlocked || freeByStars || engine.save.coins >= sk.unlockCost;
+            const card = document.createElement("div");
+            card.className = "pb-skin-card" + (active ? " equipped" : "");
+            const btnTxt = active
+              ? "套用中"
+              : unlocked
+              ? "套用"
+              : freeByStars
+              ? `⭐${sk.unlockStars} 免費領取`
+              : `💰${sk.unlockCost} (或⭐${sk.unlockStars})`;
+            card.innerHTML = `
+              <div class="pb-skin-top">
+                <div class="pb-skin-swatch" style="background:${sk.previewGrad};">${sk.emoji}</div>
+                <div class="pb-skin-title">${sk.name}</div>
+              </div>
+              <div class="pb-skin-desc">${sk.desc}</div>
+              <div class="pb-skin-foot">
+                <button type="button" class="g-btn ${active ? "g-btn--green" : unlocked || freeByStars ? "g-btn--blue" : "g-btn--amber"} g-btn--sm" ${!canBuy ? "disabled" : ""}>${btnTxt}</button>
+              </div>
+            `;
+            card.querySelector("button").addEventListener("click", () => {
+              const res = pb.selectCabinetSkin(sk.id, totalStars);
+              if (res.ok) {
+                sound.playUpgrade();
+                renderUpgradeModal();
+                renderMap();
+                showToast(res.unlockedNow ? `🎨 已解鎖並套用「${sk.name}」！` : `🎨 已切換機台外觀「${sk.name}」`);
+              } else {
+                showToast(res.reason || "無法解鎖");
+              }
+            });
+            skinGrid.appendChild(card);
+          });
+          skinGroup.appendChild(skinGrid);
+          box.appendChild(skinGroup);
+
+          // 6. 落洞光柱＆粒子特效風格商店
+          const vfxGroup = document.createElement("div");
+          vfxGroup.className = "path-group";
+          vfxGroup.style.setProperty("--path-color", "#f59e0b");
+          vfxGroup.innerHTML = `<div class="path-header"><span>✨ 落洞光柱＆粒子風格</span><span class="path-count">4 款</span></div>`;
+          const vfxGrid = document.createElement("div");
+          vfxGrid.className = "pb-skin-grid";
+          Object.values(PB.VFX_STYLES || {}).forEach((st) => {
+            const unlocked = pbState.data.unlockedVfxStyles.includes(st.id);
+            const active = pbState.data.vfxStyle === st.id;
+            const freeByStars = !unlocked && st.unlockStars > 0 && totalStars >= st.unlockStars;
+            const canBuy = unlocked || freeByStars || engine.save.coins >= st.unlockCost;
+            const card = document.createElement("div");
+            card.className = "pb-skin-card" + (active ? " equipped" : "");
+            const btnTxt = active
+              ? "套用中"
+              : unlocked
+              ? "套用"
+              : freeByStars
+              ? `⭐${st.unlockStars} 免費領取`
+              : `💰${st.unlockCost} (或⭐${st.unlockStars})`;
+            card.innerHTML = `
+              <div class="pb-skin-top">
+                <div class="pb-skin-swatch" style="background:${st.previewGrad};">${st.emoji}</div>
+                <div class="pb-skin-title">${st.name}</div>
+              </div>
+              <div class="pb-skin-desc">${st.desc}</div>
+              <div class="pb-skin-foot">
+                <button type="button" class="g-btn ${active ? "g-btn--green" : unlocked || freeByStars ? "g-btn--blue" : "g-btn--amber"} g-btn--sm" ${!canBuy ? "disabled" : ""}>${btnTxt}</button>
+              </div>
+            `;
+            card.querySelector("button").addEventListener("click", () => {
+              const res = pb.selectVfxStyle(st.id, totalStars);
+              if (res.ok) {
+                sound.playUpgrade();
+                renderUpgradeModal();
+                renderMap();
+                showToast(res.unlockedNow ? `✨ 已解鎖並套用「${st.name}」！` : `✨ 已切換光柱特效「${st.name}」`);
+              } else {
+                showToast(res.reason || "無法解鎖");
+              }
+            });
+            vfxGrid.appendChild(card);
+          });
+          vfxGroup.appendChild(vfxGrid);
+          box.appendChild(vfxGroup);
         } else {
           const list = document.createElement("div");
           list.className = "upgrade-list";
@@ -988,6 +1204,51 @@
             document.getElementById("res-stage").textContent = `W1-${res.stageCfg.id}`;
 
             renderStarPedestal(document.getElementById("result-stars"), res.stars, res.win);
+
+            // 渲染「📊 彈珠台 MVP 戰報」
+            const repBox = document.getElementById("res-pb-report");
+            const rep = res.pinballReport;
+            if (repBox && rep) {
+              const fmt = BubbleGame.formatScore || ((v) => String(v));
+              repBox.style.display = "block";
+              document.getElementById("res-pb-mvp-tag").textContent = rep.mvp
+                ? `👑 ${rep.mvp.emoji}${rep.mvp.name} (${rep.mvp.sharePct}%)`
+                : "本關尚無落洞";
+              document.getElementById("res-pb-kpis").innerHTML = `
+                <div class="pb-kpi-chip"><div class="k-lbl">總落洞球</div><div class="k-val">${rep.totalBallsScored}</div></div>
+                <div class="pb-kpi-chip"><div class="k-lbl">單球最高</div><div class="k-val">${fmt(rep.bestSingleScore)}</div></div>
+                <div class="pb-kpi-chip"><div class="k-lbl">峰值倍率</div><div class="k-val">×${rep.maxMultSeen}</div></div>
+                <div class="pb-kpi-chip"><div class="k-lbl">協同/救球</div><div class="k-val">${rep.synergyTriggers}/${rep.goalieSaves}</div></div>
+              `;
+              const hBox = document.getElementById("res-pb-holes");
+              hBox.innerHTML = "";
+              const topHoles = (rep.holes || []).slice(0, 5);
+              if (topHoles.length === 0) {
+                hBox.innerHTML = `<div style="font-size:12px; color:var(--hud-sub); text-align:center; padding:4px 0;">尚無落洞得分紀錄</div>`;
+              } else {
+                const maxShare = Math.max(1, topHoles[0].sharePct);
+                topHoles.forEach((h) => {
+                  const row = document.createElement("div");
+                  row.className = "pb-mvp-row";
+                  const barW = Math.max(6, Math.round((h.sharePct / maxShare) * 100));
+                  row.innerHTML = `
+                    <div class="pb-mvp-head">
+                      <span class="pb-mvp-name">
+                        ${h.isMvp ? `<span class="pb-mvp-badge">👑 MVP</span>` : ""}
+                        ${h.emoji} ${h.name} <span style="opacity:.65; font-weight:700;">(${h.hits}球)</span>
+                      </span>
+                      <span>${fmt(h.score)} · ${h.sharePct}%</span>
+                    </div>
+                    <div class="pb-mvp-bar-wrap">
+                      <div class="pb-mvp-bar" style="width:${barW}%; background:${h.colorHex};"></div>
+                    </div>
+                  `;
+                  hBox.appendChild(row);
+                });
+              }
+            } else if (repBox) {
+              repBox.style.display = "none";
+            }
 
             const nextBtn = document.getElementById("btn-res-next");
             const isLast = res.stageCfg.id >= BubbleGame.STAGES.length;
@@ -1118,6 +1379,20 @@
         if (!opt || !engine) return;
         engine.setTheme(opt.dataset.theme);
       });
+      function syncQualityControls() {
+        if (!engine || !engine.pinball) return;
+        const cur = engine.pinball.getQualitySetting();
+        document.querySelectorAll("#quality-seg .seg-opt").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.quality === cur);
+        });
+      }
+      document.getElementById("quality-seg").addEventListener("click", (e) => {
+        const opt = e.target.closest(".seg-opt");
+        if (!opt || !engine || !engine.pinball) return;
+        engine.pinball.setQuality(opt.dataset.quality);
+        syncQualityControls();
+        showToast(`✨ 3D 畫質已切換為「${opt.textContent}」（實際：${engine.pinball.getEffectiveQuality().toUpperCase()}）`);
+      });
 
       document.getElementById("btn-replay").addEventListener("click", () => {
         if (!engine) return;
@@ -1205,7 +1480,7 @@
       ["btn-settings", "btn-map-settings"].forEach((id) => {
         document.getElementById(id).addEventListener("click", () => {
           syncAudioControls();
-          if (engine) syncThemeControls(engine.theme);
+          if (engine) { syncThemeControls(engine.theme); syncQualityControls(); }
           setModal.classList.remove("hidden");
           syncPauseState();
         });
@@ -1264,8 +1539,50 @@
         const curDef = curItemId ? PB.ITEM_CATALOG[curItemId] : null;
         document.getElementById("pb-edit-slot-title").textContent =
           `🔧 ${slot.label}（目前：${curDef ? `${curDef.emoji || ""} ${curDef.name}` : "空槽"}）`;
+        const rotBtn = document.getElementById("btn-pb-rotate");
+        const canRotate = Boolean(slot.rotatable && curDef && curDef.rotatable);
+        if (rotBtn) {
+          rotBtn.style.display = canRotate ? "inline-flex" : "none";
+          if (canRotate) {
+            const deg = Math.round((engine.pinball.getSlotAngle(slot.slotId) * 180) / Math.PI);
+            rotBtn.textContent = `🔄 傾角 ${deg > 0 ? "+" + deg : deg}°`;
+          }
+        }
+        const glbBtn = document.getElementById("btn-pb-load-glb");
+        if (glbBtn) {
+          glbBtn.style.display = curDef ? "inline-flex" : "none";
+        }
+        const editBpRow = document.getElementById("pb-edit-bp-row");
+        if (editBpRow) {
+          renderBlueprintBar(editBpRow, {
+            compact: true,
+            onSwitched: () => renderPinballEditSlot(slot.slotId),
+          });
+        }
+        const synBar = document.getElementById("pb-edit-synergies");
+        if (synBar) {
+          const syn = engine.pinball.getSynergies();
+          const rules = syn.activeRules || [];
+          synBar.innerHTML = "";
+          if (rules.length === 0) {
+            synBar.innerHTML = `<span class="pb-syn-pill pb-syn-pill--muted">✨ 空間協同：將機關擺在洞口旁自動產生發光加成線</span>`;
+          } else {
+            rules.forEach((r) => {
+              const sp = document.createElement("span");
+              sp.className = "pb-syn-pill";
+              sp.style.setProperty("--syn-col", r.colorHex);
+              sp.title = r.desc;
+              sp.textContent = `${r.emoji} ${r.name}`;
+              synBar.appendChild(sp);
+            });
+          }
+        }
         document.getElementById("pb-edit-slot-sub").textContent =
-          slot.required ? "底層結算洞為必填插槽，可隨時切換不同功能洞" : "點選下方零件立即裝配，或點擊 3D 機台切換其他發光槽位";
+          canRotate
+            ? "可點擊「🔄 傾角」切換 -30°／0°／+30° 導向，精準控球入洞！"
+            : slot.required
+            ? "底層結算洞為必填插槽，可隨時切換不同功能洞"
+            : "點選下方零件立即裝配，或點擊 3D 機台切換其他發光槽位";
 
         const choicesEl = document.getElementById("pb-edit-choices");
         choicesEl.innerHTML = "";
@@ -1311,6 +1628,30 @@
         if (engine.pinballEditMode) exitPinballEditMode();
         else enterPinballEditMode();
       });
+      document.getElementById("btn-pb-rotate").addEventListener("click", () => {
+        if (!engine || !engine.pinball || !editingSlotId) return;
+        const res = engine.pinball.rotateSlot(editingSlotId);
+        if (res.ok) {
+          sound.playSwap();
+          renderPinballEditSlot(editingSlotId);
+          showToast(`⚡ 斜板傾角已調整為 ${res.deg > 0 ? "+" + res.deg : res.deg}°`);
+        }
+      });
+      const glbFileInput = document.getElementById("pb-glb-file");
+      document.getElementById("btn-pb-load-glb").addEventListener("click", () => {
+        if (glbFileInput) { glbFileInput.value = ""; glbFileInput.click(); }
+      });
+      if (glbFileInput) {
+        glbFileInput.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file || !engine || !engine.pinball || !editingSlotId) return;
+          const itemId = engine.pinball.state.data.loadout[editingSlotId];
+          if (!itemId) return;
+          engine.pinball.loadLocalGlbForItem(itemId, file)
+            .then((res) => showToast(`📦 已套用 3D 模型「${res.fileName}」！`))
+            .catch((err) => showToast(`❌ 載入 .glb 失敗：${err.message || err}`));
+        });
+      }
       document.getElementById("btn-pb-edit-done").addEventListener("click", exitPinballEditMode);
       document.getElementById("btn-pb-open-shop").addEventListener("click", () => {
         exitPinballEditMode();

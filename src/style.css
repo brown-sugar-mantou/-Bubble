@@ -1603,7 +1603,281 @@ body.theme-dark .pb-slot { background: rgba(15, 23, 42, 0.55); border-color: rgb
 
 @media (max-width: 520px) {
   .folder-tab { font-size: 12px; padding: 5px 2px 3px; }
-  #pb-edit-bar { padding: 10px 12px; }
-  .pb-edit-title { font-size: 13.5px; }
-  .pb-choice-chip { font-size: 12px; padding: 6px 10px; }
+  #pb-edit-bar {
+    padding: 8px 10px;
+    max-height: 44dvh;
+    overflow-y: auto;
+  }
+  #pb-edit-bar .bp-bar { gap: 4px; margin-bottom: 5px !important; }
+  #pb-edit-bar .bp-pill--sm { padding: 3px 7px; font-size: 11px; }
+  #pb-edit-bar .pb-syn-bar { gap: 4px; margin-bottom: 5px; }
+  #pb-edit-bar .pb-syn-pill { font-size: 10.5px; padding: 1.5px 7px; }
+  .pb-edit-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .pb-edit-btn-row {
+    justify-content: flex-end;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .pb-edit-btn-row .g-btn--sm {
+    height: 32px;
+    min-width: 62px;
+    padding: 0 10px 1px;
+    font-size: 12px;
+    border-image-width: 0 16px;
+  }
+  .pb-edit-title { font-size: 13px; }
+  .pb-edit-sub { font-size: 11px; }
+  .pb-choice-chip { font-size: 12px; padding: 5px 9px; }
+}
+
+
+/* === v2 Module Perks & Rotatable Slot Button === */
+.pb-perk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 5px;
+}
+.pb-perk-tag {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--hud-sub);
+  opacity: 0.78;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.07);
+  border-left: 3px solid rgba(148, 163, 184, 0.55);
+  line-height: 1.32;
+}
+body.theme-dark .pb-perk-tag {
+  background: rgba(255, 255, 255, 0.06);
+}
+.pb-perk-tag.unlocked {
+  opacity: 1;
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+  border-left-color: #10b981;
+}
+body.theme-dark .pb-perk-tag.unlocked {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.2);
+}
+.pb-edit-btn-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+
+/* === v3 Spatial Synergy Badges & Quality Controls === */
+.pb-syn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 7px;
+  align-items: center;
+}
+.pb-syn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--card-bg-strong);
+  border: 1.5px solid var(--syn-col, #38bdf8);
+  color: var(--hud-text);
+  white-space: nowrap;
+}
+.pb-syn-pill--muted {
+  border-color: var(--card-border);
+  color: var(--hud-sub);
+  opacity: 0.8;
+}
+
+
+/* === v4 Blueprints, MVP Settlement Dashboard & Cosmetic Skin Shop === */
+.bp-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.bp-bar--center {
+  justify-content: center;
+}
+.bp-pill {
+  flex: 1;
+  min-width: 82px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 2px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--hud-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+  white-space: nowrap;
+}
+.bp-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+.bp-pill.active {
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(14, 165, 233, 0.35);
+}
+.bp-pill--sm {
+  flex: 0 1 auto;
+  min-width: auto;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  border-radius: 999px;
+}
+
+/* Settlement MVP Report Dashboard */
+.pb-report-box {
+  text-align: left;
+  background: var(--card-bg);
+  border: 1.5px solid var(--card-border);
+  border-radius: 14px;
+  padding: 9px 12px;
+  margin: 0 0 12px;
+  box-shadow: var(--card-inset-shadow);
+}
+.pb-report-box summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--hud-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+.pb-report-box summary::-webkit-details-marker { display: none; }
+.pb-report-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 8px 0 9px;
+}
+.pb-kpi-chip {
+  background: var(--card-bg-strong);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 5px 4px;
+  text-align: center;
+}
+.pb-kpi-chip .k-lbl { font-size: 10.5px; font-weight: 800; color: var(--hud-sub); }
+.pb-kpi-chip .k-val { font-size: 13.5px; font-weight: 900; color: var(--hud-text); margin-top: 1px; }
+
+.pb-mvp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pb-mvp-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pb-mvp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 900;
+}
+.pb-mvp-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pb-mvp-badge {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #451a03;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.pb-mvp-bar-wrap {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+}
+body.theme-dark .pb-mvp-bar-wrap { background: rgba(255, 255, 255, 0.1); }
+.pb-mvp-bar {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* Cosmetic Skin & VFX Style Shop Grid */
+.pb-skin-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pb-skin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 10px;
+  border-radius: 13px;
+  border: 1.5px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.44);
+  text-align: left;
+}
+body.theme-dark .pb-skin-card {
+  background: rgba(34, 46, 78, 0.62);
+}
+.pb-skin-card.equipped {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.22);
+}
+.pb-skin-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pb-skin-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+.pb-skin-title { font-size: 13px; font-weight: 900; color: var(--hud-text); line-height: 1.25; }
+.pb-skin-desc { font-size: 11.5px; color: var(--hud-sub); line-height: 1.35; flex: 1; }
+.pb-skin-foot { display: flex; justify-content: flex-end; margin-top: 2px; }
+
+@media (max-width: 520px) {
+  .pb-report-kpis { grid-template-columns: repeat(2, 1fr); }
+  .pb-skin-grid { grid-template-columns: 1fr; }
 }

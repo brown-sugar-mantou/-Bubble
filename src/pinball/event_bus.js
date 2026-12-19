@@ -1,5 +1,5 @@
 // src/pinball/event_bus.js
-// 輕量級事件匯流排：解耦 2D 物理模擬層、3D 渲染層、音效層與左側泡泡機台
+// 輕量級事件匯流排（v4：新增藍圖切換、機台／光柱皮膚、滿潮增壓與單關重置事件）
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
@@ -51,17 +51,30 @@
   }
 
   const EVENTS = Object.freeze({
+    RUN_RESET: "run:reset",
     BOARD_REBUILT: "board:rebuilt",
     MODE_CHANGED: "mode:changed",
     THEME_CHANGED: "theme:changed",
+    QUALITY_CHANGED: "quality:changed",
+    BLUEPRINT_CHANGED: "blueprint:changed",
+    SKIN_CHANGED: "skin:changed",
+    VFX_STYLE_CHANGED: "vfxStyle:changed",
+    SLOT_ROTATED: "slot:rotated",
+    GLB_LOADED: "glb:loaded",
     BALL_SPAWNED: "ball:spawned",
     BALL_PEG_HIT: "ball:pegHit",
     GADGET_TRIGGERED: "gadget:triggered",
     GOALIE_SAVED: "goalie:saved",
     HOLE_CAPTURED: "hole:captured",
     HOLE_SCORED: "hole:scored",
+    CAPACITOR_BURST: "capacitor:burst",
+    PORTAL_TELEPORTED: "portal:teleported",
+    CANNON_FIRED: "cannon:fired",
+    SYNERGY_TRIGGERED: "synergy:triggered",
+    SYNERGY_BINGO_RESONANCE: "synergy:bingoResonance",
     BINGO_COMPLETED: "bingo:completed",
     FEVER_CHANGED: "fever:changed",
+    HIGH_TIDE_CHANGED: "highTide:changed",
     RETURN_EFFECT: "pinball:returnEffect",
     JACKPOT: "pinball:jackpot",
     STATE_UPDATED: "state:updated",

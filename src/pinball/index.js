@@ -1,5 +1,5 @@
 // src/pinball/index.js
-// 對外單一入口（Facade）：串接四層解耦彈珠台模組並提供 GameEngine 雙機台橋接介面
+// 對外單一入口（Facade v4）：串接四層解耦彈珠台、3 組構築藍圖、MVP 數據戰報、外觀皮膚商店、滿潮增壓與本地 .glb 熱載入
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
@@ -8,6 +8,7 @@
     constructor({ container = null, THREE = null, walletAdapter = null, onSlotClick = null, gltfLoader = null } = {}) {
       this.bus = new Pinball.EventBus();
       this.state = new Pinball.PinballState({ bus: this.bus, walletAdapter });
+      this.stats = Pinball.PinballStats ? new Pinball.PinballStats({ bus: this.bus }) : null;
       this.sim = new Pinball.PinballSim({ bus: this.bus, state: this.state });
       this.view = null;
 
@@ -52,14 +53,23 @@
       if (this.view) this.view.setSelectedSlot(slotId);
     }
 
+    loadLocalGlbForItem(itemId, file) {
+      if (!this.view) return Promise.reject(new Error("3D 渲染器尚未就緒"));
+      return this.view.loadLocalGlbForItem(itemId, file);
+    }
+
     on(eventName, handler) { return this.bus.on(eventName, handler); }
     resetRun() { return this.sim.resetRun(); }
     hasActiveBalls() { return this.sim.hasActiveBalls(); }
     setMode(mode) { return this.sim.setMode(mode); }
     setTheme(themeId) { return this.state.setThemeSkin(themeId); }
+    setQuality(quality) { return this.state.setQuality(quality); }
+    getQualitySetting() { return this.state.data.quality || "auto"; }
+    getEffectiveQuality() { return this.state.getEffectiveQuality(); }
     setActivePet(petId) { return this.state.setActivePet(petId); }
     activateTrampoline(sec) { return this.sim.activateTrampoline(sec); }
     boostKeepers(sec) { return this.sim.boostKeepers(sec); }
+    triggerHighTide(sec = 6.0) { return this.sim.triggerHighTide(sec); }
     lockRandomGadget(turns) { return this.sim.lockRandomGadget(turns); }
     tickLocks() { return this.sim.tickLocks(); }
     setRushMode(disableKeepers, rushGravity) {
@@ -67,12 +77,21 @@
       this.sim.rushGravity = Boolean(rushGravity);
     }
 
-    // 升級與自訂轉發 API
+    // 藍圖、裝配、升級與外觀皮膚轉發 API
+    switchBlueprint(bpId) { return this.state.switchBlueprint(bpId); }
+    copyBlueprintTo(targetId) { return this.state.copyBlueprintTo(targetId); }
+    getBlueprintsInfo() { return this.state.getBlueprintsInfo(); }
+    selectCabinetSkin(skinId, totalStars = 0) { return this.state.selectCabinetSkin(skinId, totalStars); }
+    selectVfxStyle(styleId, totalStars = 0) { return this.state.selectVfxStyle(styleId, totalStars); }
     equipSlot(slotId, itemId) { return this.state.equipSlot(slotId, itemId); }
+    rotateSlot(slotId) { return this.state.rotateSlot(slotId); }
+    getSlotAngle(slotId) { return this.state.getSlotAngle(slotId); }
     buyItemCopy(itemId) { return this.state.buyItemCopy(itemId); }
     upgradeItem(itemId) { return this.state.upgradeItem(itemId); }
     upgradeGlobal(upgradeId) { return this.state.upgradeGlobal(upgradeId); }
     selectPegPreset(presetId) { return this.state.selectPegPreset(presetId); }
+    getSynergies() { return (this.sim.board && this.sim.board.synergies) || { links: [], activeRules: [] }; }
+    getRunReport() { return this.stats ? this.stats.getReport() : null; }
     getSnapshot() { return this.sim.getSnapshot(); }
   }
 
