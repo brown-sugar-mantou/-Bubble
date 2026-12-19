@@ -18,6 +18,13 @@
 <body>
   <div id="app-shell">
     <canvas id="game-canvas"></canvas>
+    <div id="pinball-3d-stage" class="hidden" aria-label="3D 落洞彈珠台"></div>
+
+    <!-- 雙機台浮動狀態操作（提前過關／3x 快轉結算） -->
+    <div id="dual-status-bar">
+      <button type="button" id="btn-claim-win" class="dual-pill-btn dual-pill-btn--win hidden">🎉 已達標！立即過關</button>
+      <button type="button" id="btn-fast-settle" class="dual-pill-btn dual-pill-btn--fast hidden">⏩ 3× 快轉結算</button>
+    </div>
 
     <!-- 遊玩中：頂部 HUD -->
     <div id="top-hud">
@@ -77,19 +84,13 @@
       </button>
 
       <div class="bottom-actions-group">
-        <button class="action-chip action-chip--amber action-chip--compact" id="btn-open-pinball" title="自訂右側彈珠台機關">
-          <span>🎰 彈珠</span>
+        <button class="action-chip action-chip--amber action-chip--compact" id="btn-toggle-pb-edit" title="點擊切換 3D 彈珠台插槽自訂模式">
+          <span>🎰 3D編輯</span>
         </button>
         <button class="action-chip action-chip--compact" id="btn-open-upgrades">
           <span>⚡ 天賦</span>
         </button>
       </div>
-    </div>
-
-    <!-- 雙機台浮動操作鈕（達標提前過關 / 結算 ×3 快轉） -->
-    <div id="dual-status-bar">
-      <button type="button" class="dual-pill-btn dual-pill-btn--win hidden" id="btn-claim-early">✨ 已達標！立即過關</button>
-      <button type="button" class="dual-pill-btn dual-pill-btn--fast hidden" id="btn-fast-settle">⏩ 結算中 · 點此 ×3 快轉</button>
     </div>
 
     <!-- World 1 小島關卡地圖（滿版背景＋置中精準小島節點） -->
@@ -130,14 +131,9 @@
           <button class="pet-chip" data-pet="rabbit"><img src="assets/sliced/characters/rabbit/01_idle.png" alt="垂耳兔" /></button>
           <button class="pet-chip" data-pet="hamster"><img src="assets/sliced/characters/hamster/01_idle.png" alt="倉鼠" /></button>
         </div>
-        <div class="bottom-actions-group">
-          <button class="action-chip action-chip--amber action-chip--compact" id="btn-map-pinball">
-            <span>🎰 彈珠台</span>
-          </button>
-          <button class="action-chip action-chip--compact" id="btn-map-upgrades">
-            <span>🌳 天賦</span>
-          </button>
-        </div>
+        <button class="action-chip" id="btn-map-upgrades">
+          <span>🌳 天賦樹＆徽章</span>
+        </button>
       </div>
     </div>
 
@@ -182,7 +178,6 @@
 
           <div class="btn-row" style="margin-top:14px;">
             <button class="g-btn g-btn--blue" id="btn-sp-build">🏅 徽章</button>
-            <button class="g-btn g-btn--amber" id="btn-sp-pinball">🎰 彈珠台</button>
             <button class="g-btn g-btn--pink g-btn--lg" id="btn-sp-go" style="flex:1;">出發挑戰 ▶</button>
           </div>
         </div>
@@ -193,9 +188,10 @@
     <div id="upgrade-modal" class="overlay hidden" data-backdrop-close="true">
       <div class="modal-shell modal-shell--wide modal-shell--tabs">
         <div class="modal-folder-tabs" id="upgrade-tabs">
-          <button class="folder-tab active" data-utab="talents">🌳 天賦樹</button>
-          <button class="folder-tab" data-utab="badges">🏅 魔法徽章</button>
-          <button class="folder-tab" data-utab="pets">🐱 夥伴大招</button>
+          <button class="folder-tab active" data-utab="talents">🌳 天賦</button>
+          <button class="folder-tab" data-utab="badges">🏅 徽章</button>
+          <button class="folder-tab" data-utab="pets">🐱 夥伴</button>
+          <button class="folder-tab" data-utab="pinball">🎰 彈珠台</button>
         </div>
         <button class="modal-close-btn" id="btn-close-upgrades" aria-label="關閉"></button>
         <div class="upgrade-status-bar">
@@ -323,24 +319,6 @@
       </div>
     </div>
 
-    <!-- 彈珠台機關編輯器彈窗 -->
-    <div id="pinball-modal" class="overlay hidden" data-backdrop-close="true">
-      <div class="modal-shell modal-shell--wide">
-        <div class="modal-ribbon modal-ribbon--theme"><span>🎰 彈珠台構築</span></div>
-        <button class="modal-close-btn" id="btn-close-pinball" aria-label="關閉"></button>
-        <div class="upgrade-status-bar">
-          <span class="status-coin">
-            <img id="pb-coin-icon" src="assets/sliced/ui/core_light/icon_coin.png" alt="金幣" />
-            <span id="pb-coins">0</span>
-          </span>
-          <span>插槽 <b id="pb-placed-count">0 / 12</b></span>
-        </div>
-        <div class="modal-body">
-          <div id="pinball-editor-content"></div>
-        </div>
-      </div>
-    </div>
-
     <!-- 遊戲內確認彈窗（取代原生 confirm） -->
     <div id="confirm-modal" class="overlay hidden" data-backdrop-close="true">
       <div class="modal-shell modal-shell--compact" style="text-align:center;">
@@ -358,16 +336,37 @@
       </div>
     </div>
 
+    <!-- 3D 彈珠台即時插槽編輯抽屜 -->
+    <div id="pb-edit-bar" class="hidden">
+      <div class="pb-edit-head">
+        <div>
+          <div class="pb-edit-title" id="pb-edit-slot-title">🔧 點擊 3D 機台上的發光圓環選擇插槽</div>
+          <div class="pb-edit-sub" id="pb-edit-slot-sub">中段 5 洞（賓果）／ 4 個導流機關槽 ／ 底層 5 結算洞</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="g-btn g-btn--blue g-btn--sm" id="btn-pb-open-shop">🛒 商店</button>
+          <button type="button" class="g-btn g-btn--green g-btn--sm" id="btn-pb-edit-done">✅ 完成</button>
+        </div>
+      </div>
+      <div class="pb-edit-choices" id="pb-edit-choices"></div>
+    </div>
+
     <!-- 輕量浮動提示（取代原生 alert） -->
     <div id="toast-banner" role="status" aria-live="polite"></div>
   </div>
 
+  <script src="src/vendor/three.min.js"></script>
   <script src="src/data.js"></script>
+  <script src="src/layout.js"></script>
   <script src="src/audio.js"></script>
   <script src="src/assets.js"></script>
-  <script src="src/layout.js"></script>
-  <script src="src/pinball.js"></script>
-  <script src="src/pinball-editor.js"></script>
+  <script src="src/pinball/event_bus.js"></script>
+  <script src="src/pinball/pinball_slots.js"></script>
+  <script src="src/pinball/pinball_catalog.js"></script>
+  <script src="src/pinball/pinball_state.js"></script>
+  <script src="src/pinball/pinball_sim.js"></script>
+  <script src="src/pinball/pinball_view3d.js"></script>
+  <script src="src/pinball/index.js"></script>
   <script src="src/game.js"></script>
   <script>
     (function () {
@@ -439,7 +438,7 @@
         document.getElementById("img-btn-pause").src = `${base}/btn_pause.png`;
         document.getElementById("img-btn-replay").src = `${base}/btn_replay.png`;
         ["img-btn-settings", "img-map-settings"].forEach((id) => (document.getElementById(id).src = `${base}/btn_settings.png`));
-        ["hud-coin-icon", "map-coin-icon", "upg-coin-icon", "pb-coin-icon"].forEach((id) => {
+        ["hud-coin-icon", "map-coin-icon", "upg-coin-icon"].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.src = `${base}/icon_coin.png`;
         });
@@ -453,18 +452,10 @@
 
       function syncPauseState() {
         if (!engine) return;
-        const anyOpen = ["pause-modal", "upgrade-modal", "pinball-modal", "settings-modal", "confirm-modal"].some(
+        const anyOpen = ["pause-modal", "upgrade-modal", "settings-modal", "confirm-modal"].some(
           (id) => !document.getElementById(id).classList.contains("hidden")
         );
         engine.setPaused(engine.state === "playing" && anyOpen);
-      }
-
-      function openPinballModal() {
-        if (!engine || !BubbleGame.PinballEditor) return;
-        BubbleGame.PinballEditor.resetSelection();
-        BubbleGame.PinballEditor.render(engine, () => renderMap());
-        document.getElementById("pinball-modal").classList.remove("hidden");
-        syncPauseState();
       }
 
       function openPauseModal() {
@@ -602,14 +593,14 @@
       }
 
       const MODE_META = {
+        score: { label: "🎰 落洞衝分", cls: "mode-chip--clear", mascot: "assets/sliced/pinball/ball_gold.png" },
         clear: { label: "🎯 清除", cls: "mode-chip--clear", mascot: "assets/sliced/bubbles/bubble_rainbow.png" },
-        score: { label: "🎰 彈珠衝分", cls: "mode-chip--clear", mascot: "assets/sliced/bubbles/bubble_rainbow.png" },
         rescue: { label: "⭐ 救援", cls: "mode-chip--rescue", mascot: "assets/sliced/bubbles/bubble_rescue_starfish.png" },
         timed: { label: "⏱️ 限時", cls: "mode-chip--timed", mascot: "assets/sliced/bubbles/bubble_bomb.png" },
         boss: { label: "👑 Boss", cls: "mode-chip--boss", mascot: "assets/sliced/bosses/w1_slime_01_idle.png" },
       };
       const SPECIAL_ICON = {
-        rescue: ["assets/sliced/bubbles/bubble_rescue_starfish.png", "海星（大獎珠）"],
+        rescue: ["assets/sliced/bubbles/bubble_rescue_starfish.png", "海星"],
         bomb: ["assets/sliced/bubbles/bubble_bomb.png", "炸彈"],
         dye: ["assets/sliced/bubbles/bubble_dye.png", "染色"],
         ice: ["assets/sliced/bubbles/bubble_ice.png", "冰塊"],
@@ -618,7 +609,7 @@
 
       function openStagePreview(st) {
         selectedStageId = st.id;
-        const mm = MODE_META[st.mode] || MODE_META.score;
+        const mm = MODE_META[st.mode] || MODE_META.clear;
         document.getElementById("sp-ribbon").textContent = `W1-${st.id}`;
         document.getElementById("sp-title").textContent = st.name;
         document.getElementById("sp-desc").textContent = st.desc;
@@ -629,12 +620,12 @@
 
         renderStarPedestal(document.getElementById("sp-stars"), engine.save.stageStars[st.id] || 0, false);
 
-        const fmt = BubbleGame.formatScore || ((n) => String(n));
         const metaEl = document.getElementById("sp-meta");
         const ammoText = st.mode === "timed" ? `⏱️ ${st.timeLimit || 60} 秒` : `🫧 ${st.shots || 28} 球`;
+        const fmt = BubbleGame.formatScore || ((v) => String(v));
         const goalText = st.mode === "boss"
           ? `👑 HP ${st.bossHp}`
-          : `🎰 目標 ${fmt(st.targetScore)} 分`;
+          : `🎰 目標 ${fmt(st.targetScore)}`;
         metaEl.innerHTML = `<span class="meta-pill">${ammoText}</span><span class="meta-pill">${goalText}</span>`;
 
         const spEl = document.getElementById("sp-specials");
@@ -749,6 +740,150 @@
             list.appendChild(item);
           });
           box.appendChild(list);
+        } else if (activeUTab === "pinball") {
+          const pb = engine.pinball;
+          if (!pb) {
+            box.innerHTML = `<div class="modal-section" style="text-align:center;">彈珠台模組尚未初始化</div>`;
+            return;
+          }
+          const pbState = pb.state;
+          const PB = BubbleGame.Pinball;
+
+          // 1. 進入 3D 盤面插槽編輯模式 CTA
+          const editBanner = document.createElement("div");
+          editBanner.className = "modal-section";
+          editBanner.style.textAlign = "center";
+          editBanner.innerHTML = `
+            <div style="font-size:14px; font-weight:800; color:var(--hud-sub); margin-bottom:8px;">
+              可自由替換中段 5 個懸賞洞、4 個導流機關與底層 5 個結算洞
+            </div>
+            <button type="button" class="g-btn g-btn--blue g-btn--block" id="btn-enter-3d-edit">🔧 開啟 3D 盤面插槽編輯模式</button>
+          `;
+          editBanner.querySelector("#btn-enter-3d-edit").addEventListener("click", () => {
+            document.getElementById("upgrade-modal").classList.add("hidden");
+            if (engine.state !== "playing") {
+              showToast("💡 請先進入任一關卡，即可即時點擊 3D 機台調整插槽！");
+              syncPauseState();
+              return;
+            }
+            enterPinballEditMode();
+          });
+          box.appendChild(editBanner);
+
+          // 2. 全域彈珠台升級（5 項）
+          const gGroup = document.createElement("div");
+          gGroup.className = "path-group";
+          gGroup.style.setProperty("--path-color", "#0ea5e9");
+          gGroup.innerHTML = `<div class="path-header"><span>⚙️ 全域落洞物理強化</span><span class="path-count">5 項</span></div>`;
+          const gList = document.createElement("div");
+          gList.className = "upgrade-list";
+          Object.values(PB.GLOBAL_UPGRADES).forEach((def) => {
+            const lv = pbState.data.globalUpgrades[def.id] || 0;
+            const isMax = lv >= def.maxLv;
+            const cost = pbState.getGlobalUpgradeCost(def.id);
+            const item = document.createElement("div");
+            item.className = "upgrade-item";
+            item.innerHTML = `
+              <div class="upgrade-info">
+                <div class="upgrade-title">${def.name} <span class="lv-pill">Lv.${lv}/${def.maxLv}</span></div>
+                <div class="upgrade-desc">${def.desc(lv)}</div>
+              </div>
+              ${isMax
+                ? `<span class="max-badge">MAX</span>`
+                : `<button class="g-btn g-btn--amber g-btn--sm" ${engine.save.coins < cost ? "disabled" : ""}>💰 ${cost}</button>`}
+            `;
+            const b = item.querySelector("button");
+            if (b) {
+              b.addEventListener("click", () => {
+                const res = pb.upgradeGlobal(def.id);
+                if (res.ok) { sound.playUpgrade(); renderUpgradeModal(); renderMap(); }
+                else showToast(res.reason || "金幣不足");
+              });
+            }
+            gList.appendChild(item);
+          });
+          gGroup.appendChild(gList);
+          box.appendChild(gGroup);
+
+          // 3. 分數洞與導流機關商店＆等級強化
+          const iGroup = document.createElement("div");
+          iGroup.className = "path-group";
+          iGroup.style.setProperty("--path-color", "#f59e0b");
+          iGroup.innerHTML = `<div class="path-header"><span>🕳️ 分數洞＆導流機關庫</span><span class="path-count">可自訂裝配</span></div>`;
+          const iList = document.createElement("div");
+          iList.className = "upgrade-list";
+          Object.values(PB.ITEM_CATALOG).forEach((def) => {
+            const owned = pbState.data.ownedItems[def.id];
+            const count = owned ? owned.count : 0;
+            const lv = owned ? owned.lv : 0;
+            const avail = pbState.getAvailableCount(def.id);
+            const upCost = owned ? pbState.getItemUpgradeCost(def.id) : Infinity;
+            const isMax = owned && lv >= def.maxLv;
+            const item = document.createElement("div");
+            item.className = "upgrade-item";
+            item.innerHTML = `
+              <div class="pb-gadget-ico" style="background:#${def.color.toString(16).padStart(6, "0")};">${def.emoji || "🎰"}</div>
+              <div class="upgrade-info">
+                <div class="upgrade-title">
+                  ${def.name}
+                  <span class="lv-pill">${count > 0 ? `Lv.${lv} · 持有${count}(閒置${avail})` : "未擁有"}</span>
+                </div>
+                <div class="upgrade-desc">${def.desc}</div>
+              </div>
+              <div class="pb-shop-actions">
+                <button class="g-btn g-btn--blue g-btn--sm btn-pb-buy" ${engine.save.coins < def.buyCost ? "disabled" : ""}>買+1 💰${def.buyCost}</button>
+                ${count > 0
+                  ? (isMax
+                    ? `<span class="max-badge">MAX</span>`
+                    : `<button class="g-btn g-btn--amber g-btn--sm btn-pb-upg" ${engine.save.coins < upCost ? "disabled" : ""}>升Lv 💰${upCost}</button>`)
+                  : ""}
+              </div>
+            `;
+            item.querySelector(".btn-pb-buy").addEventListener("click", () => {
+              const res = pb.buyItemCopy(def.id);
+              if (res.ok) { sound.playUpgrade(); renderUpgradeModal(); renderMap(); showToast(`已購入「${def.name}」×1！`); }
+            });
+            const upBtn = item.querySelector(".btn-pb-upg");
+            if (upBtn) {
+              upBtn.addEventListener("click", () => {
+                const res = pb.upgradeItem(def.id);
+                if (res.ok) { sound.playUpgrade(); renderUpgradeModal(); renderMap(); }
+              });
+            }
+            iList.appendChild(item);
+          });
+          iGroup.appendChild(iList);
+          box.appendChild(iGroup);
+
+          // 4. 釘陣模板切換
+          const pGroup = document.createElement("div");
+          pGroup.className = "path-group";
+          pGroup.style.setProperty("--path-color", "#a855f7");
+          pGroup.innerHTML = `<div class="path-header"><span>📌 柏青哥釘陣模板</span></div>`;
+          const pList = document.createElement("div");
+          pList.className = "upgrade-list";
+          Object.values(PB.PEG_PRESETS).forEach((pr) => {
+            const unlocked = pbState.data.unlockedPegPresets.includes(pr.id);
+            const active = pbState.data.pegPresetId === pr.id;
+            const item = document.createElement("div");
+            item.className = "upgrade-item" + (active ? " equipped" : "");
+            item.innerHTML = `
+              <div class="upgrade-info">
+                <div class="upgrade-title">${pr.name} ${active ? '<span class="lv-pill lv-pill--green">使用中</span>' : ""}</div>
+                <div class="upgrade-desc">${pr.desc}</div>
+              </div>
+              <button class="g-btn ${active ? "g-btn--green" : unlocked ? "g-btn--blue" : "g-btn--amber"} g-btn--sm" ${!unlocked && engine.save.coins < pr.unlockCost ? "disabled" : ""}>
+                ${active ? "套用中" : unlocked ? "切換" : `解鎖 💰${pr.unlockCost}`}
+              </button>
+            `;
+            item.querySelector("button").addEventListener("click", () => {
+              const res = pb.selectPegPreset(pr.id);
+              if (res.ok) { sound.playSwap(); renderUpgradeModal(); renderMap(); }
+            });
+            pList.appendChild(item);
+          });
+          pGroup.appendChild(pList);
+          box.appendChild(pGroup);
         } else {
           const list = document.createElement("div");
           list.className = "upgrade-list";
@@ -762,7 +897,7 @@
               </div>
               <div class="upgrade-info">
                 <div class="upgrade-title">${p.name} <span class="lv-pill${active ? " lv-pill--green" : ""}">${p.skillName}</span></div>
-                <div class="upgrade-desc">${p.desc}<br/><span style="color:var(--accent);font-weight:900;">🧤 守門被動「${p.keeperTitle}」：</span>${p.keeperDesc}</div>
+                <div class="upgrade-desc">${p.desc}</div>
               </div>
               <button class="g-btn ${active ? "g-btn--green" : "g-btn--blue"} g-btn--sm">${active ? "出戰中" : "出戰"}</button>
             `;
@@ -783,12 +918,13 @@
       }).then(() => {
         engine = new BubbleGame.GameEngine(canvas, loader, sound, {
           onThemeChange: (theme) => { updateThemeIcons(theme); renderMap(); },
-          onOpenPinballEditor: () => openPinballModal(),
+          onOpenPinballEditor: () => enterPinballEditMode(),
+          onPinballSlotClick: (slotId) => renderPinballEditSlot(slotId),
           onOpenMap: () => {
             document.getElementById("result-modal").classList.add("hidden");
             document.getElementById("pause-modal").classList.add("hidden");
-            document.getElementById("pinball-modal").classList.add("hidden");
-            document.getElementById("btn-claim-early").classList.add("hidden");
+            document.getElementById("pb-edit-bar").classList.add("hidden");
+            document.getElementById("btn-claim-win").classList.add("hidden");
             document.getElementById("btn-fast-settle").classList.add("hidden");
             document.getElementById("map-screen").classList.remove("hidden");
             renderMap();
@@ -797,32 +933,33 @@
             document.getElementById("hud-stage").textContent = hud.stageCfg.id;
             document.getElementById("hud-coins").textContent = hud.coins;
 
-            const fmt = BubbleGame.formatScore || ((n) => String(n));
+            // Objective pill（右側 3D 落洞彈珠台目標分數）
+            const fmt = BubbleGame.formatScore || ((v) => String(v));
             const objEl = document.getElementById("hud-obj");
-            if (hud.stageCfg.mode === "boss" && hud.boss) objEl.textContent = `👑 ${hud.boss.hp}/${hud.boss.maxHp}`;
-            else objEl.textContent = `🎰 ${fmt(hud.score)}/${fmt(hud.stageCfg.targetScore)}`;
+            if (hud.stageCfg.mode === "boss" && hud.boss) {
+              const pct = Math.min(100, Math.floor((hud.bossCannonCharge / hud.bossCannonThreshold) * 100));
+              objEl.textContent = `👑 ${hud.boss.hp}/${hud.boss.maxHp} · 💥${pct}%`;
+            } else {
+              objEl.textContent = `🎰 ${fmt(hud.score)} / ${fmt(hud.stageCfg.targetScore)}`;
+            }
 
-            const claimBtn = document.getElementById("btn-claim-early");
-            if (claimBtn) claimBtn.classList.toggle("hidden", !hud.canClaimEarly);
-            const fastBtn = document.getElementById("btn-fast-settle");
-            if (fastBtn) {
-              fastBtn.classList.toggle("hidden", !hud.settling);
-              fastBtn.textContent = hud.settlingFast ? "⏩ ×3 快轉中…" : "⏩ 結算中 · 點此 ×3 快轉";
+            // Dual-cabinet early claim & 3x fast settle buttons
+            const btnClaim = document.getElementById("btn-claim-win");
+            const btnFast = document.getElementById("btn-fast-settle");
+            if (btnClaim) btnClaim.classList.toggle("hidden", !hud.canClaimEarly);
+            if (btnFast) {
+              btnFast.classList.toggle("hidden", !hud.settling);
+              btnFast.textContent = hud.settlingFast ? "⏩ 3× 加速中..." : "⏩ 3× 快轉結算";
             }
 
             // Ammo / Timer pill
             const ammoEl = document.getElementById("hud-ammo");
-            if (hud.stageCfg.mode === "timed") {
-              ammoEl.textContent = `⏱️ ${hud.timeLeft}s`;
-              ammoEl.style.color = hud.timeLeft <= 10 ? "#ef4444" : "";
-            } else {
-              ammoEl.textContent = `🫧 ${hud.shotsLeft}`;
-              ammoEl.style.color = hud.shotsLeft <= 4 ? "#ef4444" : "";
-            }
+            if (hud.stageCfg.mode === "timed") ammoEl.textContent = `⏱️ ${hud.timeLeft}s`;
+            else ammoEl.textContent = `🫧 ${hud.shotsLeft}`;
 
             // Pet Skill Button
             const skillBtn = document.getElementById("btn-pet-skill");
-            const pct = Math.min(100, Math.floor(hud.petSkillCharge));
+            const pct = Math.floor(hud.petSkillCharge);
             document.getElementById("pet-skill-fill").style.width = pct + "%";
             const sk = BubbleGame.PET_SKILLS[hud.petId];
             if (pct >= 100) {
@@ -836,20 +973,16 @@
           onStageEnd: (res) => {
             const modal = document.getElementById("result-modal");
             document.getElementById("pause-modal").classList.add("hidden");
-            document.getElementById("pinball-modal").classList.add("hidden");
-            document.getElementById("btn-claim-early").classList.add("hidden");
-            document.getElementById("btn-fast-settle").classList.add("hidden");
             const ribbon = document.getElementById("result-ribbon");
             ribbon.className = "modal-ribbon " + (res.win ? "modal-ribbon--victory" : "modal-ribbon--defeat");
             document.getElementById("result-title").textContent = res.win ? "🎉 關卡過關！" : "💦 差一點點！";
             document.getElementById("result-subtitle").textContent = res.win
               ? `W1-${res.stageCfg.id} ${res.stageCfg.name}`
-              : "調整彈珠台機關或強化天賦後再挑戰";
+              : "強化天賦或調整徽章後再挑戰";
             document.getElementById("result-mascot").src =
               `assets/sliced/characters/${engine.petId}/${res.win ? "06_victory" : "09_danger"}.png`;
 
-            const fmt = BubbleGame.formatScore || ((n) => String(n));
-            document.getElementById("res-score").textContent = fmt(res.score);
+            document.getElementById("res-score").textContent = (BubbleGame.formatScore ? BubbleGame.formatScore(res.score) : res.score);
             document.getElementById("res-coins").textContent = `+${res.coins}`;
             document.getElementById("res-combo").textContent = `${res.maxCombo} 連擊`;
             document.getElementById("res-stage").textContent = `W1-${res.stageCfg.id}`;
@@ -1104,34 +1237,105 @@
         showToast("🎉 已解鎖全 10 關（含 Boss），並送 500 金幣！");
       });
 
-      // Pinball Editor Modal & Dual-Cabinet Floating Buttons
-      ["btn-open-pinball", "btn-map-pinball", "btn-sp-pinball"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener("click", () => openPinballModal());
-      });
-      document.getElementById("btn-close-pinball").addEventListener("click", () => {
-        document.getElementById("pinball-modal").classList.add("hidden");
-        BubbleGame.PinballEditor && BubbleGame.PinballEditor.resetSelection();
-        renderMap();
+      // --- 3D 彈珠台插槽即時編輯模式 ---
+      let editingSlotId = "mh_2";
+      function enterPinballEditMode() {
+        if (!engine || !engine.pinball || engine.state !== "playing") return;
+        engine.setPinballEditMode(true);
+        document.getElementById("pb-edit-bar").classList.remove("hidden");
+        renderPinballEditSlot(editingSlotId || "mh_2");
+      }
+      function exitPinballEditMode() {
+        if (!engine) return;
+        engine.setPinballEditMode(false);
+        if (engine.pinball) engine.pinball.setSelectedSlot(null);
+        document.getElementById("pb-edit-bar").classList.add("hidden");
         syncPauseState();
+      }
+      function renderPinballEditSlot(slotId) {
+        if (!engine || !engine.pinball) return;
+        const PB = BubbleGame.Pinball;
+        const slot = PB.SLOT_BY_ID[slotId] || PB.ALL_SLOTS[0];
+        editingSlotId = slot.slotId;
+        engine.pinball.setSelectedSlot(slot.slotId);
+
+        const pbState = engine.pinball.state;
+        const curItemId = pbState.data.loadout[slot.slotId];
+        const curDef = curItemId ? PB.ITEM_CATALOG[curItemId] : null;
+        document.getElementById("pb-edit-slot-title").textContent =
+          `🔧 ${slot.label}（目前：${curDef ? `${curDef.emoji || ""} ${curDef.name}` : "空槽"}）`;
+        document.getElementById("pb-edit-slot-sub").textContent =
+          slot.required ? "底層結算洞為必填插槽，可隨時切換不同功能洞" : "點選下方零件立即裝配，或點擊 3D 機台切換其他發光槽位";
+
+        const choicesEl = document.getElementById("pb-edit-choices");
+        choicesEl.innerHTML = "";
+
+        if (!slot.required) {
+          const emptyBtn = document.createElement("button");
+          emptyBtn.type = "button";
+          emptyBtn.className = "pb-choice-chip" + (!curItemId ? " active" : "");
+          emptyBtn.textContent = "⬜ 卸下留空";
+          emptyBtn.addEventListener("click", () => {
+            const res = engine.pinball.equipSlot(slot.slotId, null);
+            if (res.ok) { sound.playSwap(); renderPinballEditSlot(slot.slotId); }
+          });
+          choicesEl.appendChild(emptyBtn);
+        }
+
+        Object.values(PB.ITEM_CATALOG)
+          .filter((def) => def.tags.some((t) => slot.accept.includes(t)))
+          .forEach((def) => {
+            const isCur = curItemId === def.id;
+            const avail = pbState.getAvailableCount(def.id);
+            const owned = pbState.data.ownedItems[def.id];
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "pb-choice-chip" + (isCur ? " active" : "");
+            btn.disabled = !isCur && avail <= 0;
+            btn.textContent = isCur
+              ? `${def.emoji || ""} ${def.name} (已裝 Lv.${owned ? owned.lv : 1})`
+              : avail > 0
+              ? `${def.emoji || ""} ${def.name} (可用×${avail})`
+              : `${def.emoji || ""} ${def.name} (無庫存)`;
+            btn.addEventListener("click", () => {
+              const res = engine.pinball.equipSlot(slot.slotId, def.id);
+              if (res.ok) { sound.playSwap(); renderPinballEditSlot(slot.slotId); }
+              else showToast(res.reason || "無法裝配");
+            });
+            choicesEl.appendChild(btn);
+          });
+      }
+
+      document.getElementById("btn-toggle-pb-edit").addEventListener("click", () => {
+        if (!engine) return;
+        if (engine.pinballEditMode) exitPinballEditMode();
+        else enterPinballEditMode();
       });
-      document.getElementById("btn-claim-early").addEventListener("click", () => {
-        if (engine) engine.claimEarlyVictory();
+      document.getElementById("btn-pb-edit-done").addEventListener("click", exitPinballEditMode);
+      document.getElementById("btn-pb-open-shop").addEventListener("click", () => {
+        exitPinballEditMode();
+        openUpgradeModal("pinball");
+      });
+      document.getElementById("btn-claim-win").addEventListener("click", () => {
+        if (engine && engine.claimEarlyVictory()) {
+          document.getElementById("btn-claim-win").classList.add("hidden");
+        }
       });
       document.getElementById("btn-fast-settle").addEventListener("click", () => {
-        if (engine) engine.toggleFastSettle();
+        engine && engine.toggleFastSettle();
       });
 
       document.getElementById("btn-reset-save").addEventListener("click", () => {
         openConfirm({
           title: "⚠️ 清除存檔",
-          message: "確定要清除所有金幣、彈珠台機關、天賦、徽章與關卡星數嗎？此動作無法復原。",
+          message: "確定要清除所有金幣、天賦、徽章、彈珠台構築與關卡星數嗎？此動作無法復原。",
           okText: "確定清除",
           onOk: () => {
             try {
               localStorage.removeItem("bubble_incremental_save_v3");
               localStorage.removeItem("bubble_incremental_save_v2");
               localStorage.removeItem("bubble_incremental_phase1_save_v1");
+              localStorage.removeItem("bubble_pinball_state_v1");
             } catch (e) {}
             location.reload();
           },

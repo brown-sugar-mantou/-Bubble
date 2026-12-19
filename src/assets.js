@@ -96,6 +96,16 @@
     }
   }
 
+
+  for (const name of [
+    "gadget_mushroom", "gadget_shell_splitter", "gadget_rainbow_arch",
+    "gadget_lightning_pin", "gadget_coin_wheel", "gadget_vortex",
+    "gadget_pearl_peg", "gadget_flipper", "gadget_fever_trampoline",
+    "ball_soda", "ball_gold", "ball_aqua", "ball_bomb", "ball_rainbow", "ball_starfish",
+  ]) {
+    IMAGE_MANIFEST[`pinball_${name}`] = `assets/sliced/pinball/${name}.png`;
+  }
+
   class AssetLoader {
     constructor() {
       this.images = {};

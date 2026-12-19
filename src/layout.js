@@ -1,153 +1,142 @@
-// 雙機台響應式排版計算器（PC/平板左右並排 vs 手機直立等比 3:4 上下分割）
+// src/layout.js
+// 雙機台響應式佈局引擎：桌機寬螢幕「左 2D 泡泡 × 右 3D 彈珠台」、手機直立「上 3D 彈珠台 × 下 2D 泡泡」
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
 
-  const LW = 600;
-  const LH = 800;
+  const LEFT_W = 600;
+  const LEFT_H = 800;
+  const RIGHT_W = 540;
+  const RIGHT_H = 720;
 
-  function computeLayout(viewW, viewH) {
-    const PW = BubbleGame.PW || 540;
-    const PH = BubbleGame.PH || 720;
-    const aspect = viewW / Math.max(1, viewH);
+  function computeLayout(vw, vh) {
+    const isNarrow = vw <= 520;
+    const isSideBySide = vw >= 760 && vw / vh >= 1.02;
 
-    // 寬螢幕與平板橫向：左右並排（aspect >= 1.12）
-    if (aspect >= 1.12 && viewW >= 720) {
+    if (isSideBySide) {
       const topPad = 68;
       const botPad = 68;
-      const sidePad = Math.max(14, Math.min(36, viewW * 0.025));
-      const tubeGap = Math.max(40, Math.min(84, viewW * 0.055));
-      const availW = viewW - sidePad * 2 - tubeGap;
-      const availH = Math.max(320, viewH - topPad - botPad);
+      const sidePad = 18;
+      const gap = Math.max(32, Math.min(72, vw * 0.045));
+      const availW = Math.max(320, vw - sidePad * 2 - gap);
+      const availH = Math.max(320, vh - topPad - botPad);
 
-      // 左右皆為 3:4，取等高縮放讓兩台機台視覺對齊
-      const cabH = Math.min(availH, (availW * 0.5) / 0.75);
-      const cabW = cabH * 0.75;
-      const totalW = cabW * 2 + tubeGap;
-      const startX = (viewW - totalW) / 2;
-      const startY = topPad + (availH - cabH) / 2;
+      // 左右皆為 3:4，並排總寬比例 = 0.75 + 0.75 = 1.5
+      const hFromW = availW / 1.5;
+      const stageH = Math.min(availH, hFromW);
+      const leftScale = stageH / LEFT_H;
+      const leftW = LEFT_W * leftScale;
+      const leftH = LEFT_H * leftScale;
 
-      const left = { x: startX, y: startY, w: cabW, h: cabH, scale: cabW / LW, lw: LW, lh: LH };
-      const right = { x: startX + cabW + tubeGap, y: startY, w: cabW, h: cabH, scale: cabW / PW, lw: PW, lh: PH };
+      const rightScale = stageH / RIGHT_H;
+      const rightW = RIGHT_W * rightScale;
+      const rightH = RIGHT_H * rightScale;
 
-      // 蘇打傳送管：從左機台右上吸口 → 弧線 → 右機台頂部中央噴射口
-      const sx = left.x + left.w - 6;
-      const sy = left.y + left.h * 0.16;
-      const ex = right.x + right.w * 0.5;
-      const ey = right.y + right.h * 0.045;
+      const totalW = leftW + gap + rightW;
+      const startX = (vw - totalW) / 2;
+      const startY = topPad + (availH - stageH) / 2;
+
+      const left = { x: startX, y: startY, w: leftW, h: leftH, scale: leftScale };
+      const right = { x: startX + leftW + gap, y: startY, w: rightW, h: rightH, scale: rightScale };
+
+      // 左→右 蘇打傳送管（由左盤面右上方接到右 3D 機台左上進球口）
       const tube = {
-        sx, sy,
-        c1x: sx + tubeGap * 0.9, c1y: sy - Math.min(90, cabH * 0.14),
-        c2x: ex - right.w * 0.28, c2y: ey - Math.min(54, cabH * 0.08),
-        ex, ey,
+        sx: left.x + left.w * 0.94,
+        sy: left.y + left.h * 0.24,
+        c1x: left.x + left.w + gap * 0.45,
+        c1y: left.y + left.h * 0.04,
+        c2x: right.x - gap * 0.15,
+        c2y: right.y + right.h * 0.02,
+        ex: right.x + right.w * 0.22,
+        ey: right.y + right.h * 0.12,
       };
 
-      // 回流細管：從右機台右下 → 左機台底部砲台旁
-      const rsx = right.x + right.w * 0.85;
-      const rsy = right.y + right.h - 4;
-      const rex = left.x + left.w - 18;
-      const rey = left.y + left.h * 0.86;
+      // 右→左 回流管（底部回充 +1 球／染炸彈）
       const returnTube = {
-        sx: rsx, sy: rsy,
-        c1x: rsx - right.w * 0.35, c1y: rsy + 38,
-        c2x: rex + tubeGap * 0.8, c2y: rey + 28,
-        ex: rex, ey: rey,
+        sx: right.x + right.w * 0.18,
+        sy: right.y + right.h * 0.86,
+        c1x: right.x - gap * 0.2,
+        c1y: right.y + right.h * 0.96,
+        c2x: left.x + left.w + gap * 0.2,
+        c2y: left.y + left.h * 0.94,
+        ex: left.x + left.w * 0.78,
+        ey: left.y + left.h * 0.84,
       };
 
-      return { mode: "side-by-side", left, right, tube, returnTube, isCompact: false };
+      return { mode: "side", isCompact: false, left, right, tube, returnTube };
     }
 
-    // 手機直立／窄螢幕：上方等比 3:4 彈珠台 ＋ 下方等比 3:4 泡泡機台
-    const isShort = viewH < 720;
-    const isNarrow = viewW <= 520;
-    const topPad = isNarrow ? 84 : 68;
-    const botPad = isNarrow ? 60 : 68;
-    const midGap = isShort ? 6 : 10;
-    const sidePad = isNarrow ? 8 : 16;
-    const availH = Math.max(320, viewH - topPad - botPad - midGap);
+    // 手機／直立平板：上 33% 3D 彈珠台 ＋ 下 67% 2D 泡泡射擊區
+    const topPad = isNarrow ? 94 : 74;
+    const botPad = isNarrow ? 64 : 70;
+    const midGap = 10;
+    const availH = Math.max(360, vh - topPad - botPad - midGap);
 
-    // 優先確保下方泡泡機台好瞄準（佔約 65%–70%），上方彈珠台維持 3:4 不拉伸
-    const topRatio = isShort ? 0.28 : 0.33;
-    const maxTopH = availH * topRatio;
-    const maxBotH = availH - maxTopH;
-
-    const topH = Math.min(maxTopH, (viewW - sidePad * 2) * 0.62 / 0.75);
-    const topW = topH * 0.75;
-    const botH = Math.min(maxBotH, (viewW - sidePad * 2) / 0.75);
-    const botW = botH * 0.75;
-
-    const usedH = topH + midGap + botH;
-    const startY = topPad + (availH - usedH) / 2;
-
+    const rightH = Math.max(150, Math.min(availH * 0.34, 290));
+    const rightW = Math.min(vw - 24, rightH * 1.08);
+    const rightScale = rightH / RIGHT_H;
     const right = {
-      x: (viewW - topW) / 2,
-      y: startY,
-      w: topW,
-      h: topH,
-      scale: topW / PW,
-      lw: PW,
-      lh: PH,
+      x: (vw - rightW) / 2,
+      y: topPad,
+      w: rightW,
+      h: rightH,
+      scale: rightScale,
     };
+
+    const leftAvailH = availH - rightH;
+    const leftScale = Math.min((vw - 12) / LEFT_W, leftAvailH / LEFT_H);
+    const leftW = LEFT_W * leftScale;
+    const leftH = LEFT_H * leftScale;
     const left = {
-      x: (viewW - botW) / 2,
-      y: startY + topH + midGap,
-      w: botW,
-      h: botH,
-      scale: botW / LW,
-      lw: LW,
-      lh: LH,
+      x: (vw - leftW) / 2,
+      y: topPad + rightH + midGap + (leftAvailH - leftH) / 2,
+      w: leftW,
+      h: leftH,
+      scale: leftScale,
     };
 
-    // 蘇打傳送管：沿左側弧線從泡泡盤面左上角 → 上方彈珠台頂部
-    const sx = left.x + 10;
-    const sy = left.y + left.h * 0.08;
-    const ex = right.x + right.w * 0.5;
-    const ey = right.y + right.h * 0.05;
     const tube = {
-      sx, sy,
-      c1x: Math.max(8, right.x - 42), c1y: sy - 24,
-      c2x: Math.max(12, right.x - 28), c2y: ey - 10,
-      ex, ey,
+      sx: left.x + left.w * 0.88,
+      sy: left.y + left.h * 0.10,
+      c1x: Math.min(vw - 10, left.x + left.w + 20),
+      c1y: left.y - 10,
+      c2x: right.x + right.w * 0.12,
+      c2y: right.y + right.h * 0.65,
+      ex: right.x + right.w * 0.24,
+      ey: right.y + right.h * 0.16,
     };
 
-    const rsx = right.x + right.w - 4;
-    const rsy = right.y + right.h * 0.9;
-    const rex = left.x + left.w - 14;
-    const rey = left.y + left.h * 0.84;
     const returnTube = {
-      sx: rsx, sy: rsy,
-      c1x: Math.min(viewW - 8, right.x + right.w + 34), c1y: rsy + 30,
-      c2x: Math.min(viewW - 8, left.x + left.w + 18), c2y: rey - 40,
-      ex: rex, ey: rey,
+      sx: right.x + right.w * 0.78,
+      sy: right.y + right.h * 0.88,
+      c1x: right.x + right.w + 14,
+      c1y: right.y + right.h + 18,
+      c2x: left.x + left.w * 0.92,
+      c2y: left.y + left.h * 0.52,
+      ex: left.x + left.w * 0.75,
+      ey: left.y + left.h * 0.85,
     };
 
-    return { mode: "stacked", left, right, tube, returnTube, isCompact: true };
+    return { mode: "stacked", isCompact: true, left, right, tube, returnTube };
   }
 
-  function evalBezier(t, tube) {
+  function evalBezier(t, b) {
     const u = 1 - t;
     const tt = t * t;
     const uu = u * u;
     const uuu = uu * u;
     const ttt = tt * t;
     return {
-      x: uuu * tube.sx + 3 * uu * t * tube.c1x + 3 * u * tt * tube.c2x + ttt * tube.ex,
-      y: uuu * tube.sy + 3 * uu * t * tube.c1y + 3 * u * tt * tube.c2y + ttt * tube.ey,
+      x: uuu * b.sx + 3 * uu * t * b.c1x + 3 * u * tt * b.c2x + ttt * b.ex,
+      y: uuu * b.sy + 3 * uu * t * b.c1y + 3 * u * tt * b.c2y + ttt * b.ey,
     };
   }
 
-  function pointInRect(px, py, r) {
-    return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+  function rectToScreen(lx, ly, rect) {
+    return {
+      x: rect.x + lx * rect.scale,
+      y: rect.y + ly * rect.scale,
+    };
   }
 
-  function screenToRect(px, py, r) {
-    return { x: (px - r.x) / r.scale, y: (py - r.y) / r.scale };
-  }
-
-  function rectToScreen(lx, ly, r) {
-    return { x: r.x + lx * r.scale, y: r.y + ly * r.scale };
-  }
-
-  BubbleGame.Layout = {
-    LW, LH, computeLayout, evalBezier, pointInRect, screenToRect, rectToScreen,
-  };
+  BubbleGame.Layout = { computeLayout, evalBezier, rectToScreen, LEFT_W, LEFT_H, RIGHT_W, RIGHT_H };
 })(window);
