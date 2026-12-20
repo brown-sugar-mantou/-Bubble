@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """把程式碼裡舊的鮮豔色（Tailwind 系）換成 V5 柔和色系。可重複執行，已替換過的不會再變。
 
-用法：python3 tools/palette_v5.py src/game.js index.html src/style.css src/pinball/*.js src/data.js
+用法：python3 tools/palette_v5.py src/game/*.js index.html src/style.css src/pinball/*.js src/data.js
 """
 import re,sys,collections
 # 舊色 → V5 色。標 * 的為 V5 美術自己用過的同一組替換；其餘取最接近的 V5 色族
