@@ -13,14 +13,21 @@
       this.view = null;
 
       if (container && THREE) {
-        this.view = new Pinball.PinballView3D({
-          container,
-          THREE,
-          bus: this.bus,
-          sim: this.sim,
-          onSlotClick,
-          gltfLoader,
-        });
+        try {
+          this.view = new Pinball.PinballView3D({
+            container,
+            THREE,
+            bus: this.bus,
+            sim: this.sim,
+            onSlotClick,
+            gltfLoader,
+          });
+        } catch (err) {
+          // WebGL 無法建立時退回背景計分模式，避免整個遊戲無法啟動
+          console.warn("[Pinball] 3D 渲染器初始化失敗，改用背景計分模式：", err);
+          this.view = null;
+          container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:12px;text-align:center;color:#f6ebd2;font-weight:800;font-size:13px;background:rgba(38,42,60,0.78);border-radius:18px;">⚠️ 此裝置不支援 WebGL 3D，彈珠台將以背景模式自動計分</div>';
+        }
       }
     }
 

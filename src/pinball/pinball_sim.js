@@ -13,6 +13,11 @@
   const JELLY_RESTITUTION = 1.12;
   const CAPTURE_DURATION = 0.16;
   const MAX_BALL_MULT = 64;
+  // 安全網：彈珠在台面上存活超過此秒數仍未落洞，強制收進最近的底洞，避免結算永遠等不到結束
+  const MAX_BALL_LIFETIME = 30;
+  // 局中重建盤面時，同一插槽、同一道具要保留的局內成長狀態
+  const HOLE_RUN_FIELDS = ["runBonusScore", "runMult", "chargeCount", "chargeRatio", "storedScore", "preheatMult", "bingoLit", "shellOpenUntil", "ammoGrantedCount", "hitCount"];
+  const GADGET_RUN_FIELDS = ["runMultBonus", "rotorAngle", "rotorHits"];
 
   const PET_GOALIE_STATS = Object.freeze({
     cat:     { speed: 9.2, chanceBonus: 0.14, bounceVy: -11.2, passiveLabel: "敏捷貓掌!" },
@@ -44,9 +49,80 @@
       this._rebuildGoalies();
 
       this.bus.on(Pinball.EVENTS.BOARD_REBUILT, ({ runtimeBoard }) => {
+        const oldBoard = this.board;
         this.board = runtimeBoard;
+        if (oldBoard && oldBoard !== runtimeBoard) this._migrateRunState(oldBoard, runtimeBoard);
         this._rebuildGoalies();
       });
+    }
+
+    /**
+     * 局中編輯插槽會重建整個盤面：把舊盤面的局內狀態與台上彈珠接到新盤面，
+     * 否則被大砲吸住的彈珠會永遠卡住（hasActiveBalls 恆為 true → 結算卡死）。
+     */
+    _migrateRunState(oldBoard, newBoard) {
+      const newHoleBySlot = new Map(newBoard.holes.map((h) => [h.slotId, h]));
+      const newGadgetBySlot = new Map(newBoard.gadgets.map((g) => [g.slotId, g]));
+
+      for (const oh of oldBoard.holes) {
+        const nh = newHoleBySlot.get(oh.slotId);
+        if (!nh) continue;
+        nh.lockedTurns = oh.lockedTurns || 0; // Boss 的封鎖不能靠換道具解除
+        if (nh.itemId === oh.itemId) {
+          for (const k of HOLE_RUN_FIELDS) nh[k] = oh[k];
+          if (nh.effect === "capacitor" && oh.state === "CHARGING") nh.state = "CHARGING";
+        }
+        nh.labelDirty = true;
+      }
+      for (const og of oldBoard.gadgets) {
+        const ng = newGadgetBySlot.get(og.slotId);
+        if (!ng) continue;
+        ng.lockedTurns = og.lockedTurns || 0;
+        if (ng.itemId === og.itemId) for (const k of GADGET_RUN_FIELDS) ng[k] = og[k];
+      }
+
+      const sameHole = (oh) => {
+        const nh = oh && newHoleBySlot.get(oh.slotId);
+        return nh && nh.itemId === oh.itemId ? nh : null;
+      };
+
+      // 正在落洞動畫中的彈珠：改指向新洞；洞被換掉就放開讓它繼續落下
+      for (const ball of this.balls) {
+        if (!ball.capturing) continue;
+        const nh = sameHole(ball.capturing.hole);
+        if (nh) ball.capturing.hole = nh;
+        else this._releaseBall(ball);
+      }
+
+      // 被大砲吸住的彈珠：把發射佇列搬到新大砲；大砲被換掉就直接放開
+      for (const oh of oldBoard.holes) {
+        const q = oh.cannonQueue;
+        if (!q) continue;
+        const nh = sameHole(oh);
+        const target = nh && (sameHole(q.targetHole) || this._findBestTargetHole(nh));
+        if (nh && target) {
+          nh.cannonQueue = { ball: q.ball, targetHole: target, timer: q.timer };
+          nh.state = "ARMED";
+          nh.aimTargetSlotId = target.slotId;
+        } else {
+          this._releaseBall(q.ball);
+        }
+      }
+    }
+
+    _releaseBall(ball) {
+      ball.capturing = null;
+      ball.heldByCannon = false;
+      ball.vx = (Math.random() - 0.5) * 2.4;
+      ball.vy = 2.5;
+      ball.ghostUntil = this.time + 0.3;
+    }
+
+    _isHeldByAnyCannon(ball) {
+      for (const h of this.board.holes) {
+        if (h.cannonQueue && h.cannonQueue.ball === ball) return true;
+      }
+      return false;
     }
 
     _rebuildGoalies() {
@@ -198,6 +274,7 @@
         splitsUsed: opts.splitsUsed || 0,
         portalUsed: opts.portalUsed || 0,
         cannonUsed: opts.cannonUsed || 0,
+        spawnedAt: this.time,
         ghostUntil: opts.ghostDuration ? this.time + opts.ghostDuration : 0,
         magnetBoostUntil: 0,
         prismGuideUntil: 0,
@@ -243,7 +320,12 @@
       const trampOn = this.isTrampolineActive();
 
       for (const ball of this.balls) {
-        if (ball.removed || ball.heldByCannon) continue;
+        if (ball.removed) continue;
+        if (ball.heldByCannon) {
+          // 自我修復：沒有任何大砲持有它時立即放開，避免永久卡住
+          if (!this._isHeldByAnyCannon(ball)) this._releaseBall(ball);
+          else continue;
+        }
 
         if (ball.capturing) {
           ball.capturing.elapsed += dt * (this.rushGravity ? 2.0 : 1.0);
@@ -322,7 +404,8 @@
 
         this._checkHoles(ball, dt, trampOn);
 
-        if (!ball.capturing && !ball.heldByCannon && ball.y > b.bottom + 0.35) {
+        const stale = this.time - (ball.spawnedAt || 0) > MAX_BALL_LIFETIME;
+        if (!ball.capturing && !ball.heldByCannon && (ball.y > b.bottom + 0.35 || stale)) {
           const nearest = this._findNearestBottomHole(ball.x);
           if (nearest) this._startCapture(ball, nearest);
           else ball.removed = true;

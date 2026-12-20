@@ -262,7 +262,8 @@
 
           <div class="modal-section">
             <div class="section-label"><span>進度管理</span></div>
-            <div class="settings-row">
+            <!-- 開發測試用：只在網址加上 ?debug 時顯示 -->
+            <div class="settings-row" id="row-unlock-all" style="display:none;">
               <span>🔓 測試解鎖全 10 關</span>
               <button class="g-btn g-btn--blue g-btn--sm" id="btn-unlock-all">一鍵解鎖</button>
             </div>
@@ -386,9 +387,9 @@
     <div id="toast-banner" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/DRACOLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="src/vendor/three.min.js"></script>
+  <script src="src/vendor/DRACOLoader.js"></script>
+  <script src="src/vendor/GLTFLoader.js"></script>
   <script src="src/data.js"></script>
   <script src="src/layout.js"></script>
   <script src="src/audio.js"></script>
@@ -1500,8 +1501,10 @@
         engine && engine.persist();
       });
 
+      const DEBUG_TOOLS = new URLSearchParams(location.search).has("debug");
+      if (DEBUG_TOOLS) document.getElementById("row-unlock-all").style.display = "";
       document.getElementById("btn-unlock-all").addEventListener("click", () => {
-        if (!engine) return;
+        if (!engine || !DEBUG_TOOLS) return;
         engine.save.unlockedStage = BubbleGame.STAGES.length;
         engine.save.coins += 500;
         engine.persist();

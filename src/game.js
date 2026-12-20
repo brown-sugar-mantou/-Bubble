@@ -309,35 +309,11 @@
       return t;
     }
 
-    defaultPinballSave() {
-      const layout = (BubbleGame.DEFAULT_PINBALL_LAYOUT || []).slice(0, 12);
-      while (layout.length < 12) layout.push(null);
-      const owned = { bumper: 0, splitter: 0, mult_gate: 0, lightning: 0, coin_wheel: 0, whirlpool: 0 };
-      for (const id of layout) if (id && owned[id] != null) owned[id]++;
-      return {
-        pinballLayout: layout,
-        gadgetOwned: owned,
-        gadgetLevels: Object.assign({}, BubbleGame.DEFAULT_GADGET_LEVELS),
-        buckets: (BubbleGame.DEFAULT_BUCKETS || ["x1", "x2", "x5", "x2", "fever"]).slice(0, 5),
-        unlockedBuckets: ["x1", "fever"],
-        keeperLv: 1,
-      };
-    }
-
     loadSave() {
-      const pbDef = this.defaultPinballSave();
       try {
         const raw3 = localStorage.getItem(SAVE_KEY_V3);
         if (raw3) {
           const p = JSON.parse(raw3);
-          const layout = Array.isArray(p.pinballLayout) && p.pinballLayout.length === 12 ? p.pinballLayout.slice() : pbDef.pinballLayout;
-          const owned = Object.assign({}, pbDef.gadgetOwned, p.gadgetOwned || {});
-          // 確保已擺放數量不超過擁有數量
-          for (const id of layout) {
-            if (!id) continue;
-            const placed = layout.filter((x) => x === id).length;
-            if ((owned[id] || 0) < placed) owned[id] = placed;
-          }
           return {
             coins: p.coins ?? 120,
             unlockedStage: p.unlockedStage || 1,
@@ -349,12 +325,6 @@
             talents: Object.assign(this.defaultTalents(), p.talents || {}),
             unlockedBadges: Array.isArray(p.unlockedBadges) ? p.unlockedBadges : ["mb_fever_bombs", "mb_avalanche_fever"],
             equippedBadges: Array.isArray(p.equippedBadges) ? p.equippedBadges : ["mb_fever_bombs"],
-            pinballLayout: layout,
-            gadgetOwned: owned,
-            gadgetLevels: Object.assign({}, pbDef.gadgetLevels, p.gadgetLevels || {}),
-            buckets: Array.isArray(p.buckets) && p.buckets.length === 5 ? p.buckets.slice() : pbDef.buckets,
-            unlockedBuckets: Array.isArray(p.unlockedBuckets) ? Array.from(new Set(["x1", "fever", ...p.unlockedBuckets])) : pbDef.unlockedBuckets,
-            keeperLv: Math.max(1, Math.min(5, p.keeperLv || 1)),
           };
         }
         // Migrate from v2
@@ -372,7 +342,7 @@
             talents: Object.assign(this.defaultTalents(), p.talents || {}),
             unlockedBadges: Array.isArray(p.unlockedBadges) ? p.unlockedBadges : ["mb_fever_bombs", "mb_avalanche_fever"],
             equippedBadges: Array.isArray(p.equippedBadges) ? p.equippedBadges : ["mb_fever_bombs"],
-          }, pbDef);
+          });
         }
         // Migrate from v1
         const raw1 = localStorage.getItem(SAVE_KEY_V1);
@@ -396,7 +366,7 @@
             talents,
             unlockedBadges: ["mb_fever_bombs", "mb_avalanche_fever"],
             equippedBadges: ["mb_fever_bombs"],
-          }, pbDef);
+          });
         }
       } catch (e) {}
       return Object.assign({
@@ -410,7 +380,7 @@
         talents: this.defaultTalents(),
         unlockedBadges: ["mb_fever_bombs", "mb_avalanche_fever"],
         equippedBadges: ["mb_fever_bombs"],
-      }, pbDef);
+      });
     }
 
     persist() {
@@ -616,129 +586,6 @@
       if (this.pinballStageEl) {
         this.pinballStageEl.classList.toggle("editing", this.pinballEditMode);
       }
-    }
-
-    getGadgetOwned(id) {
-      return (this.save.gadgetOwned && this.save.gadgetOwned[id]) || 0;
-    }
-
-    getGadgetPlacedCount(id) {
-      return (this.save.pinballLayout || []).filter((x) => x === id).length;
-    }
-
-    getGadgetBuyCost(id) {
-      const def = BubbleGame.GADGET_DEFS.find((d) => d.id === id);
-      if (!def) return 9999;
-      const owned = this.getGadgetOwned(id);
-      return Math.round(def.buyCost * Math.pow(1.42, owned));
-    }
-
-    getGadgetUpgradeCost(id) {
-      const def = BubbleGame.GADGET_DEFS.find((d) => d.id === id);
-      if (!def) return 9999;
-      const lv = (this.save.gadgetLevels && this.save.gadgetLevels[id]) || 1;
-      return Math.round(def.upgradeBase * Math.pow(def.upgradeScale, lv - 1));
-    }
-
-    buyGadget(id) {
-      const def = BubbleGame.GADGET_DEFS.find((d) => d.id === id);
-      if (!def) return false;
-      const totalPlaced = this.save.pinballLayout.filter(Boolean).length;
-      if (this.getGadgetOwned(id) >= 6) return false;
-      const cost = this.getGadgetBuyCost(id);
-      if (this.save.coins < cost) return false;
-      this.save.coins -= cost;
-      this.save.gadgetOwned[id] = this.getGadgetOwned(id) + 1;
-      // 若有空插槽，自動放進第一個空槽
-      if (totalPlaced < 12) {
-        const emptyIdx = this.save.pinballLayout.indexOf(null);
-        if (emptyIdx >= 0) this.save.pinballLayout[emptyIdx] = id;
-      }
-      this.syncPinballConfig();
-      this.sound && this.sound.playUpgrade();
-      this.persist();
-      this.syncHUD(true);
-      return true;
-    }
-
-    upgradeGadget(id) {
-      const def = BubbleGame.GADGET_DEFS.find((d) => d.id === id);
-      if (!def) return false;
-      const lv = this.save.gadgetLevels[id] || 1;
-      if (lv >= def.maxLv) return false;
-      const cost = this.getGadgetUpgradeCost(id);
-      if (this.save.coins < cost) return false;
-      this.save.coins -= cost;
-      this.save.gadgetLevels[id] = lv + 1;
-      this.syncPinballConfig();
-      this.sound && this.sound.playUpgrade();
-      this.persist();
-      this.syncHUD(true);
-      return true;
-    }
-
-    swapPinballSlots(a, b) {
-      if (a === b || a < 0 || b < 0 || a >= 12 || b >= 12) return false;
-      const tmp = this.save.pinballLayout[a];
-      this.save.pinballLayout[a] = this.save.pinballLayout[b];
-      this.save.pinballLayout[b] = tmp;
-      this.syncPinballConfig();
-      this.sound && this.sound.playSwap();
-      this.persist();
-      return true;
-    }
-
-    assignGadgetToSlot(slotIdx, gadgetId) {
-      if (slotIdx < 0 || slotIdx >= 12) return false;
-      if (gadgetId === null) {
-        this.save.pinballLayout[slotIdx] = null;
-      } else {
-        const spare = this.getGadgetOwned(gadgetId) - this.getGadgetPlacedCount(gadgetId);
-        if (spare <= 0 && this.save.pinballLayout[slotIdx] !== gadgetId) return false;
-        this.save.pinballLayout[slotIdx] = gadgetId;
-      }
-      this.syncPinballConfig();
-      this.sound && this.sound.playSwap();
-      this.persist();
-      return true;
-    }
-
-    buyOrEquipBucket(slotIdx, bucketId) {
-      if (slotIdx !== 0 && slotIdx !== 4) return false;
-      const def = BubbleGame.BUCKET_DEFS.find((b) => b.id === bucketId && b.custom);
-      if (!def) return false;
-      if (!this.save.unlockedBuckets.includes(bucketId)) {
-        if (this.save.coins < def.unlockCost) return false;
-        this.save.coins -= def.unlockCost;
-        this.save.unlockedBuckets.push(bucketId);
-        this.sound && this.sound.playUpgrade();
-      } else {
-        this.sound && this.sound.playSwap();
-      }
-      this.save.buckets[slotIdx] = bucketId;
-      this.syncPinballConfig();
-      this.persist();
-      this.syncHUD(true);
-      return true;
-    }
-
-    getKeeperUpgradeCost() {
-      const lv = this.save.keeperLv || 1;
-      return Math.round(55 * Math.pow(1.75, lv - 1));
-    }
-
-    upgradeKeeper() {
-      const lv = this.save.keeperLv || 1;
-      if (lv >= 5) return false;
-      const cost = this.getKeeperUpgradeCost();
-      if (this.save.coins < cost) return false;
-      this.save.coins -= cost;
-      this.save.keeperLv = lv + 1;
-      this.syncPinballConfig();
-      this.sound && this.sound.playUpgrade();
-      this.persist();
-      this.syncHUD(true);
-      return true;
     }
 
     setPetPose(pose, duration = 0.6) {

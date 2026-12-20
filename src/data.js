@@ -1,10 +1,6 @@
-// World 1 關卡配置、雙機台彈珠／機關／插槽／鄰接協同／得分桶、12 格天賦樹、魔法徽章與 4 隻寵物資料
+// World 1 關卡配置、雙機台彈珠、12 格天賦樹、魔法徽章與 4 隻寵物資料
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
-
-  const PW = 540; // 彈珠台固定邏輯寬度（3:4，與左機台 600×800 同比例）
-  const PH = 720; // 彈珠台固定邏輯高度
-  const ADJACENCY_DIST = 165;
 
   function formatScore(n) {
     const v = Math.floor(Number(n) || 0);
@@ -52,150 +48,6 @@
       color: "#fde047", core: "#ffffff", glow: "rgba(253, 224, 71, 0.72)",
       bubbleKey: "bubble_rescue_starfish",
     },
-  };
-
-  // 12 格交錯插槽（4 排：3-4-2-3，座標對應 PW=540, PH=720）
-  const PINBALL_SLOTS = [
-    // 上層：高流量入口（適合分裂器、倍率門）
-    { id: 0, x: 135, y: 152, zone: "top" },
-    { id: 1, x: 270, y: 146, zone: "top" },
-    { id: 2, x: 405, y: 152, zone: "top" },
-    // 中上層：核心反應爐
-    { id: 3, x: 96, y: 264, zone: "mid" },
-    { id: 4, x: 212, y: 264, zone: "mid" },
-    { id: 5, x: 328, y: 264, zone: "mid" },
-    { id: 6, x: 444, y: 264, zone: "mid" },
-    // 中下層：交匯放大區
-    { id: 7, x: 184, y: 374, zone: "mid" },
-    { id: 8, x: 356, y: 374, zone: "mid" },
-    // 下層：回收與導流區
-    { id: 9, x: 122, y: 472, zone: "low" },
-    { id: 10, x: 270, y: 476, zone: "low" },
-    { id: 11, x: 418, y: 472, zone: "low" },
-  ];
-
-  // 預先計算相鄰插槽表（避免每幀算距離）
-  const SLOT_NEIGHBORS = PINBALL_SLOTS.map((a) =>
-    PINBALL_SLOTS
-      .filter((b) => b.id !== a.id && Math.hypot(a.x - b.x, a.y - b.y) <= ADJACENCY_DIST)
-      .map((b) => b.id)
-  );
-
-  // 6 種可擺放彈珠台機關
-  const GADGET_DEFS = [
-    {
-      id: "bumper", name: "蘇打蘑菇", emoji: "🍄", role: "彈跳得分",
-      shape: "circle", r: 28,
-      color: "#fb7185", accent: "#fff1f2", badge: "assets/sliced/ui/badges/badge_bomb_1.png",
-      maxLv: 5, buyCost: 45, upgradeBase: 40, upgradeScale: 1.7,
-      baseScore: (lv) => 32 + (lv - 1) * 20,
-      desc: (lv) => `高彈性反彈並使該球基礎分 +${32 + (Math.max(1, lv) - 1) * 20}`,
-    },
-    {
-      id: "splitter", name: "貝殼分裂器", emoji: "🐚", role: "球海核心",
-      shape: "gate", w: 72, h: 18,
-      color: "#22d3ee", accent: "#ecfeff", badge: "assets/sliced/ui/badges/badge_avalanche_1.png",
-      maxLv: 5, buyCost: 80, upgradeBase: 65, upgradeScale: 1.75,
-      maxSplits: (lv) => 1 + (lv >= 4 ? 1 : 0),
-      inheritRatio: (lv) => Math.min(0.9, 0.55 + (lv - 1) * 0.08),
-      desc: (lv) => {
-        const l = Math.max(1, lv);
-        return `經過時分裂為 2 顆（每球限 ${1 + (l >= 4 ? 1 : 0)} 次，子球繼承 ${Math.round(Math.min(0.9, 0.55 + (l - 1) * 0.08) * 100)}% 倍率）`;
-      },
-    },
-    {
-      id: "mult_gate", name: "彩虹倍率門", emoji: "🌈", role: "乘區核心",
-      shape: "gate", w: 76, h: 18,
-      color: "#e879f9", accent: "#fdf4ff", badge: "assets/sliced/ui/badges/badge_fever_1.png",
-      maxLv: 5, buyCost: 85, upgradeBase: 70, upgradeScale: 1.8,
-      gateMult: (lv) => Number((1.6 + (lv - 1) * 0.4).toFixed(1)),
-      desc: (lv) => `穿過後該球分數倍率 ×${(1.6 + (Math.max(1, lv) - 1) * 0.4).toFixed(1)}（同球冷卻 1.2s，每球限 4 次）`,
-    },
-    {
-      id: "lightning", name: "閃電導線釘", emoji: "⚡", role: "連鎖觸發",
-      shape: "circle", r: 22,
-      color: "#38bdf8", accent: "#f0f9ff", badge: "assets/sliced/ui/badges/badge_laser_2.png",
-      maxLv: 5, buyCost: 90, upgradeBase: 70, upgradeScale: 1.75,
-      arcCount: (lv) => 1 + Math.min(3, Math.ceil(lv / 2)),
-      baseScore: (lv) => 22 + (lv - 1) * 14,
-      desc: (lv) => {
-        const l = Math.max(1, lv);
-        return `撞擊 +${22 + (l - 1) * 14} 基礎分，並對鄰近 ${1 + Math.min(3, Math.ceil(l / 2))} 個機關放電觸發`;
-      },
-    },
-    {
-      id: "coin_wheel", name: "金幣轉輪", emoji: "🪙", role: "經濟核心",
-      shape: "circle", r: 25,
-      color: "#fbbf24", accent: "#fefce8", badge: "assets/sliced/ui/badges/badge_avalanche_3.png",
-      maxLv: 5, buyCost: 70, upgradeBase: 60, upgradeScale: 1.75,
-      coins: (lv) => 1 + Math.floor(lv / 2),
-      baseScore: (lv) => 18 + (lv - 1) * 10,
-      desc: (lv) => {
-        const l = Math.max(1, lv);
-        return `撞擊旋轉噴出 +${1 + Math.floor(l / 2)} 金幣並 +${18 + (l - 1) * 10} 基礎分`;
-      },
-    },
-    {
-      id: "whirlpool", name: "旋風加速軌道", emoji: "🌀", role: "續航核心",
-      shape: "gate", w: 68, h: 22,
-      color: "#a78bfa", accent: "#f5f3ff", badge: "assets/sliced/ui/badges/badge_fever_2.png",
-      maxLv: 5, buyCost: 95, upgradeBase: 75, upgradeScale: 1.8,
-      cooldown: (lv) => Math.max(0.6, Number((1.4 - (lv - 1) * 0.18).toFixed(2))),
-      maxWarps: (lv) => 2 + (lv >= 4 ? 1 : 0),
-      desc: (lv) => {
-        const l = Math.max(1, lv);
-        return `將彈珠抽回頂部再掉一次（冷卻 ${Math.max(0.6, 1.4 - (l - 1) * 0.18).toFixed(2)}s，每球限 ${2 + (l >= 4 ? 1 : 0)} 次）`;
-      },
-    },
-  ];
-
-  // 6 組鄰接協同加成（相鄰插槽自動亮線）
-  const ADJACENCY_SYNERGIES = [
-    { id: "gold_bounce", a: "bumper", b: "coin_wheel", color: "#fbbf24", label: "淘金共振：撞蘑菇順帶轉動金幣轉輪" },
-    { id: "spark_bounce", a: "bumper", b: "lightning", color: "#38bdf8", label: "電能彈跳：蘑菇基礎分 +50%，每 3 撞放電弧" },
-    { id: "prism_split", a: "splitter", b: "mult_gate", color: "#f472b6", label: "稜鏡分裂：子球繼承 100% 倍率" },
-    { id: "warp_boost", a: "mult_gate", b: "whirlpool", color: "#c084fc", label: "時空倍增：旋風抽回頂部額外 +1× 倍率" },
-    { id: "midas_gate", a: "coin_wheel", b: "mult_gate", color: "#fde047", label: "點金之門：本關每 50 金幣使門倍率 +0.2×" },
-    { id: "volt_split", a: "lightning", b: "splitter", color: "#22d3ee", label: "雷鳴裂變：閃電觸發分裂器額外噴 1 顆迷你電珠" },
-  ];
-
-  function findSynergy(typeA, typeB) {
-    if (!typeA || !typeB || typeA === typeB) return null;
-    for (const s of ADJACENCY_SYNERGIES) {
-      if ((s.a === typeA && s.b === typeB) || (s.a === typeB && s.b === typeA)) return s;
-    }
-    return null;
-  }
-
-  // 底部 5 個得分桶（中央 3 格固定 ×2 / ×5 / ×2，左右兩格可自訂）
-  const BUCKET_DEFS = [
-    { id: "x1", label: "×1", mult: 1.0, color: "#64748b", unlockCost: 0, custom: true, desc: "標準基礎結算桶" },
-    { id: "x2", label: "×2", mult: 2.0, color: "#0ea5e9", unlockCost: 0, custom: false, desc: "雙倍分數桶" },
-    { id: "x5", label: "×5", mult: 5.0, color: "#f59e0b", unlockCost: 0, custom: false, isGold: true, desc: "黃金五倍大獎桶！" },
-    { id: "fever", label: "🔥FEV", mult: 1.2, feverGain: 14, color: "#ec4899", unlockCost: 0, custom: true, desc: "結算並額外 +14% Fever 能量" },
-    { id: "ammo", label: "🫧+1球", mult: 1.0, ammoEvery: 3, color: "#10b981", unlockCost: 90, custom: true, desc: "每進 3 顆球，返還左側 +1 發射球！" },
-    { id: "bomb_feed", label: "💣染炸", mult: 1.2, bombEvery: 2, color: "#f97316", unlockCost: 110, custom: true, desc: "每進 2 顆球，把左盤面 1 顆泡泡變炸彈！" },
-    { id: "bounce", label: "🔁彈回", mult: 1.5, bounceChance: 0.5, color: "#8b5cf6", unlockCost: 120, custom: true, desc: "50% 機率將彈珠高彈回盤面（每球限 2 次）" },
-    { id: "gold_mine", label: "💰淘金", mult: 1.0, coinBonus: 4, color: "#eab308", unlockCost: 80, custom: true, desc: "每顆彈珠額外噴出 +4 枚金幣" },
-  ];
-
-  const DEFAULT_BUCKETS = ["x1", "x2", "x5", "x2", "fever"];
-
-  // 開局預設彈珠台配置（立即展現「稜鏡分裂」與「淘金共振」兩條鄰接亮線！）
-  const DEFAULT_PINBALL_LAYOUT = [
-    null, "splitter", null,
-    "bumper", "mult_gate", "bumper", null,
-    "coin_wheel", null,
-    null, "bumper", null,
-  ];
-
-  const DEFAULT_GADGET_LEVELS = {
-    bumper: 1,
-    splitter: 1,
-    mult_gate: 1,
-    lightning: 1,
-    coin_wheel: 1,
-    whirlpool: 1,
   };
 
   // World 1：蘇打海灘 10 關（全部統一為「右側 3D 落洞彈珠台目標分數」通關！）
@@ -424,20 +276,8 @@
     },
   };
 
-  BubbleGame.PW = PW;
-  BubbleGame.PH = PH;
-  BubbleGame.ADJACENCY_DIST = ADJACENCY_DIST;
   BubbleGame.formatScore = formatScore;
   BubbleGame.MARBLE_DEFS = MARBLE_DEFS;
-  BubbleGame.PINBALL_SLOTS = PINBALL_SLOTS;
-  BubbleGame.SLOT_NEIGHBORS = SLOT_NEIGHBORS;
-  BubbleGame.GADGET_DEFS = GADGET_DEFS;
-  BubbleGame.ADJACENCY_SYNERGIES = ADJACENCY_SYNERGIES;
-  BubbleGame.findSynergy = findSynergy;
-  BubbleGame.BUCKET_DEFS = BUCKET_DEFS;
-  BubbleGame.DEFAULT_BUCKETS = DEFAULT_BUCKETS;
-  BubbleGame.DEFAULT_PINBALL_LAYOUT = DEFAULT_PINBALL_LAYOUT;
-  BubbleGame.DEFAULT_GADGET_LEVELS = DEFAULT_GADGET_LEVELS;
   BubbleGame.STAGES = STAGES;
   BubbleGame.TALENT_PATHS = TALENT_PATHS;
   BubbleGame.TALENT_DEFS = TALENT_DEFS;
