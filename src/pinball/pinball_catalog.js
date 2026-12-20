@@ -111,7 +111,7 @@
       tags: ["hole_bottom"], emoji: "🏠", name: "海濱漁夫小屋",
       desc: "底層標準結算小屋，穩定累積分數與金幣（左右呈現不同屋瓦造型）",
       buyCost: 30, maxLv: 10, upgradeBaseCost: 20, upgradeCostScale: 1.5,
-      baseScore: 150, scorePerLv: 55, baseCoins: 1, coinsPerLv: 0.4,
+      baseScore: 260, scorePerLv: 90, baseCoins: 1, coinsPerLv: 0.4,
       baseRadius: 0.66, magnetRange: 1.15, magnetPull: 5.6, feverGain: 5,
       color: 0x628ea3, effect: "score", shortTag: "",
       perks: {
@@ -124,7 +124,7 @@
       tags: ["hole_bottom"], emoji: "🔋", name: "風車水晶儲能塔",
       desc: "前 4 球各給 50% 分並存進水晶塔；第 5 球觸發 ×3.2 全場光柱大爆發！",
       buyCost: 110, maxLv: 10, upgradeBaseCost: 50, upgradeCostScale: 1.66,
-      baseScore: 340, scorePerLv: 115, baseCoins: 2, coinsPerLv: 0.7,
+      baseScore: 420, scorePerLv: 140, baseCoins: 2, coinsPerLv: 0.7,
       baseRadius: 0.68, magnetRange: 1.28, magnetPull: 6.2, feverGain: 10,
       chargeMax: 5, burstMult: 3.2,
       color: 0x5fa8b8, effect: "capacitor", shortTag: "🔋",
@@ -138,7 +138,7 @@
       tags: ["hole_bottom"], emoji: "🔭", name: "星象觀測狂熱屋",
       desc: "落洞提供 +22% 大量 Fever 能量，快速點燃雙機台狂熱",
       buyCost: 70, maxLv: 10, upgradeBaseCost: 35, upgradeCostScale: 1.6,
-      baseScore: 200, scorePerLv: 65, baseCoins: 2, coinsPerLv: 0.5,
+      baseScore: 300, scorePerLv: 100, baseCoins: 2, coinsPerLv: 0.5,
       baseRadius: 0.66, magnetRange: 1.22, magnetPull: 5.8, feverGain: 22,
       color: 0x9b7eb5, effect: "fever", shortTag: "🔥",
       perks: {
@@ -285,7 +285,7 @@
     magnetForce: {
       id: "magnetForce", name: "⛳ 洞緣斜坡",
       maxLv: 10, baseCost: 35, costScale: 1.65, perLv: 0.14,
-      desc: (lv) => `洞口邊緣坡度更陡，壓到洞緣的彈珠更容易滾進去 +${Math.round(lv * 14)}%`,
+      desc: (lv) => `洞口邊緣坡度更陡，壓到洞緣的彈珠更容易滾進去 +${Math.round(lv * 14)}%；快球也較不會從中段洞上滑過（+${lv * 3}%）`,
     },
     holeGrowth: {
       id: "holeGrowth", name: "📈 落洞疊加成長",
@@ -302,7 +302,7 @@
     feverDuration: {
       id: "feverDuration", name: "🌊 破盾大潮時長",
       maxLv: 8, baseCost: 50, costScale: 1.75, perLv: 1.2,
-      desc: (lv) => `Boss 破盾掀起大潮：所有洞口擴大、得分 ×1.25，持續 ${(7 + lv * 1.2).toFixed(1)} 秒`,
+      desc: (lv) => `Boss 破盾掀起大潮：所有洞口擴大、快球也能落進中段洞、得分 ×1.25，持續 ${(7 + lv * 1.2).toFixed(1)} 秒`,
     },
   });
 
@@ -364,7 +364,7 @@
   /** 3 組構築藍圖預設名稱與說明 */
   const BLUEPRINT_META = Object.freeze({
     A: { id: "A", name: "藍圖 A", tag: "均衡協同", emoji: "🅰️", desc: "預設全方位盤面：兼具干貝分裂、海盜砲台、風車電容與多組協同連線" },
-    B: { id: "B", name: "藍圖 B", tag: "球海賓果", emoji: "🅱️", desc: "專為高速點亮中段 5 洞賓果與球海分裂打造的刷分流派" },
+    B: { id: "B", name: "藍圖 B", tag: "球海賓果", emoji: "🅱️", desc: "專為快速點亮中段賓果與球海分裂打造的刷分流派" },
     C: { id: "C", name: "藍圖 C", tag: "重砲極限", emoji: "🇨", desc: "集中導流向黃金沙堡與風車電容塔，適合 Boss 戰與單球核爆流" },
   });
 

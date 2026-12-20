@@ -84,7 +84,7 @@
       </button>
 
       <div class="bottom-actions-group">
-        <button class="action-chip action-chip--amber action-chip--compact" id="btn-toggle-pb-edit" title="點擊切換 3D 彈珠台插槽自訂模式">
+        <button class="action-chip action-chip--amber action-chip--compact" id="btn-toggle-pb-edit" title="點擊進入 3D 彈珠台自由擺放編輯">
           <span>🎰 3D編輯</span>
         </button>
         <button class="action-chip action-chip--compact" id="btn-open-upgrades">
@@ -377,7 +377,7 @@
       </div>
     </div>
 
-    <!-- 3D 彈珠台即時插槽編輯抽屜 -->
+    <!-- 3D 彈珠台自由擺放編輯抽屜 -->
     <div id="pb-edit-bar" class="hidden">
       <div class="bp-bar" id="pb-edit-bp-row" style="margin-bottom:7px;"></div>
       <div class="pb-syn-bar" id="pb-edit-synergies"></div>
@@ -877,14 +877,14 @@
           editBanner.style.textAlign = "center";
           editBanner.innerHTML = `
             <div style="font-size:14px; font-weight:800; color:var(--hud-sub); margin-bottom:8px;">
-              可自由替換中段 5 個懸賞洞、4 個導流機關與底層 5 個結算洞
+              洞口、機關與釘子都能自由拖曳擺放：中段洞最多 8 個、結算洞 3～5 個、機關最多 6 個、釘子最多 40 根，完成前會先試跑 30 顆比較
             </div>
-            <button type="button" class="g-btn g-btn--blue g-btn--block" id="btn-enter-3d-edit">🔧 開啟 3D 盤面插槽編輯模式</button>
+            <button type="button" class="g-btn g-btn--blue g-btn--block" id="btn-enter-3d-edit">🔧 開啟 3D 盤面自由擺放</button>
           `;
           editBanner.querySelector("#btn-enter-3d-edit").addEventListener("click", () => {
             document.getElementById("upgrade-modal").classList.add("hidden");
             if (engine.state !== "playing") {
-              showToast("💡 請先進入任一關卡，即可即時點擊 3D 機台調整插槽！");
+              showToast("💡 請先進入任一關卡，即可在 3D 機台上拖曳調整擺放！");
               syncPauseState();
               return;
             }
@@ -901,7 +901,7 @@
           const synBar = document.createElement("div");
           synBar.className = "pb-syn-bar";
           if (rules.length === 0) {
-            synBar.innerHTML = `<span class="pb-syn-pill pb-syn-pill--muted">尚無啟動連線：將機關與對應分數洞擺在相鄰插槽即可亮線！</span>`;
+            synBar.innerHTML = `<span class="pb-syn-pill pb-syn-pill--muted">尚無啟動連線：把機關擺在對應分數洞 4 格內即可亮線！</span>`;
           } else {
             rules.forEach((r) => {
               const pill = document.createElement("span");
@@ -1571,7 +1571,7 @@
         showToast("🎉 已解鎖全 10 關（含 Boss），並送 500 金幣！");
       });
 
-      // --- 3D 彈珠台插槽即時編輯模式 ---
+      // --- 3D 彈珠台自由擺放編輯模式 ---
       let editingSlotId = "mh_2";
       function enterPinballEditMode() {
         if (!engine || !engine.pinball || engine.state !== "playing") return;

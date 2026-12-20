@@ -18,6 +18,8 @@
   const RIM_ACCEL = 2.6;
   // 球心越過洞半徑 × DROP_RATIO 就掉下去
   const DROP_RATIO = 0.8;
+  // 中段洞在斜坡上：球速超過這個值會從洞口上方滑過去（滿潮時放寬 25%）；底部結算洞不受限
+  const MID_SKIP_SPEED = 8.5;
   // 回收槽：球心越過 gutterY 就滾進最下方的回收槽，算漏球（0 分）
   const GUTTER_DURATION = 0.3;
   // 連續落洞：兩次落洞間隔在此秒數內就累積一層連擊
@@ -607,7 +609,10 @@
         const dist = Math.hypot(dx, dy);
 
         const dropR = effRadius * DROP_RATIO;
-        if (dist <= dropR) {
+        const rules = this.board.rules || {};
+        const skipSpeed = MID_SKIP_SPEED * (rules.skipMult || 1) * (this.highTideTimer > 0 ? 1.25 : 1.0);
+        const tooFast = hole.group === "midHoles" && Math.hypot(ball.vx, ball.vy) > skipSpeed;
+        if (dist <= dropR && !tooFast) {
           this._startCapture(ball, hole);
           return;
         }

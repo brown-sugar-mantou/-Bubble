@@ -113,7 +113,7 @@
     wide_bingo: {
       id: "wide_bingo",
       name: "賓果廣域散射陣",
-      desc: "強化左右散射，大幅提高中段 5 顆賓果懸賞洞全亮速度",
+      desc: "強化左右散射，讓彈珠走遍各個中段洞，提高賓果全亮速度",
       unlockCost: 140,
       pegs: [
         { x: -2.0, y: -5.1, r: 0.17, type: "brass" }, { x: 0.0, y: -5.4, r: 0.20, type: "brass" }, { x: 2.0, y: -5.1, r: 0.17, type: "brass" },

@@ -29,7 +29,7 @@
     };
     const baseAnglesA = { gd_top_l: 0.52, gd_top_r: -0.52, gd_mid_l: 0.52, gd_mid_r: -0.52 };
 
-    // 藍圖 B（球海賓果流）：裂變核心居中、拱門與斜板外擴打中段 5 洞
+    // 藍圖 B（球海賓果流）：裂變核心居中、拱門與斜板外擴打中段洞
     const baseLoadoutB = {
       mh_0: "hole_mid_score",
       mh_1: "hole_mid_cannon",
@@ -957,7 +957,7 @@
         holes,
         gadgets,
         synergies,
-        rules: { growthStep, comboStep, tideDuration },
+        rules: { growthStep, comboStep, tideDuration, skipMult: 1 + (g.magnetForce || 0) * 0.03 },
       };
     }
 
