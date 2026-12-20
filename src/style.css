@@ -1550,6 +1550,51 @@ body.theme-dark .pb-slot { background: rgba(30, 39, 61, 0.55); border-color: rgb
   pointer-events: none;
   transform: translateX(-50%) translateY(18px);
 }
+/* 寬螢幕：編輯面板改放彈珠台左側，台面整個露出來 */
+#pb-edit-bar.docked-left {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+#pb-edit-bar.docked-left.hidden {
+  transform: translate(-50%, -50%) translateX(-18px);
+}
+.pb-edit-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 6px;
+}
+.pb-tool-chip {
+  padding: 6px 10px;
+  border-radius: 11px;
+  border: 2px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--hud-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.pb-tool-chip:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--accent); }
+.pb-tool-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.pb-tool-chip.active { border-color: #d9a441; background: rgba(217, 164, 65, 0.22); }
+.pb-edit-status {
+  font-size: 12px;
+  font-weight: 800;
+  color: #3f7d4f;
+  background: rgba(116, 166, 125, 0.14);
+  border-radius: 9px;
+  padding: 5px 9px;
+  margin-bottom: 8px;
+  line-height: 1.45;
+}
+.pb-edit-status.bad { color: #a8382f; background: rgba(217, 83, 79, 0.14); }
+body.theme-dark .pb-edit-status { color: #9fd3a8; }
+body.theme-dark .pb-edit-status.bad { color: #f2a19a; }
 .pb-edit-head {
   display: flex;
   align-items: center;

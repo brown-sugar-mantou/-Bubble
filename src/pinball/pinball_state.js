@@ -322,6 +322,7 @@
         curBp.pegPresetId = this.data.pegPresetId;
       }
       this.data.activeBlueprint = bpId;
+      this.clearUndo();
       const target = this.data.blueprints[bpId];
       this.data.placements = this._sanitizePlacements(target.placements);
       this.data.pegs = cloneObj(target.pegs || clonePegs(target.pegPresetId));
@@ -510,13 +511,207 @@
       if (!def.tags.some((t) => info.accept.includes(t))) return { ok: false, reason: "類型不符此位置" };
       if (info.itemId === itemId) return { ok: true };
       if (this.getAvailableCount(itemId) <= 0) return { ok: false, reason: "庫存不足，請先購買或卸下其他位置" };
+      const pl = this.getPlacement(id);
+      const fit = Pinball.Layout.checkAt(this._layout(), { type: "placement", id }, pl.x, pl.y, itemId, { ignorePegs: true });
+      if (!fit.ok) return { ok: false, reason: `這裡放不下：${fit.reason}` };
       return { ok: true };
     }
 
     equipSlot(id, itemId) {
       const check = this.canEquip(id, itemId);
       if (!check.ok) return check;
-      this.getPlacement(id).itemId = itemId;
+      this._pushUndo();
+      const pl = this.getPlacement(id);
+      pl.itemId = itemId;
+      if (itemId) this._removePegs(Pinball.Layout.pegsUnder(this._layout(), { type: "placement", id }, pl.x, pl.y));
+      this.persist();
+      this._notify(true);
+      return { ok: true };
+    }
+
+    // ===== 自由擺放編輯 =====
+
+    _layout() {
+      const g = this.data.globalUpgrades;
+      const radiusMult = 1 + (g.holeRadius || 0) * Pinball.GLOBAL_UPGRADES.holeRadius.perLv;
+      return { placements: this.data.placements, pegs: this.data.pegs, radiusMult };
+    }
+
+    _pushUndo() {
+      if (!this.undoStack) this.undoStack = [];
+      this.undoStack.push(JSON.stringify({ placements: this.data.placements, pegs: this.data.pegs }));
+      if (this.undoStack.length > 40) this.undoStack.shift();
+    }
+
+    canUndo() {
+      return Boolean(this.undoStack && this.undoStack.length);
+    }
+
+    undoLayout() {
+      if (!this.canUndo()) return { ok: false, reason: "沒有可以復原的步驟" };
+      const snap = JSON.parse(this.undoStack.pop());
+      this.data.placements = snap.placements;
+      this.data.pegs = snap.pegs;
+      this.persist();
+      this._notify(true);
+      return { ok: true };
+    }
+
+    clearUndo() {
+      this.undoStack = [];
+    }
+
+    /** 編輯介面用的數量統計 */
+    getLayoutCounts() {
+      const kinds = Pinball.PLACEMENT_KINDS;
+      const out = {};
+      for (const k of Object.keys(kinds)) {
+        out[k] = { n: this.data.placements.filter((p) => p.kind === k).length, min: kinds[k].min || 0, max: kinds[k].max, label: kinds[k].label };
+      }
+      out.peg = { n: this.data.pegs.length, min: 0, max: Pinball.MAX_PEGS, label: "釘子" };
+      return out;
+    }
+
+    validateLayout() {
+      return Pinball.Layout.validateLayout(this._layout());
+    }
+
+    /**
+     * 拖曳中即時檢查（會先吸附格點）；回傳 { ok, reason, x, y, displaced }
+     * 洞與機關可以蓋過釘子：被壓到的釘子在放下時自動拔掉（displaced 是那些釘子的索引）
+     */
+    checkMove(target, x, y) {
+      const L = Pinball.Layout;
+      const sx = L.snap(x);
+      const sy = L.snap(y);
+      const layout = this._layout();
+      const isPeg = target.type === "peg";
+      const res = L.checkAt(layout, target, sx, sy, undefined, { ignorePegs: !isPeg });
+      const displaced = !isPeg && res.ok ? L.pegsUnder(layout, target, sx, sy) : [];
+      return Object.assign({ x: sx, y: sy, displaced }, res);
+    }
+
+    _removePegs(indices) {
+      if (!indices || !indices.length) return;
+      const drop = new Set(indices);
+      this.data.pegs = this.data.pegs.filter((_, i) => !drop.has(i));
+    }
+
+    moveEntity(target, x, y) {
+      const res = this.checkMove(target, x, y);
+      if (!res.ok) return res;
+      const obj = target.type === "peg" ? this.data.pegs[target.index] : this.getPlacement(target.id);
+      if (!obj) return { ok: false, reason: "找不到這個物件" };
+      if (obj.x === res.x && obj.y === res.y) return res;
+      this._pushUndo();
+      obj.x = res.x;
+      obj.y = res.y;
+      this._removePegs(res.displaced);
+      this.persist();
+      this._notify(true);
+      return res;
+    }
+
+    /** 機關每次轉 15°（dir = 1 順時針、-1 逆時針） */
+    turnPlacement(id, dir) {
+      const pl = this.getPlacement(id);
+      const def = pl && pl.itemId ? Pinball.ITEM_CATALOG[pl.itemId] : null;
+      if (!pl || pl.kind !== "gadget" || !def || !def.rotatable) return { ok: false, reason: "此機關不支援旋轉" };
+      const L = Pinball.Layout;
+      const next = L.snapAngle((pl.angle || 0) + dir * L.ANGLE_STEP);
+      if (Math.abs(next - (pl.angle || 0)) < 1e-6) return { ok: false, reason: "已經轉到最大角度" };
+      this._pushUndo();
+      pl.angle = next;
+      this.persist();
+      if (this.bus) this.bus.emit(Pinball.EVENTS.SLOT_ROTATED, { slotId: id, angle: pl.angle });
+      this._notify(true);
+      return { ok: true, angle: pl.angle, deg: Math.round((pl.angle * 180) / Math.PI) };
+    }
+
+    /** 新增一個空位（之後再從下方清單裝零件），自動找合法的位置 */
+    addPlacement(kind) {
+      const k = Pinball.PLACEMENT_KINDS[kind];
+      if (!k) return { ok: false, reason: "無效的類型" };
+      const n = this.data.placements.filter((p) => p.kind === kind).length;
+      if (n >= k.max) return { ok: false, reason: `${k.label}最多 ${k.max} 個` };
+      let seq = 1;
+      while (this.getPlacement(`p_${kind}_${seq}`)) seq++;
+      const id = `p_${kind}_${seq}`;
+      const preferY = kind === "bottom" ? 7.0 : kind === "mid" ? -1.5 : 2.0;
+      const tmp = { id, kind, itemId: null, x: 0, y: preferY, angle: 0 };
+      const layout = this._layout();
+      const spot = Pinball.Layout.findFreeSpot(
+        Object.assign({}, layout, { placements: layout.placements.concat([tmp]) }),
+        { type: "placement", id },
+        preferY
+      );
+      if (!spot) return { ok: false, reason: "盤面已經沒有空間" };
+      this._pushUndo();
+      tmp.x = spot.x;
+      tmp.y = spot.y;
+      this.data.placements.push(tmp);
+      this.persist();
+      this._notify(true);
+      return { ok: true, id };
+    }
+
+    /** 收回整個位置（零件回到庫存） */
+    removePlacement(id) {
+      const pl = this.getPlacement(id);
+      if (!pl) return { ok: false, reason: "找不到這個位置" };
+      const k = Pinball.PLACEMENT_KINDS[pl.kind];
+      if (pl.itemId && k.min) {
+        const filled = this.data.placements.filter((p) => p.kind === pl.kind && p.itemId).length;
+        if (filled <= k.min) return { ok: false, reason: `${k.label}至少要保留 ${k.min} 個` };
+      }
+      this._pushUndo();
+      this.data.placements = this.data.placements.filter((p) => p.id !== id);
+      this.persist();
+      this._notify(true);
+      return { ok: true };
+    }
+
+    addPeg(x, y) {
+      if (this.data.pegs.length >= Pinball.MAX_PEGS) return { ok: false, reason: `釘子最多 ${Pinball.MAX_PEGS} 根` };
+      const L = Pinball.Layout;
+      const index = this.data.pegs.length;
+      const peg = { x: L.snap(x), y: L.snap(y), r: L.PEG_R };
+      const layout = this._layout();
+      const res = L.checkAt(Object.assign({}, layout, { pegs: layout.pegs.concat([peg]) }), { type: "peg", index }, peg.x, peg.y);
+      if (!res.ok) return res;
+      this._pushUndo();
+      this.data.pegs.push(peg);
+      this.persist();
+      this._notify(true);
+      return { ok: true, index };
+    }
+
+    removePeg(index) {
+      if (!this.data.pegs[index]) return { ok: false, reason: "找不到這根釘子" };
+      this._pushUndo();
+      this.data.pegs.splice(index, 1);
+      this.persist();
+      this._notify(true);
+      return { ok: true };
+    }
+
+    /** 回到模板：舊插槽與中層預設位置回原位、釘子換回目前釘陣模板；放不下的自訂位置收回庫存 */
+    resetLayout() {
+      this._pushUndo();
+      const tmpl = Pinball.placementsFromLegacy({}, {});
+      const byId = new Map(tmpl.map((t) => [t.id, t]));
+      for (const pl of this.data.placements) {
+        const t = byId.get(pl.id);
+        if (t) { pl.x = t.x; pl.y = t.y; pl.angle = t.angle; }
+      }
+      this.data.pegs = clonePegs(this.data.pegPresetId);
+      // 自訂位置若跟模板衝突就收回（模板本身一定合法）
+      for (let pass = 0; pass < 2; pass++) {
+        const issues = this.validateLayout().issues.filter((i) => i.type === "placement" && !byId.has(i.id));
+        if (!issues.length) break;
+        const bad = new Set(issues.map((i) => i.id));
+        this.data.placements = this.data.placements.filter((p) => !bad.has(p.id));
+      }
       this.persist();
       this._notify(true);
       return { ok: true };
@@ -595,6 +790,7 @@
         this.data.unlockedPegPresets.push(presetId);
       }
       // 套用模板會把目前的釘子換成模板配置（第二期起可再逐根調整）
+      this._pushUndo();
       this.data.pegPresetId = presetId;
       this.data.pegs = clonePegs(presetId);
       this.persist();

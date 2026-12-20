@@ -898,12 +898,16 @@
   }
 
   class PinballView3D {
-    constructor({ container, THREE, bus, sim, onSlotClick = null, gltfLoader = null }) {
+    constructor({ container, THREE, bus, sim, onSlotClick = null, onEditEvent = null, gltfLoader = null }) {
       this.container = container;
       this.THREE = THREE;
       this.bus = bus;
       this.sim = sim;
       this.onSlotClick = onSlotClick;
+      this.onEditEvent = onEditEvent;
+      this.editTool = "select";
+      this.selectedPegIndex = null;
+      this.pegMeshes = [];
 
       this.factory = new VisualFactory(THREE, { gltfLoader });
       this.raycaster = new THREE.Raycaster();
@@ -980,7 +984,13 @@
         : null;
 
       this._onPointerDown = this._handlePointerDown.bind(this);
-      this.renderer.domElement.addEventListener("pointerdown", this._onPointerDown);
+      this._onPointerMove = this._handlePointerMove.bind(this);
+      this._onPointerUp = this._handlePointerUp.bind(this);
+      const el = this.renderer.domElement;
+      el.addEventListener("pointerdown", this._onPointerDown);
+      el.addEventListener("pointermove", this._onPointerMove);
+      el.addEventListener("pointerup", this._onPointerUp);
+      el.addEventListener("pointercancel", this._onPointerUp);
     }
 
     _buildCabinetStructure() {
@@ -1152,42 +1162,90 @@
       g.add(coralGroup);
     }
 
-    /** 編輯模式的擺放點圓環：依目前盤面的擺放清單重建（含空位） */
-    _buildSlotEditMarkers(placements) {
+    /** 編輯模式的圓環：每個擺放位置一圈（大小跟著佔地半徑）、每根釘子一小圈 */
+    _buildSlotEditMarkers(placements, pegs) {
       const THREE = this.THREE;
-      for (const m of this.slotMarkers || []) {
+      for (const m of (this.slotMarkers || []).concat(this.pegMarkers || [])) {
         this.slotOverlayGroup.remove(m);
         m.geometry.dispose();
         m.material.dispose();
       }
       this.slotMarkers = [];
+      this.pegMarkers = [];
+      const L = Pinball.Layout;
+      const rm = this._radiusMult();
       for (const pl of placements || []) {
         const kind = Pinball.PLACEMENT_KINDS[pl.kind];
-        const slot = { slotId: pl.id, x: pl.x, y: pl.y, required: Boolean(kind && kind.min > 0) };
+        const fp = L ? L.footprint(pl, rm) : 0.6;
         const ring = new THREE.Mesh(
-          new THREE.RingGeometry(0.52, 0.80, 28),
-          new THREE.MeshBasicMaterial({
-            color: slot.required ? 0xd9a441 : 0x5ba4b5,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.88,
-          })
+          new THREE.RingGeometry(Math.max(0.2, fp - 0.04), fp + 0.2, 36),
+          new THREE.MeshBasicMaterial({ color: 0x5ba4b5, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthTest: false })
         );
         ring.rotation.x = -Math.PI / 2;
-        ring.position.set(slot.x, 0.28, slot.y);
-        ring.userData = { slotId: slot.slotId, required: slot.required };
+        ring.position.set(pl.x, 0.28, pl.y);
+        ring.renderOrder = 6;
+        ring.userData = { slotId: pl.id, required: Boolean(kind && kind.min > 0), empty: !pl.itemId, fp };
         this.slotOverlayGroup.add(ring);
         this.slotMarkers.push(ring);
+      }
+      (pegs || []).forEach((peg, index) => {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.22, 0.34, 20),
+          new THREE.MeshBasicMaterial({ color: 0xc9b48a, side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthTest: false })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(peg.x, 0.3, peg.y);
+        ring.renderOrder = 6;
+        ring.userData = { pegIndex: index };
+        this.slotOverlayGroup.add(ring);
+        this.pegMarkers.push(ring);
+      });
+      this._paintMarkers();
+    }
+
+    _radiusMult() {
+      const g = this.sim && this.sim.state ? this.sim.state.data.globalUpgrades : {};
+      return 1 + ((g && g.holeRadius) || 0) * Pinball.GLOBAL_UPGRADES.holeRadius.perLv;
+    }
+
+    /** 依選取狀態與規則檢查結果上色：選中金色、違規紅色、空位虛色 */
+    _paintMarkers() {
+      const bad = new Set();
+      const badPeg = new Set();
+      if (this.sim && this.sim.state && this.sim.state.validateLayout) {
+        for (const i of this.sim.state.validateLayout().issues) {
+          if (i.type === "placement") bad.add(i.id);
+          else if (i.type === "peg") badPeg.add(i.index);
+        }
+      }
+      for (const m of this.slotMarkers || []) {
+        const ud = m.userData;
+        const isSel = this.selectedPegIndex == null && ud.slotId === this.selectedSlotId;
+        const col = bad.has(ud.slotId) ? 0xd9534f : isSel ? 0xebd18a : ud.empty ? 0x9fb7bd : ud.required ? 0xd99f3b : 0x5ba4b5;
+        m.material.color.setHex(col);
+        m.material.opacity = ud.empty && !isSel ? 0.55 : 0.88;
+        m.scale.setScalar(isSel ? 1.12 : 1.0);
+      }
+      for (const m of this.pegMarkers || []) {
+        const isSel = m.userData.pegIndex === this.selectedPegIndex;
+        m.material.color.setHex(badPeg.has(m.userData.pegIndex) ? 0xd9534f : isSel ? 0xebd18a : 0xc9b48a);
+        m.scale.setScalar(isSel ? 1.35 : 1.0);
       }
     }
 
     setSelectedSlot(slotId) {
       this.selectedSlotId = slotId;
-      for (const m of this.slotMarkers) {
-        const isSel = m.userData.slotId === slotId;
-        m.material.color.setHex(isSel ? 0xebd18a : m.userData.required ? 0xd99f3b : 0x5ba4b5);
-        m.scale.setScalar(isSel ? 1.25 : 1.0);
-      }
+      this.selectedPegIndex = null;
+      this._paintMarkers();
+    }
+
+    setSelectedPeg(index) {
+      this.selectedPegIndex = index;
+      this._paintMarkers();
+    }
+
+    setEditTool(tool) {
+      this.editTool = tool === "peg" ? "peg" : "select";
     }
 
     applyQuality(quality) {
@@ -1332,10 +1390,12 @@
       }
 
       // 微縮貝殼／珊瑚釘陣（2.5D 立牌＋接觸陰影）
+      this.pegMeshes = [];
       for (const peg of runtimeBoard.pegs) {
         const pv = this.factory.createPegVisual(peg, skin);
         pv.position.set(peg.x, 0, peg.y);
         this.dynamicGroup.add(pv);
+        this.pegMeshes.push(pv);
       }
 
       for (const hole of runtimeBoard.holes) {
@@ -1352,8 +1412,7 @@
         this.gadgetMeshes.set(gd.slotId, gv);
       }
       this._applyShadowFlags(this.dynamicGroup);
-      this._buildSlotEditMarkers(runtimeBoard.placements);
-      if (this.selectedSlotId) this.setSelectedSlot(this.selectedSlotId);
+      this._buildSlotEditMarkers(runtimeBoard.placements, runtimeBoard.pegs);
     }
 
     _pitRefOf(hole) {
@@ -1456,17 +1515,129 @@
       this.popSprites.push({ sprite: sp, life: 0.85, maxLife: 0.85 });
     }
 
-    _handlePointerDown(e) {
-      if (this.sim.mode !== "edit" || !this.onSlotClick) return;
+    /** 螢幕座標 → 台面座標（台面在 cabinetRoot 底下，y=0 平面；回傳 {x, y} 對應物理層） */
+    _boardPoint(e) {
+      const THREE = this.THREE;
       const rect = this.renderer.domElement.getBoundingClientRect();
       this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       this.raycaster.setFromCamera(this.pointer, this.camera);
-      const hits = this.raycaster.intersectObjects(this.slotMarkers, false);
-      if (hits.length > 0) {
-        const sid = hits[0].object.userData.slotId;
-        this.setSelectedSlot(sid);
-        this.onSlotClick(sid);
+      this.cabinetRoot.updateMatrixWorld();
+      const inv = new THREE.Matrix4().copy(this.cabinetRoot.matrixWorld).invert();
+      const ray = this.raycaster.ray.clone().applyMatrix4(inv);
+      const hit = new THREE.Vector3();
+      if (!ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return null;
+      return { x: hit.x, y: hit.z };
+    }
+
+    /** 找手指底下的可編輯物件：釘子優先（比較小），再來是擺放位置 */
+    _pickEditable(p) {
+      let best = null;
+      (this.sim.state.data.pegs || []).forEach((peg, index) => {
+        const d = Math.hypot(p.x - peg.x, p.y - peg.y);
+        if (d <= 0.42 && (!best || d - 0.42 < best.score)) {
+          best = { target: { type: "peg", index }, x: peg.x, y: peg.y, score: d - 0.42 };
+        }
+      });
+      if (best) return best;
+      for (const m of this.slotMarkers || []) {
+        const pl = this.sim.state.getPlacement(m.userData.slotId);
+        if (!pl) continue;
+        const d = Math.hypot(p.x - pl.x, p.y - pl.y);
+        const score = d - (m.userData.fp + 0.2);
+        if (score <= 0 && (!best || score < best.score)) {
+          best = { target: { type: "placement", id: pl.id }, x: pl.x, y: pl.y, score };
+        }
+      }
+      return best;
+    }
+
+    /** 拖曳時要跟著移動的 3D 物件 */
+    _dragObjects(target) {
+      if (target.type === "peg") {
+        return [this.pegMeshes && this.pegMeshes[target.index], this.pegMarkers && this.pegMarkers[target.index]].filter(Boolean);
+      }
+      return [
+        this.holeMeshes.get(target.id),
+        this.gadgetMeshes.get(target.id),
+        (this.slotMarkers || []).find((m) => m.userData.slotId === target.id),
+      ].filter(Boolean);
+    }
+
+    _emitEdit(ev) {
+      if (this.onEditEvent) this.onEditEvent(ev);
+    }
+
+    _handlePointerDown(e) {
+      if (this.sim.mode !== "edit") return;
+      const p = this._boardPoint(e);
+      if (!p) return;
+      const hit = this._pickEditable(p);
+      this._drag = { pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, origin: p, hit, moved: false, last: null };
+      if (hit) {
+        try { this.renderer.domElement.setPointerCapture(e.pointerId); } catch (err) { /* 不支援時略過 */ }
+      }
+    }
+
+    _handlePointerMove(e) {
+      const d = this._drag;
+      if (!d || d.pointerId !== e.pointerId || !d.hit) return;
+      if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 7) return;
+      const p = this._boardPoint(e);
+      if (!p) return;
+      if (!d.moved) {
+        d.moved = true;
+        d.objects = this._dragObjects(d.hit.target);
+        d.marker = d.objects.find((o) => o.userData && (o.userData.slotId || o.userData.pegIndex != null) && o.geometry && o.geometry.type === "RingGeometry");
+        if (d.hit.target.type === "peg") this.setSelectedPeg(d.hit.target.index);
+        else this.setSelectedSlot(d.hit.target.id);
+        this._emitEdit({ type: "dragStart", target: d.hit.target });
+      }
+      const res = this.sim.state.checkMove(d.hit.target, d.hit.x + (p.x - d.origin.x), d.hit.y + (p.y - d.origin.y));
+      d.last = res;
+      for (const o of d.objects) {
+        o.position.x = res.x;
+        o.position.z = res.y;
+      }
+      if (d.marker) d.marker.material.color.setHex(res.ok ? 0x7cc48a : 0xd9534f);
+      // 會被拔掉的釘子先半隱藏
+      const gone = new Set(res.displaced || []);
+      (this.pegMeshes || []).forEach((m, i) => { m.visible = !gone.has(i); });
+      (this.pegMarkers || []).forEach((m, i) => { m.visible = !gone.has(i); });
+      this._emitEdit({ type: "dragHint", ok: res.ok, reason: res.reason || null, displaced: gone.size });
+    }
+
+    _handlePointerUp(e) {
+      const d = this._drag;
+      if (!d || d.pointerId !== e.pointerId) return;
+      this._drag = null;
+      try { this.renderer.domElement.releasePointerCapture(e.pointerId); } catch (err) { /* 略過 */ }
+      if (e.type === "pointercancel") {
+        if (d.moved) this.rebuildBoard(this.sim.board);
+        return;
+      }
+      if (d.moved && d.hit && d.last) {
+        const target = d.hit.target;
+        const res = d.last.ok ? this.sim.state.moveEntity(target, d.last.x, d.last.y) : d.last;
+        if (!res.ok || (d.last.x === d.hit.x && d.last.y === d.hit.y)) this.rebuildBoard(this.sim.board);
+        this._emitEdit({ type: "moved", target, ok: res.ok, reason: res.reason || null });
+        return;
+      }
+      if (d.hit) {
+        const t = d.hit.target;
+        if (t.type === "peg") {
+          this.setSelectedPeg(t.index);
+          this._emitEdit({ type: "selectPeg", index: t.index });
+        } else {
+          this.setSelectedSlot(t.id);
+          if (this.onSlotClick) this.onSlotClick(t.id);
+        }
+        return;
+      }
+      if (this.editTool === "peg") {
+        const res = this.sim.state.addPeg(d.origin.x, d.origin.y);
+        if (res.ok) this.setSelectedPeg(res.index);
+        this._emitEdit({ type: "pegAdded", ok: res.ok, reason: res.reason || null, index: res.index });
       }
     }
 
@@ -1631,6 +1802,9 @@
 
     dispose() {
       this.renderer.domElement.removeEventListener("pointerdown", this._onPointerDown);
+      this.renderer.domElement.removeEventListener("pointermove", this._onPointerMove);
+      this.renderer.domElement.removeEventListener("pointerup", this._onPointerUp);
+      this.renderer.domElement.removeEventListener("pointercancel", this._onPointerUp);
       this.renderer.dispose();
     }
   }

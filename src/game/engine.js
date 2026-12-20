@@ -65,6 +65,9 @@
             onSlotClick: (slotId) => {
               if (this.ui && this.ui.onPinballSlotClick) this.ui.onPinballSlotClick(slotId);
             },
+            onEditEvent: (ev) => {
+              if (this.ui && this.ui.onPinballEditEvent) this.ui.onPinballEditEvent(ev);
+            },
           })
         : null;
 

@@ -5,7 +5,7 @@
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
 
   class PinballModule {
-    constructor({ container = null, THREE = null, walletAdapter = null, onSlotClick = null, gltfLoader = null } = {}) {
+    constructor({ container = null, THREE = null, walletAdapter = null, onSlotClick = null, onEditEvent = null, gltfLoader = null } = {}) {
       this.bus = new Pinball.EventBus();
       this.state = new Pinball.PinballState({ bus: this.bus, walletAdapter });
       this.stats = Pinball.PinballStats ? new Pinball.PinballStats({ bus: this.bus }) : null;
@@ -20,6 +20,7 @@
             bus: this.bus,
             sim: this.sim,
             onSlotClick,
+            onEditEvent,
             gltfLoader,
           });
         } catch (err) {
@@ -88,6 +89,21 @@
     upgradeItem(itemId) { return this.state.upgradeItem(itemId); }
     upgradeGlobal(upgradeId) { return this.state.upgradeGlobal(upgradeId); }
     selectPegPreset(presetId) { return this.state.selectPegPreset(presetId); }
+
+    // 自由擺放編輯
+    setEditTool(tool) { if (this.view) this.view.setEditTool(tool); }
+    setSelectedPeg(index) { if (this.view) this.view.setSelectedPeg(index); }
+    turnPlacement(id, dir) { return this.state.turnPlacement(id, dir); }
+    addPlacement(kind) { return this.state.addPlacement(kind); }
+    removePlacement(id) { return this.state.removePlacement(id); }
+    addPeg(x, y) { return this.state.addPeg(x, y); }
+    removePeg(index) { return this.state.removePeg(index); }
+    moveEntity(target, x, y) { return this.state.moveEntity(target, x, y); }
+    undoLayout() { return this.state.undoLayout(); }
+    canUndo() { return this.state.canUndo(); }
+    resetLayout() { return this.state.resetLayout(); }
+    validateLayout() { return this.state.validateLayout(); }
+    getLayoutCounts() { return this.state.getLayoutCounts(); }
     getSynergies() { return (this.sim.board && this.sim.board.synergies) || { links: [], activeRules: [] }; }
     getRunReport() { return this.stats ? this.stats.getReport() : null; }
     getSnapshot() { return this.sim.getSnapshot(); }

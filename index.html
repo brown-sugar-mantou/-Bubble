@@ -367,13 +367,24 @@
     <div id="pb-edit-bar" class="hidden">
       <div class="bp-bar" id="pb-edit-bp-row" style="margin-bottom:7px;"></div>
       <div class="pb-syn-bar" id="pb-edit-synergies"></div>
+      <div class="pb-edit-tools">
+        <button type="button" class="pb-tool-chip" id="btn-pb-undo" title="復原上一步">↶ 復原</button>
+        <button type="button" class="pb-tool-chip" id="btn-pb-add-mid">➕ 中段洞</button>
+        <button type="button" class="pb-tool-chip" id="btn-pb-add-bottom">➕ 結算洞</button>
+        <button type="button" class="pb-tool-chip" id="btn-pb-add-gadget">➕ 機關</button>
+        <button type="button" class="pb-tool-chip" id="btn-pb-peg-tool" aria-pressed="false">📍 放釘子</button>
+        <button type="button" class="pb-tool-chip" id="btn-pb-reset" title="位置與釘子回到模板">♻️ 回模板</button>
+      </div>
+      <div class="pb-edit-status" id="pb-edit-status"></div>
       <div class="pb-edit-head">
         <div>
-          <div class="pb-edit-title" id="pb-edit-slot-title">🔧 點擊 3D 機台上的發光圓環選擇插槽</div>
-          <div class="pb-edit-sub" id="pb-edit-slot-sub">中段 5 洞（賓果）／ 4 個導流機關槽 ／ 底層 5 結算洞</div>
+          <div class="pb-edit-title" id="pb-edit-slot-title">🔧 拖曳台面上的洞、機關或釘子來移動</div>
+          <div class="pb-edit-sub" id="pb-edit-slot-sub">點一下選取，按住拖曳移動</div>
         </div>
         <div class="pb-edit-btn-row">
-          <button type="button" class="g-btn g-btn--amber g-btn--sm" id="btn-pb-rotate" style="display:none;">🔄 傾角 0°</button>
+          <button type="button" class="g-btn g-btn--amber g-btn--sm" id="btn-pb-turn-l" style="display:none;" title="逆時針轉 15°">⟲ 15°</button>
+          <button type="button" class="g-btn g-btn--amber g-btn--sm" id="btn-pb-turn-r" style="display:none;" title="順時針轉 15°">⟳ 15°</button>
+          <button type="button" class="g-btn g-btn--gray g-btn--sm" id="btn-pb-remove" style="display:none;">🗑️ 收回</button>
           <button type="button" class="g-btn g-btn--gray g-btn--sm" id="btn-pb-load-glb" style="display:none;" title="替換此零件為本地 .glb 3D 模型">📦 換GLB</button>
           <button type="button" class="g-btn g-btn--blue g-btn--sm" id="btn-pb-open-shop">🛒 商店</button>
           <button type="button" class="g-btn g-btn--green g-btn--sm" id="btn-pb-edit-done">✅ 完成</button>
@@ -397,6 +408,7 @@
   <script src="src/pinball/event_bus.js"></script>
   <script src="src/pinball/pinball_slots.js"></script>
   <script src="src/pinball/pinball_catalog.js"></script>
+  <script src="src/pinball/pinball_layout.js"></script>
   <script src="src/pinball/pinball_synergy.js"></script>
   <script src="src/pinball/pinball_stats.js"></script>
   <script src="src/pinball/pinball_state.js"></script>
@@ -1144,6 +1156,7 @@
           onThemeChange: (theme) => { updateThemeIcons(theme); renderMap(); },
           onOpenPinballEditor: () => enterPinballEditMode(),
           onPinballSlotClick: (slotId) => renderPinballEditSlot(slotId),
+          onPinballEditEvent: (ev) => onPinballEditEvent(ev),
           onOpenMap: () => {
             document.getElementById("result-modal").classList.add("hidden");
             document.getElementById("pause-modal").classList.add("hidden");
@@ -1548,46 +1561,136 @@
         if (!engine || !engine.pinball || engine.state !== "playing") return;
         engine.setPinballEditMode(true);
         document.getElementById("pb-edit-bar").classList.remove("hidden");
+        engine.pinball.state.clearUndo();
+        setPegTool(false);
         renderPinballEditSlot(editingSlotId || "mh_2");
+        placePinballEditBar();
       }
+      /** 寬螢幕時把編輯面板放到彈珠台左邊（泡泡區），不擋住台面 */
+      function placePinballEditBar() {
+        const bar = document.getElementById("pb-edit-bar");
+        const stage = document.getElementById("pinball-3d-stage");
+        const r = stage.getBoundingClientRect();
+        if (r.left >= 340) {
+          bar.classList.add("docked-left");
+          bar.style.left = `${Math.round(r.left / 2)}px`;
+          bar.style.width = `${Math.round(Math.min(r.left - 28, 560))}px`;
+        } else {
+          bar.classList.remove("docked-left");
+          bar.style.left = "";
+          bar.style.width = "";
+          // 窄螢幕：編輯時把台面放大到面板上方整塊區域，方便手指拖曳
+          const host = stage.offsetParent || document.body;
+          const hostRect = host.getBoundingClientRect();
+          const barTop = bar.getBoundingClientRect().top - hostRect.top;
+          const top = 88;
+          const h = Math.max(200, barTop - top - 8);
+          stage.style.left = "8px";
+          stage.style.top = `${top}px`;
+          stage.style.width = `${Math.round(hostRect.width - 16)}px`;
+          stage.style.height = `${Math.round(h)}px`;
+          if (engine && engine.pinball) engine.pinball.resize();
+        }
+      }
+      window.addEventListener("resize", () => {
+        if (engine && engine.pinballEditMode) setTimeout(placePinballEditBar, 0);
+      });
       function exitPinballEditMode() {
         if (!engine) return;
         engine.setPinballEditMode(false);
-        if (engine.pinball) engine.pinball.setSelectedSlot(null);
+        if (engine.pinball) { engine.pinball.setSelectedSlot(null); setPegTool(false); }
         document.getElementById("pb-edit-bar").classList.add("hidden");
+        if (engine.resizeCanvas) engine.resizeCanvas();
         syncPauseState();
+      }
+      let editingPegIndex = null;
+      let pegToolOn = false;
+      function setPegTool(on) {
+        pegToolOn = Boolean(on);
+        const btn = document.getElementById("btn-pb-peg-tool");
+        btn.classList.toggle("active", pegToolOn);
+        btn.setAttribute("aria-pressed", pegToolOn ? "true" : "false");
+        if (engine && engine.pinball) engine.pinball.setEditTool(pegToolOn ? "peg" : "select");
+      }
+      /** 工具列狀態與規則檢查列 */
+      function renderPinballEditStatus(hint) {
+        if (!engine || !engine.pinball) return;
+        const pb = engine.pinball;
+        const c = pb.getLayoutCounts();
+        const v = pb.validateLayout();
+        document.getElementById("btn-pb-undo").disabled = !pb.canUndo();
+        document.getElementById("btn-pb-add-mid").disabled = c.mid.n >= c.mid.max;
+        document.getElementById("btn-pb-add-bottom").disabled = c.bottom.n >= c.bottom.max;
+        document.getElementById("btn-pb-add-gadget").disabled = c.gadget.n >= c.gadget.max;
+        const counts = `中段洞 ${c.mid.n}/${c.mid.max} · 結算洞 ${c.bottom.n}/${c.bottom.max} · 機關 ${c.gadget.n}/${c.gadget.max} · 釘子 ${c.peg.n}/${c.peg.max}`;
+        const el = document.getElementById("pb-edit-status");
+        let msg;
+        let bad = false;
+        if (hint && hint.ok === false) {
+          msg = `⛔ 不能放這裡：${hint.reason}`;
+          bad = true;
+        } else if (hint && hint.displaced) {
+          msg = `📍 放下後會拔掉 ${hint.displaced} 根釘子（可按 ↶ 復原）`;
+        } else if (!v.ok) {
+          msg = `⚠️ 有 ${v.issues.length} 處要調整（紅圈）：${v.issues[0].reason}`;
+          bad = true;
+        } else {
+          msg = "✅ 配置合法";
+        }
+        el.textContent = `${msg}　${counts}`;
+        el.classList.toggle("bad", bad);
+      }
+      function renderPinballEditPeg(index) {
+        const pb = engine.pinball;
+        const peg = pb.state.data.pegs[index];
+        if (!peg) { renderPinballEditSlot(editingSlotId); return; }
+        editingPegIndex = index;
+        pb.setSelectedPeg(index);
+        document.getElementById("pb-edit-slot-title").textContent = `📍 釘子 #${index + 1}`;
+        document.getElementById("pb-edit-slot-sub").textContent = "按住拖曳移動（每格 0.25）；不要的話按 🗑️ 刪除";
+        document.getElementById("btn-pb-turn-l").style.display = "none";
+        document.getElementById("btn-pb-turn-r").style.display = "none";
+        document.getElementById("btn-pb-load-glb").style.display = "none";
+        const rm = document.getElementById("btn-pb-remove");
+        rm.style.display = "inline-flex";
+        rm.textContent = "🗑️ 刪除";
+        document.getElementById("pb-edit-choices").innerHTML = "";
+        renderPinballEditStatus();
       }
       function renderPinballEditSlot(slotId) {
         if (!engine || !engine.pinball) return;
         const PB = BubbleGame.Pinball;
         const pbState = engine.pinball.state;
-        const slot = pbState.getPlacementInfo(slotId) ||
-          pbState.getPlacementInfo((pbState.data.placements.find((p) => p.kind === "mid") || pbState.data.placements[0]).id);
+        const first = pbState.data.placements.find((p) => p.kind === "mid") || pbState.data.placements[0];
+        const slot = pbState.getPlacementInfo(slotId) || (first && pbState.getPlacementInfo(first.id));
+        if (!slot) return;
         editingSlotId = slot.slotId;
+        editingPegIndex = null;
         engine.pinball.setSelectedSlot(slot.slotId);
 
         const curItemId = slot.itemId;
         const curDef = curItemId ? PB.ITEM_CATALOG[curItemId] : null;
         document.getElementById("pb-edit-slot-title").textContent =
-          `🔧 ${slot.label}（目前：${curDef ? `${curDef.emoji || ""} ${curDef.name}` : "空槽"}）`;
-        const rotBtn = document.getElementById("btn-pb-rotate");
+          `🔧 ${slot.label}（目前：${curDef ? `${curDef.emoji || ""} ${curDef.name}` : "空位"}）`;
         const canRotate = Boolean(slot.rotatable && curDef && curDef.rotatable);
-        if (rotBtn) {
-          rotBtn.style.display = canRotate ? "inline-flex" : "none";
-          if (canRotate) {
-            const deg = Math.round((engine.pinball.getSlotAngle(slot.slotId) * 180) / Math.PI);
-            rotBtn.textContent = `🔄 傾角 ${deg > 0 ? "+" + deg : deg}°`;
-          }
+        for (const id of ["btn-pb-turn-l", "btn-pb-turn-r"]) {
+          document.getElementById(id).style.display = canRotate ? "inline-flex" : "none";
         }
+        if (canRotate) {
+          const deg = Math.round((engine.pinball.getSlotAngle(slot.slotId) * 180) / Math.PI);
+          document.getElementById("btn-pb-turn-r").title = `目前 ${deg}°，順時針轉 15°`;
+          document.getElementById("btn-pb-turn-l").title = `目前 ${deg}°，逆時針轉 15°`;
+        }
+        const rm = document.getElementById("btn-pb-remove");
+        rm.style.display = slot.required ? "none" : "inline-flex";
+        rm.textContent = "🗑️ 收回";
         const glbBtn = document.getElementById("btn-pb-load-glb");
-        if (glbBtn) {
-          glbBtn.style.display = curDef ? "inline-flex" : "none";
-        }
+        if (glbBtn) glbBtn.style.display = curDef ? "inline-flex" : "none";
         const editBpRow = document.getElementById("pb-edit-bp-row");
         if (editBpRow) {
           renderBlueprintBar(editBpRow, {
             compact: true,
-            onSwitched: () => renderPinballEditSlot(slot.slotId),
+            onSwitched: () => renderPinballEditSlot(null),
           });
         }
         const synBar = document.getElementById("pb-edit-synergies");
@@ -1596,7 +1699,7 @@
           const rules = syn.activeRules || [];
           synBar.innerHTML = "";
           if (rules.length === 0) {
-            synBar.innerHTML = `<span class="pb-syn-pill pb-syn-pill--muted">✨ 空間協同：將機關擺在洞口旁自動產生發光加成線</span>`;
+            synBar.innerHTML = `<span class="pb-syn-pill pb-syn-pill--muted">✨ 空間協同：把機關擺在洞口 ${PB.LINK_RANGE} 格內自動產生發光加成線</span>`;
           } else {
             rules.forEach((r) => {
               const sp = document.createElement("span");
@@ -1609,27 +1712,16 @@
           }
         }
         document.getElementById("pb-edit-slot-sub").textContent =
-          canRotate
-            ? "可點擊「🔄 傾角」切換 -30°／0°／+30° 導向，精準控球入洞！"
+          !curDef
+            ? "空位：從下方選一個零件裝上，或按 🗑️ 收回"
+            : canRotate
+            ? `目前傾角 ${Math.round((engine.pinball.getSlotAngle(slot.slotId) * 180) / Math.PI)}°；按住拖曳移動，⟲⟳ 每次轉 15°`
             : slot.required
-            ? `結算洞至少要 ${PB.PLACEMENT_KINDS.bottom.min} 個，可隨時切換不同功能洞`
-            : "點選下方零件立即裝配，或點擊 3D 機台切換其他發光槽位";
+            ? `結算洞至少要 ${PB.PLACEMENT_KINDS.bottom.min} 個；按住拖曳移動，或換成其他功能洞`
+            : "按住拖曳移動；點下方零件直接替換";
 
         const choicesEl = document.getElementById("pb-edit-choices");
         choicesEl.innerHTML = "";
-
-        if (!slot.required) {
-          const emptyBtn = document.createElement("button");
-          emptyBtn.type = "button";
-          emptyBtn.className = "pb-choice-chip" + (!curItemId ? " active" : "");
-          emptyBtn.textContent = "⬜ 卸下留空";
-          emptyBtn.addEventListener("click", () => {
-            const res = engine.pinball.equipSlot(slot.slotId, null);
-            if (res.ok) { sound.playSwap(); renderPinballEditSlot(slot.slotId); }
-          });
-          choicesEl.appendChild(emptyBtn);
-        }
-
         Object.values(PB.ITEM_CATALOG)
           .filter((def) => def.tags.some((t) => slot.accept.includes(t)))
           .forEach((def) => {
@@ -1652,21 +1744,89 @@
             });
             choicesEl.appendChild(btn);
           });
+        renderPinballEditStatus();
+      }
+      function onPinballEditEvent(ev) {
+        if (!engine || !engine.pinballEditMode) return;
+        if (ev.type === "dragStart") {
+          if (ev.target.type === "peg") renderPinballEditPeg(ev.target.index);
+          else renderPinballEditSlot(ev.target.id);
+          // 重繪會把選取圈重上色，拖曳中的圈顏色交給下一次 dragHint
+        } else if (ev.type === "dragHint") {
+          renderPinballEditStatus(ev);
+        } else if (ev.type === "moved") {
+          if (ev.ok) sound.playSwap();
+          else showToast(`⛔ ${ev.reason}，已放回原位`);
+          if (ev.target.type === "peg") renderPinballEditPeg(ev.target.index);
+          else renderPinballEditSlot(ev.target.id);
+        } else if (ev.type === "selectPeg") {
+          renderPinballEditPeg(ev.index);
+        } else if (ev.type === "pegAdded") {
+          if (ev.ok) { sound.playSwap(); renderPinballEditPeg(ev.index); }
+          else showToast(`⛔ ${ev.reason}`);
+        }
+      }
+      function addPinballPlacement(kind) {
+        const res = engine.pinball.addPlacement(kind);
+        if (!res.ok) { showToast(res.reason); return; }
+        sound.playSwap();
+        renderPinballEditSlot(res.id);
+        showToast("➕ 已新增空位，從下方選零件裝上，再拖到想要的位置");
+      }
+      document.getElementById("btn-pb-add-mid").addEventListener("click", () => addPinballPlacement("mid"));
+      document.getElementById("btn-pb-add-bottom").addEventListener("click", () => addPinballPlacement("bottom"));
+      document.getElementById("btn-pb-add-gadget").addEventListener("click", () => addPinballPlacement("gadget"));
+      document.getElementById("btn-pb-peg-tool").addEventListener("click", () => {
+        setPegTool(!pegToolOn);
+        if (pegToolOn) showToast("📍 點台面空白處新增釘子（再按一次關閉）");
+      });
+      document.getElementById("btn-pb-undo").addEventListener("click", () => {
+        const res = engine.pinball.undoLayout();
+        if (!res.ok) return;
+        sound.playSwap();
+        if (editingPegIndex != null) renderPinballEditPeg(editingPegIndex);
+        else renderPinballEditSlot(editingSlotId);
+      });
+      document.getElementById("btn-pb-reset").addEventListener("click", () => {
+        if (!confirmResetLayout()) return;
+        engine.pinball.resetLayout();
+        sound.playSwap();
+        renderPinballEditSlot(editingSlotId);
+        showToast("♻️ 位置與釘子已回到模板（可按 ↶ 復原）");
+      });
+      function confirmResetLayout() {
+        const btn = document.getElementById("btn-pb-reset");
+        if (btn.dataset.armed === "1") { btn.dataset.armed = ""; btn.textContent = "♻️ 回模板"; return true; }
+        btn.dataset.armed = "1";
+        btn.textContent = "♻️ 再按一次確認";
+        setTimeout(() => { btn.dataset.armed = ""; btn.textContent = "♻️ 回模板"; }, 2600);
+        return false;
+      }
+      document.getElementById("btn-pb-remove").addEventListener("click", () => {
+        const pb = engine.pinball;
+        if (editingPegIndex != null) {
+          const res = pb.removePeg(editingPegIndex);
+          if (res.ok) { sound.playSwap(); renderPinballEditSlot(editingSlotId); }
+          return;
+        }
+        const res = pb.removePlacement(editingSlotId);
+        if (!res.ok) { showToast(res.reason); return; }
+        sound.playSwap();
+        renderPinballEditSlot(null);
+      });
+      for (const [id, dir] of [["btn-pb-turn-l", -1], ["btn-pb-turn-r", 1]]) {
+        document.getElementById(id).addEventListener("click", () => {
+          if (!engine || !engine.pinball || !editingSlotId) return;
+          const res = engine.pinball.turnPlacement(editingSlotId, dir);
+          if (res.ok) { sound.playSwap(); renderPinballEditSlot(editingSlotId); }
+          else showToast(res.reason);
+        });
       }
 
       document.getElementById("btn-toggle-pb-edit").addEventListener("click", () => {
         if (!engine) return;
         if (engine.pinballEditMode) exitPinballEditMode();
         else enterPinballEditMode();
-      });
-      document.getElementById("btn-pb-rotate").addEventListener("click", () => {
-        if (!engine || !engine.pinball || !editingSlotId) return;
-        const res = engine.pinball.rotateSlot(editingSlotId);
-        if (res.ok) {
-          sound.playSwap();
-          renderPinballEditSlot(editingSlotId);
-          showToast(`⚡ 斜板傾角已調整為 ${res.deg > 0 ? "+" + res.deg : res.deg}°`);
-        }
       });
       const glbFileInput = document.getElementById("pb-glb-file");
       document.getElementById("btn-pb-load-glb").addEventListener("click", () => {
