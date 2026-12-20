@@ -708,7 +708,7 @@
       return mesh;
     }
 
-    /** 手繪水彩彈珠（使用 Batch 2 精繪 ball_*.png 貼圖 + 接觸陰影，零塑膠反光） */
+    /** 手繪水彩彈珠（使用 Batch 2 精繪 ball_*.webp 貼圖 + 接觸陰影，零塑膠反光） */
     createBallVisual(ball) {
       const THREE = this.THREE;
       const spec = Pinball.BALL_TYPES[ball.type] || Pinball.BALL_TYPES.soda;
@@ -1335,7 +1335,7 @@
 
         if (slot.lastPetId !== gData.petId) {
           slot.lastPetId = gData.petId;
-          slot.petMat.map = this.factory._loadTexture(`assets/sliced/characters/${gData.petId}/01_idle.png`);
+          slot.petMat.map = this.factory._loadTexture(`assets/sliced/characters/${gData.petId}/01_idle.webp`);
           slot.petMat.needsUpdate = true;
           const aura = PET_AURA_HEX[gData.petId] || 0xc2954d;
           slot.paddleMat.color.setHex(aura);

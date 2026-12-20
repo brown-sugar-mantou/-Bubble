@@ -384,7 +384,7 @@ body.theme-dark .action-chip {
   padding: 56px 32px 30px;
   color: var(--hud-text);
   border: 0 solid transparent;
-  border-image-source: url("../assets/sliced/ui/modals/frame_light.png");
+  border-image-source: url("../assets/sliced/ui/modals/frame_light.webp");
   border-image-slice: 92 fill;
   border-image-width: 56px;
   border-image-repeat: stretch;
@@ -397,7 +397,7 @@ body.theme-dark .action-chip {
   transform: scale(0.86) translateY(14px);
 }
 body.theme-dark .modal-shell {
-  border-image-source: url("../assets/sliced/ui/modals/frame_dark.png");
+  border-image-source: url("../assets/sliced/ui/modals/frame_dark.webp");
   border-image-slice: 92 fill;
   border-image-width: 56px;
 }
@@ -443,7 +443,7 @@ body.theme-dark .modal-body::-webkit-scrollbar-thumb { background: rgba(184, 179
   align-items: center;
   justify-content: center;
   padding: 0 52px 14px;
-  background-image: url("../assets/sliced/ui/modals/ribbon_light.png");
+  background-image: url("../assets/sliced/ui/modals/ribbon_light.webp");
   background-size: 100% 100%;
   background-repeat: no-repeat;
   background-position: center;
@@ -463,14 +463,14 @@ body.theme-dark .modal-body::-webkit-scrollbar-thumb { background: rgba(184, 179
   text-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.8);
 }
 body.theme-dark .modal-ribbon--theme {
-  background-image: url("../assets/sliced/ui/modals/ribbon_dark.png");
+  background-image: url("../assets/sliced/ui/modals/ribbon_dark.webp");
 }
 body.theme-dark .modal-ribbon--theme span {
   color: #fffaf0;
   text-shadow: 0 2px 0 rgba(30, 39, 61, 0.9);
 }
 .modal-ribbon--victory {
-  background-image: url("../assets/sliced/ui/modals/ribbon_victory.png");
+  background-image: url("../assets/sliced/ui/modals/ribbon_victory.webp");
   width: min(90%, 400px);
   height: 94px;
   top: -42px;
@@ -481,7 +481,7 @@ body.theme-dark .modal-ribbon--theme span {
   text-shadow: 0 2px 0 #6e2e1d, 0 0 8px rgba(110, 46, 29, 0.45);
 }
 .modal-ribbon--defeat {
-  background-image: url("../assets/sliced/ui/modals/ribbon_defeat.png");
+  background-image: url("../assets/sliced/ui/modals/ribbon_defeat.webp");
   width: min(90%, 400px);
   height: 94px;
   top: -42px;
@@ -502,7 +502,7 @@ body.theme-dark .modal-ribbon--theme span {
   padding: 0;
   border: none;
   background-color: transparent;
-  background-image: url("../assets/sliced/ui/modals/btn_close_light.png");
+  background-image: url("../assets/sliced/ui/modals/btn_close_light.webp");
   background-size: 100% 100%;
   background-repeat: no-repeat;
   cursor: pointer;
@@ -512,7 +512,7 @@ body.theme-dark .modal-ribbon--theme span {
   touch-action: manipulation;
 }
 body.theme-dark .modal-close-btn {
-  background-image: url("../assets/sliced/ui/modals/btn_close_dark.png");
+  background-image: url("../assets/sliced/ui/modals/btn_close_dark.webp");
 }
 .modal-close-btn:hover { transform: scale(1.1) rotate(6deg); }
 .modal-close-btn:active { transform: scale(0.92); }
@@ -560,7 +560,7 @@ body.theme-dark .modal-close-btn {
   padding: 6px 10px 4px;
   border: 0 solid transparent;
   background: transparent;
-  border-image-source: url("../assets/sliced/ui/modals/tab_inactive_light.png");
+  border-image-source: url("../assets/sliced/ui/modals/tab_inactive_light.webp");
   border-image-slice: 70 72 16 72 fill;
   border-image-width: 22px 24px 5px 24px;
   border-image-repeat: stretch;
@@ -577,17 +577,17 @@ body.theme-dark .modal-close-btn {
 }
 .folder-tab.active {
   height: 56px;
-  border-image-source: url("../assets/sliced/ui/modals/tab_active_light.png");
+  border-image-source: url("../assets/sliced/ui/modals/tab_active_light.webp");
   color: #3f2a17;
   z-index: 5;
   transform: translateY(3px);
 }
 body.theme-dark .folder-tab {
-  border-image-source: url("../assets/sliced/ui/modals/tab_inactive_dark.png");
+  border-image-source: url("../assets/sliced/ui/modals/tab_inactive_dark.webp");
   color: #b8b3a6;
 }
 body.theme-dark .folder-tab.active {
-  border-image-source: url("../assets/sliced/ui/modals/tab_active_dark.png");
+  border-image-source: url("../assets/sliced/ui/modals/tab_active_dark.webp");
   color: #fffaf0;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
@@ -623,12 +623,12 @@ body.theme-dark .folder-tab.active {
 .g-btn:active:not(:disabled) { transform: translateY(2px) scale(0.97); filter: brightness(0.96) drop-shadow(0 2px 4px rgba(30, 39, 61, 0.25)); }
 .g-btn:disabled { filter: grayscale(0.55) brightness(0.72) contrast(1.08); opacity: 0.8; cursor: not-allowed; }
 
-.g-btn--pink { border-image-source: url("../assets/sliced/ui/modals/btn_pink.png"); }
-.g-btn--amber { border-image-source: url("../assets/sliced/ui/modals/btn_amber.png"); }
-.g-btn--green { border-image-source: url("../assets/sliced/ui/modals/btn_green.png"); }
-.g-btn--blue { border-image-source: url("../assets/sliced/ui/modals/btn_blue.png"); }
-.g-btn--gray { border-image-source: url("../assets/sliced/ui/modals/btn_gray.png"); }
-.g-btn--red { border-image-source: url("../assets/sliced/ui/modals/btn_red.png"); }
+.g-btn--pink { border-image-source: url("../assets/sliced/ui/modals/btn_pink.webp"); }
+.g-btn--amber { border-image-source: url("../assets/sliced/ui/modals/btn_amber.webp"); }
+.g-btn--green { border-image-source: url("../assets/sliced/ui/modals/btn_green.webp"); }
+.g-btn--blue { border-image-source: url("../assets/sliced/ui/modals/btn_blue.webp"); }
+.g-btn--gray { border-image-source: url("../assets/sliced/ui/modals/btn_gray.webp"); }
+.g-btn--red { border-image-source: url("../assets/sliced/ui/modals/btn_red.webp"); }
 
 .g-btn--sm {
   height: 42px;
@@ -807,7 +807,7 @@ body.theme-dark .star-pedestal::after {
   border: none;
   padding: 9px;
   background-color: transparent;
-  background-image: url("../assets/sliced/ui/modals/socket_light.png");
+  background-image: url("../assets/sliced/ui/modals/socket_light.webp");
   background-size: 100% 100%;
   background-repeat: no-repeat;
   display: flex;
@@ -818,7 +818,7 @@ body.theme-dark .star-pedestal::after {
   touch-action: manipulation;
 }
 body.theme-dark .badge-socket {
-  background-image: url("../assets/sliced/ui/modals/socket_dark.png");
+  background-image: url("../assets/sliced/ui/modals/socket_dark.webp");
 }
 .badge-socket:hover { transform: scale(1.08); }
 .badge-socket:active { transform: scale(0.94); }

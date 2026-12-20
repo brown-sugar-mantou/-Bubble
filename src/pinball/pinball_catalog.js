@@ -16,40 +16,40 @@
       id: "soda", name: "海玻璃蘇打珠", emoji: "🫧",
       radius: 0.30, scoreMult: 1.0, coinBonus: 0,
       color: 0x7ec4bc, glowHex: "#7ec4bc",
-      spritePath: "assets/sliced/pinball/ball_soda.png",
+      spritePath: "assets/sliced/pinball/ball_soda.webp",
     },
     gold: {
       id: "gold", name: "鍛造古銅金珠", emoji: "🌟",
       radius: 0.31, scoreMult: 2.0, coinBonus: 2,
       color: 0xd9a441, glowHex: "#d9a441",
-      spritePath: "assets/sliced/pinball/ball_gold.png",
+      spritePath: "assets/sliced/pinball/ball_gold.webp",
     },
     aqua: {
       id: "aqua", name: "白沫海浪瀑布珠", emoji: "🌊",
       radius: 0.29, scoreMult: 1.2, coinBonus: 1,
       color: 0x5ba4b5, glowHex: "#5ba4b5",
-      spritePath: "assets/sliced/pinball/ball_aqua.png",
+      spritePath: "assets/sliced/pinball/ball_aqua.webp",
     },
     bomb: {
       id: "bomb", name: "黑鐵金星爆裂珠", emoji: "💣",
       radius: 0.33, scoreMult: 1.6, coinBonus: 2,
       splashAdjacentHoles: true,
       color: 0x57534e, glowHex: "#d97745",
-      spritePath: "assets/sliced/pinball/ball_bomb.png",
+      spritePath: "assets/sliced/pinball/ball_bomb.webp",
     },
     rainbow: {
       id: "rainbow", name: "粉彩稜鏡充能珠", emoji: "🌈",
       radius: 0.31, scoreMult: 1.6, coinBonus: 1,
       permanentCharge: 1,
       color: 0xdba0b8, glowHex: "#dba0b8",
-      spritePath: "assets/sliced/pinball/ball_rainbow.png",
+      spritePath: "assets/sliced/pinball/ball_rainbow.webp",
     },
     starfish: {
       id: "starfish", name: "琥珀海星大獎珠", emoji: "⭐",
       radius: 0.33, scoreMult: 2.6, coinBonus: 4,
       extraLivesInHole: 1, isJackpot: true,
       color: 0xe6a15c, glowHex: "#e8b44c",
-      spritePath: "assets/sliced/pinball/ball_starfish.png",
+      spritePath: "assets/sliced/pinball/ball_starfish.webp",
     },
   });
 
@@ -309,29 +309,29 @@
    */
   const VISUAL_REGISTRY = {
     // 中段 6 功能／接力洞
-    hole_mid_score:         { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_score.png", glbPath: null, scale: 1.18, crestOffsetZ: -0.34, tiltX: -0.52 },
-    hole_mid_split:         { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_split.png", glbPath: null, scale: 1.16, crestOffsetZ: -0.38, tiltX: -0.50 },
-    hole_mid_cannon:        { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_cannon.png", glbPath: null, scale: 1.20, crestOffsetZ: -0.36, tiltX: -0.50 },
-    hole_mid_portal:        { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_portal.png", glbPath: null, scale: 1.18, crestOffsetZ: -0.34, tiltX: -0.52 },
-    hole_mid_shell_jackpot: { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_shell_jackpot.png", glbPath: null, scale: 1.22, crestOffsetZ: -0.38, tiltX: -0.50 },
-    hole_mid_ammo:          { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_ammo.png", glbPath: null, scale: 1.16, crestOffsetZ: -0.36, tiltX: -0.52 },
+    hole_mid_score:         { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_score.webp", glbPath: null, scale: 1.18, crestOffsetZ: -0.34, tiltX: -0.52 },
+    hole_mid_split:         { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_split.webp", glbPath: null, scale: 1.16, crestOffsetZ: -0.38, tiltX: -0.50 },
+    hole_mid_cannon:        { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_cannon.webp", glbPath: null, scale: 1.20, crestOffsetZ: -0.36, tiltX: -0.50 },
+    hole_mid_portal:        { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_portal.webp", glbPath: null, scale: 1.18, crestOffsetZ: -0.34, tiltX: -0.52 },
+    hole_mid_shell_jackpot: { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_shell_jackpot.webp", glbPath: null, scale: 1.22, crestOffsetZ: -0.38, tiltX: -0.50 },
+    hole_mid_ammo:          { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_mid_ammo.webp", glbPath: null, scale: 1.16, crestOffsetZ: -0.36, tiltX: -0.52 },
 
     // 底層 5 結算洞（微縮海濱小屋＆黃金沙堡燈塔）
-    hole_bottom_basic:      { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_bottom_basic.png", altSpritePath: "assets/sliced/pinball/hole_bottom_basic_alt.png", glbPath: null, scale: 1.22, crestOffsetZ: -0.44, tiltX: -0.46 },
-    hole_bottom_capacitor:  { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_bottom_capacitor.png", glbPath: null, scale: 1.28, crestOffsetZ: -0.46, tiltX: -0.44 },
-    hole_bottom_fever:      { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_bottom_fever.png", glbPath: null, scale: 1.22, crestOffsetZ: -0.44, tiltX: -0.46 },
-    hole_bottom_gold:       { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_bottom_gold.png", glbPath: null, scale: 1.38, crestOffsetZ: -0.48, tiltX: -0.42 },
-    hole_bottom_bomb_feed:  { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_bottom_bomb_feed.png", glbPath: null, scale: 1.22, crestOffsetZ: -0.44, tiltX: -0.46 },
+    hole_bottom_basic:      { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_bottom_basic.webp", altSpritePath: "assets/sliced/pinball/hole_bottom_basic_alt.webp", glbPath: null, scale: 1.22, crestOffsetZ: -0.44, tiltX: -0.46 },
+    hole_bottom_capacitor:  { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_bottom_capacitor.webp", glbPath: null, scale: 1.28, crestOffsetZ: -0.46, tiltX: -0.44 },
+    hole_bottom_fever:      { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_bottom_fever.webp", glbPath: null, scale: 1.22, crestOffsetZ: -0.44, tiltX: -0.46 },
+    hole_bottom_gold:       { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_bottom_gold.webp", glbPath: null, scale: 1.38, crestOffsetZ: -0.48, tiltX: -0.42 },
+    hole_bottom_bomb_feed:  { mode: "sprite25d", spritePath: "assets/sliced/pinball/hole_bottom_bomb_feed.webp", glbPath: null, scale: 1.22, crestOffsetZ: -0.44, tiltX: -0.46 },
 
     // 4 款導流與乘區機關
-    gadget_rainbow_arch:    { mode: "sprite25d", spritePath: "assets/sliced/pinball/gadget_rainbow_arch.png", glbPath: null, scale: 1.18 },
-    gadget_soda_vortex:     { mode: "sprite25d", spritePath: "assets/sliced/pinball/gadget_soda_vortex.png", glbPath: null, scale: 1.16 },
-    gadget_coin_wheel:      { mode: "sprite25d", spritePath: "assets/sliced/pinball/gadget_coin_wheel.png", glbPath: null, scale: 1.18 },
-    gadget_crystal_ramp:    { mode: "sprite25d", spritePath: "assets/sliced/pinball/gadget_crystal_ramp.png", glbPath: null, scale: 1.05 },
+    gadget_rainbow_arch:    { mode: "sprite25d", spritePath: "assets/sliced/pinball/gadget_rainbow_arch.webp", glbPath: null, scale: 1.18 },
+    gadget_soda_vortex:     { mode: "sprite25d", spritePath: "assets/sliced/pinball/gadget_soda_vortex.webp", glbPath: null, scale: 1.16 },
+    gadget_coin_wheel:      { mode: "sprite25d", spritePath: "assets/sliced/pinball/gadget_coin_wheel.webp", glbPath: null, scale: 1.18 },
+    gadget_crystal_ramp:    { mode: "sprite25d", spritePath: "assets/sliced/pinball/gadget_crystal_ramp.webp", glbPath: null, scale: 1.05 },
 
     // 2 款微縮釘陣立牌
-    peg_shell:              { mode: "sprite25d", spritePath: "assets/sliced/pinball/peg_shell.png", scale: 1.0 },
-    peg_coral:              { mode: "sprite25d", spritePath: "assets/sliced/pinball/peg_coral.png", scale: 1.08 },
+    peg_shell:              { mode: "sprite25d", spritePath: "assets/sliced/pinball/peg_shell.webp", scale: 1.0 },
+    peg_coral:              { mode: "sprite25d", spritePath: "assets/sliced/pinball/peg_coral.webp", scale: 1.08 },
   };
 
   /** 日／夜歐式繪本基礎主題（暖陽羊皮紙海灣 vs 古董月夜航海圖） */
