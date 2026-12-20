@@ -1,15 +1,15 @@
 // src/pinball/pinball_view3d.js
-// 層級 4：Three.js 3D 視覺精修渲染引擎（v3）
-// 整合：物件池特效（PinballVFX3D）、動態捲動焦散水面、頂部 3D 海灘造景（沙堡／搖曳椰子樹）、Draco/GLB 快取與熱替換、三隻待機寵物守門與畫質分級
+// 層級 4：Three.js 3D 歐式手繪繪本 × 海岸微縮桌遊沙盤渲染引擎（v5）
+// 特色：舊橡木古銅木框＋手繪暖水彩沙灘海灣底盤＋全 11 種微縮建築／機關 2.5D 立牌＋貝殼／珊瑚釘陣＋手繪水彩彈珠＋羊皮紙分數牌（完整保留 GLB 熱替換）
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
 
   const PET_AURA_HEX = Object.freeze({
-    cat: 0xf472b6,
-    shiba: 0xf97316,
-    rabbit: 0xc084fc,
-    hamster: 0xfbbf24,
+    cat: 0xd98a8c,
+    shiba: 0xd99252,
+    rabbit: 0xa88bc2,
+    hamster: 0xd9b052,
   });
 
   function applySRGB(THREE, tex) {
@@ -28,11 +28,12 @@
       this.gltfLoader = gltfLoader || this._createDefaultGLTFLoader(THREE);
       this.texLoader = new THREE.TextureLoader();
       this.texCache = new Map();
-      this.glbCache = new Map(); // glbPath -> Promise<THREE.Object3D>
+      this.glbCache = new Map();
       this._shadowTex = this._createBlobShadowTex();
       this._holeInnerTex = this._createHoleInnerTex();
       this._toonGrad = this._createToonGradTex();
       this._causticTex = this._createCausticOverlayTex();
+      this._woodTex = this._createWoodTex();
       this._floorCache = {};
     }
 
@@ -56,9 +57,9 @@
       c.width = 64; c.height = 64;
       const ctx = c.getContext("2d");
       const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-      g.addColorStop(0, "rgba(15, 23, 42, 0.52)");
-      g.addColorStop(0.65, "rgba(15, 23, 42, 0.22)");
-      g.addColorStop(1, "rgba(15, 23, 42, 0)");
+      g.addColorStop(0, "rgba(56, 38, 24, 0.46)");
+      g.addColorStop(0.65, "rgba(56, 38, 24, 0.18)");
+      g.addColorStop(1, "rgba(56, 38, 24, 0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 64, 64);
       return new this.THREE.CanvasTexture(c);
@@ -69,20 +70,24 @@
       c.width = 128; c.height = 128;
       const ctx = c.getContext("2d");
       const g = ctx.createRadialGradient(64, 58, 6, 64, 64, 60);
-      g.addColorStop(0, "#020617");
-      g.addColorStop(0.55, "#0f172a");
-      g.addColorStop(0.85, "#1e293b");
-      g.addColorStop(1, "#334155");
+      g.addColorStop(0, "#1c130d");
+      g.addColorStop(0.55, "#2f2117");
+      g.addColorStop(0.84, "#4a3525");
+      g.addColorStop(1, "#6b4f39");
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(64, 64, 62, 0, Math.PI * 2); ctx.fill();
+      // 手繪墨線內環
+      ctx.strokeStyle = "rgba(42, 27, 17, 0.7)";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(64, 64, 57, 0, Math.PI * 2); ctx.stroke();
       return new this.THREE.CanvasTexture(c);
     }
 
     _createToonGradTex() {
       const data = new Uint8Array([
-        110, 110, 110, 255,
-        175, 175, 175, 255,
-        228, 228, 228, 255,
+        135, 135, 135, 255,
+        188, 188, 188, 255,
+        232, 232, 232, 255,
         255, 255, 255, 255,
       ]);
       const tex = new this.THREE.DataTexture(data, 4, 1, this.THREE.RGBAFormat);
@@ -92,30 +97,65 @@
       return tex;
     }
 
-    /** 建立可無縫捲動的透明水波焦散貼圖 */
+    /** 程序化繪本舊橡木紋貼圖（疊加在機台木框上消除塑膠色塊感） */
+    _createWoodTex() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#e8dcc8";
+      ctx.fillRect(0, 0, 256, 256);
+      // 溫潤木紋筆觸
+      for (let i = 0; i < 36; i++) {
+        const y = (i * 7.2) % 256;
+        ctx.strokeStyle = i % 3 === 0 ? "rgba(92, 61, 40, 0.22)" : "rgba(130, 96, 65, 0.14)";
+        ctx.lineWidth = 1.5 + (i % 3);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(85, y + Math.sin(i) * 5, 170, y - Math.cos(i) * 5, 256, y);
+        ctx.stroke();
+      }
+      // 細微紙張顆粒
+      for (let i = 0; i < 240; i++) {
+        const px = (i * 73 + 11) % 256;
+        const py = (i * 41 + 29) % 256;
+        ctx.fillStyle = i % 2 === 0 ? "rgba(74, 53, 37, 0.08)" : "rgba(255, 248, 232, 0.12)";
+        ctx.fillRect(px, py, 2, 2);
+      }
+      const tex = new this.THREE.CanvasTexture(c);
+      tex.wrapS = this.THREE.RepeatWrapping;
+      tex.wrapT = this.THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      applySRGB(this.THREE, tex);
+      return tex;
+    }
+
+    /** 柔和手繪海浪墨線與白沫水波焦散覆蓋層 */
     _createCausticOverlayTex() {
       const c = document.createElement("canvas");
       c.width = 256; c.height = 256;
       const ctx = c.getContext("2d");
       ctx.clearRect(0, 0, 256, 256);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
-      ctx.lineWidth = 3;
-      const pts = [
-        [44, 48, 34, 14], [160, 40, 42, 16], [100, 118, 46, 18],
-        [214, 134, 34, 14], [52, 198, 40, 15], [168, 212, 38, 16],
+      ctx.strokeStyle = "rgba(255, 250, 236, 0.34)";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      const waves = [
+        [24, 42, 42], [136, 36, 52], [72, 110, 48],
+        [184, 132, 44], [34, 188, 50], [148, 210, 46],
       ];
-      for (const [x, y, rx, ry] of pts) {
+      for (const [x, y, len] of waves) {
         ctx.beginPath();
-        ctx.ellipse(x, y, rx, ry, 0.18, 0, Math.PI * 2);
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + len * 0.5, y - 9, x + len, y);
         ctx.stroke();
       }
       const tex = new this.THREE.CanvasTexture(c);
       tex.wrapS = this.THREE.RepeatWrapping;
       tex.wrapT = this.THREE.RepeatWrapping;
-      tex.repeat.set(2.0, 2.6);
+      tex.repeat.set(2.0, 2.4);
       return tex;
     }
 
+    /** 手繪水彩沙灘海灣／古董月夜航海圖底盤貼圖 */
     getFloorTexture(themeId) {
       if (this._floorCache[themeId]) return this._floorCache[themeId];
       const isDark = themeId === "dark";
@@ -123,41 +163,97 @@
       c.width = 512; c.height = 736;
       const ctx = c.getContext("2d");
 
+      // 1. 基底水彩漸層（上層海玻璃海灣 → 中段淺灘波浪 → 下層暖米沙坡）
       const g = ctx.createLinearGradient(0, 0, 0, 736);
       if (isDark) {
-        g.addColorStop(0, "#09152d");
-        g.addColorStop(0.35, "#0d3556");
-        g.addColorStop(0.70, "#155e75");
-        g.addColorStop(0.84, "#334155");
-        g.addColorStop(1, "#475569");
+        g.addColorStop(0, "#1c334a");
+        g.addColorStop(0.32, "#244963");
+        g.addColorStop(0.64, "#316075");
+        g.addColorStop(0.75, "#5c676b");
+        g.addColorStop(0.84, "#857a67");
+        g.addColorStop(1, "#6f6351");
       } else {
-        g.addColorStop(0, "#0891b2");
-        g.addColorStop(0.36, "#22b8cf");
-        g.addColorStop(0.66, "#7dd3fc");
-        g.addColorStop(0.79, "#f3d8a0");
-        g.addColorStop(1, "#e2b86b");
+        g.addColorStop(0, "#75b3b8");
+        g.addColorStop(0.30, "#8fc5c4");
+        g.addColorStop(0.60, "#b8dbd2");
+        g.addColorStop(0.72, "#e8dec0");
+        g.addColorStop(0.84, "#ecdba9");
+        g.addColorStop(1, "#dfc693");
       }
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 512, 736);
 
+      // 2. 柔和水彩暈染雲塊（營造手工水彩紙感）
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(0, 578);
-      for (let x = 0; x <= 512; x += 32) {
-        ctx.lineTo(x, 578 + Math.sin(x * 0.035) * 12);
+      for (let i = 0; i < 18; i++) {
+        const rx = (i * 97 + 40) % 480 + 16;
+        const ry = (i * 67 + 30) % 500 + 20;
+        const rad = 52 + (i % 4) * 26;
+        const rg = ctx.createRadialGradient(rx, ry, 8, rx, ry, rad);
+        const col = isDark
+          ? (i % 2 === 0 ? "rgba(110, 178, 190, 0.11)" : "rgba(18, 30, 50, 0.14)")
+          : (i % 2 === 0 ? "rgba(255, 250, 232, 0.16)" : "rgba(86, 152, 158, 0.12)");
+        rg.addColorStop(0, col);
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(rx, ry, rad, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.lineWidth = 11;
-      ctx.strokeStyle = isDark ? "rgba(125, 211, 252, 0.28)" : "rgba(255, 255, 255, 0.72)";
-      ctx.stroke();
 
-      for (let i = 0; i < 46; i++) {
-        const px = (i * 131 + 17) % 500 + 6;
-        const py = (i * 89 + 29) % 700 + 18;
-        ctx.fillStyle = isDark ? "rgba(186, 230, 253, 0.45)" : "rgba(255, 255, 255, 0.42)";
+      // 3. 古董航海圖暗紋（星夜模式下特別顯眼，白晝為極淡羅盤水紋）
+      ctx.strokeStyle = isDark ? "rgba(218, 188, 126, 0.16)" : "rgba(74, 53, 37, 0.08)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(256, 260, 148, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(256, 260, 134, 0, Math.PI * 2); ctx.stroke();
+      for (let a = 0; a < 8; a++) {
+        const ang = (a / 8) * Math.PI * 2;
         ctx.beginPath();
-        ctx.arc(px, py, (i % 3) + 1.4, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(256 + Math.cos(ang) * 34, 260 + Math.sin(ang) * 34);
+        ctx.lineTo(256 + Math.cos(ang) * 185, 260 + Math.sin(ang) * 185);
+        ctx.stroke();
       }
+
+      // 4. 雙層手繪白沫海岸線（附深棕細墨線）
+      for (const [baseY, amp, lw, alpha] of [[522, 11, 13, 0.65], [542, 8, 6, 0.42]]) {
+        ctx.beginPath();
+        ctx.moveTo(0, baseY);
+        for (let x = 0; x <= 512; x += 24) {
+          ctx.lineTo(x, baseY + Math.sin(x * 0.032 + baseY) * amp);
+        }
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = isDark ? `rgba(186, 222, 228, ${alpha * 0.55})` : `rgba(255, 251, 240, ${alpha})`;
+        ctx.stroke();
+
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = isDark ? "rgba(24, 38, 58, 0.45)" : "rgba(92, 68, 48, 0.25)";
+        ctx.stroke();
+      }
+
+      // 5. 沙灘上的手繪小石子與小貝殼點綴
+      for (let i = 0; i < 34; i++) {
+        const px = (i * 113 + 21) % 484 + 14;
+        const py = 562 + ((i * 53 + 17) % 154);
+        const r = 2.4 + (i % 3) * 1.4;
+        ctx.fillStyle = isDark
+          ? (i % 3 === 0 ? "rgba(186, 168, 136, 0.45)" : "rgba(98, 90, 78, 0.5)")
+          : (i % 3 === 0 ? "rgba(232, 168, 138, 0.65)" : "rgba(168, 140, 104, 0.55)");
+        ctx.strokeStyle = "rgba(74, 53, 37, 0.42)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(px, py, r * 1.25, r * 0.85, (i % 5) * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 6. 羊皮紙邊緣微暗角＋細墨框線
+      const vig = ctx.createRadialGradient(256, 368, 180, 256, 368, 440);
+      vig.addColorStop(0, "rgba(0,0,0,0)");
+      vig.addColorStop(1, isDark ? "rgba(12, 16, 30, 0.34)" : "rgba(92, 64, 38, 0.18)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, 512, 736);
+
+      ctx.strokeStyle = isDark ? "rgba(204, 174, 114, 0.28)" : "rgba(74, 53, 37, 0.28)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(10, 10, 492, 716);
       ctx.restore();
 
       const tex = new this.THREE.CanvasTexture(c);
@@ -166,7 +262,7 @@
       return tex;
     }
 
-    addOutline(mesh, outlineHex = 0x5c3d28, scale = 1.07) {
+    addOutline(mesh, outlineHex = 0x4a3525, scale = 1.07) {
       const mat = new this.THREE.MeshBasicMaterial({ color: outlineHex, side: this.THREE.BackSide });
       const outline = new this.THREE.Mesh(mesh.geometry, mat);
       outline.scale.setScalar(scale);
@@ -175,7 +271,7 @@
     }
 
     createContactShadow(radius = 0.65) {
-      const geo = new this.THREE.PlaneGeometry(radius * 2.3, radius * 2.3);
+      const geo = new this.THREE.PlaneGeometry(radius * 2.35, radius * 2.35);
       const mat = new this.THREE.MeshBasicMaterial({
         map: this._shadowTex,
         transparent: true,
@@ -187,35 +283,51 @@
       return m;
     }
 
-    makePillTexture(text, bgColor = "#0f172a", borderColor = "#fde047") {
+    /** 繪本羊皮紙分數牌貼圖（取代深黑霓虹膠囊） */
+    makePillTexture(text, bgColor = "#f6ebd2", borderColor = "#4a3525", textColor = "#3d281a") {
       const c = document.createElement("canvas");
-      c.width = 224; c.height = 64;
+      c.width = 232; c.height = 66;
       const ctx = c.getContext("2d");
-      ctx.clearRect(0, 0, 224, 64);
+      ctx.clearRect(0, 0, 232, 66);
 
-      ctx.fillStyle = bgColor;
-      ctx.strokeStyle = borderColor;
-      ctx.lineWidth = 5;
-      const r = 24;
-      ctx.beginPath();
-      ctx.moveTo(10 + r, 8);
-      ctx.lineTo(214 - r, 8);
-      ctx.quadraticCurveTo(214, 8, 214, 8 + r);
-      ctx.lineTo(214, 56 - r);
-      ctx.quadraticCurveTo(214, 56, 214 - r, 56);
-      ctx.lineTo(10 + r, 56);
-      ctx.quadraticCurveTo(10, 56, 10, 56 - r);
-      ctx.lineTo(10, 8 + r);
-      ctx.quadraticCurveTo(10, 8, 10 + r, 8);
-      ctx.closePath();
+      // 外陰影
+      ctx.fillStyle = "rgba(42, 27, 17, 0.32)";
+      const r = 20;
+      const drawRounded = (x, y, w, h, rad) => {
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      };
+      drawRounded(10, 11, 212, 48, r);
       ctx.fill();
+
+      // 羊皮紙牌底與深棕手繪框
+      drawRounded(10, 7, 212, 48, r);
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = borderColor;
       ctx.stroke();
 
-      ctx.font = '900 25px "PingFang TC", "Microsoft JhengHei", sans-serif';
+      // 內嵌細金邊
+      drawRounded(15, 12, 202, 38, r - 4);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(184, 140, 74, 0.45)";
+      ctx.stroke();
+
+      ctx.font = '900 24px "PingFang TC", "Microsoft JhengHei", sans-serif';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(text, 112, 33);
+      ctx.fillStyle = textColor;
+      ctx.fillText(text, 116, 32);
 
       const tex = new this.THREE.CanvasTexture(c);
       applySRGB(this.THREE, tex);
@@ -232,7 +344,6 @@
       return { root, baseNode, animNode, fxAnchor };
     }
 
-    /** GLB 模型快取載入器（同款只讀一次，自動歸一化包絡盒尺寸與底面置中） */
     loadGLBModel(url, targetFootprint = 1.25, maxHeight = 1.15) {
       if (!this.gltfLoader || !url) return Promise.reject(new Error("GLTFLoader unavailable"));
       if (!this.glbCache.has(url)) {
@@ -263,12 +374,16 @@
       });
     }
 
+    /** 建立 2.5D 微縮立牌洞口（底層海濱小屋／沙堡燈塔 ＋ 中段沙灘機關地標） */
     createHoleVisual(hole, themeSkin) {
       const THREE = this.THREE;
       const { root, baseNode, animNode, fxAnchor } = this.createRigRoot();
 
+      // 1. 地面接觸陰影＋凹陷沙井坑口＋古銅鑲邊環
+      baseNode.add(this.createContactShadow(hole.radius * 1.18));
+
       const inner = new THREE.Mesh(
-        new THREE.CircleGeometry(hole.radius * 0.94, 28),
+        new THREE.CircleGeometry(hole.radius * 0.92, 28),
         new THREE.MeshBasicMaterial({ map: this._holeInnerTex })
       );
       inner.rotation.x = -Math.PI / 2;
@@ -281,30 +396,51 @@
         emissiveIntensity: themeSkin.emissiveBoost,
         gradientMap: this._toonGrad,
       });
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(hole.radius, 0.095, 12, 32), ringMat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(hole.radius, 0.088, 12, 32), ringMat);
       ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.065;
+      ring.position.y = 0.06;
       this.addOutline(ring, themeSkin.outlineHex, 1.09);
       baseNode.add(ring);
 
       const extras = {};
       const reg = Pinball.VISUAL_REGISTRY[hole.itemId];
 
-      // 優先檢查是否有自訂 GLB 模型覆蓋
+      // 2. 視覺主體：優先支援 GLB 熱替換，預設載入歐式繪本 2.5D 微縮立牌
       if (reg && reg.mode === "glb" && reg.glbPath && this.gltfLoader) {
-        this.loadGLBModel(reg.glbPath, hole.radius * 2.1 * (reg.scale || 1), hole.maxHeight || 1.0)
+        this.loadGLBModel(reg.glbPath, hole.radius * 2.1 * (reg.scale || 1), hole.maxHeight || 1.1)
           .then((model) => {
             model.position.z += reg.crestOffsetZ || 0;
             animNode.add(model);
           })
           .catch(() => {});
-      } else if (hole.effect === "capacitor") {
+      } else if (reg && reg.mode === "sprite25d" && reg.spritePath) {
+        // 左右基礎海濱小屋自動交錯藍瓦／綠瓦變體，呈現完整海岸村落感
+        const useAlt = Boolean(reg.altSpritePath && hole.x > 0.2);
+        const tex = this._loadTexture(useAlt ? reg.altSpritePath : reg.spritePath);
+        const sz = hole.radius * 2.15 * (reg.scale || 1.15);
+        const standeeMat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          alphaTest: 0.08,
+          side: THREE.DoubleSide,
+        });
+        const standee = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), standeeMat);
+        standee.position.set(0, sz * 0.42, reg.crestOffsetZ != null ? reg.crestOffsetZ : -0.38);
+        standee.rotation.x = reg.tiltX != null ? reg.tiltX : -0.48;
+        standee.renderOrder = 8;
+        animNode.add(standee);
+        extras.standee = standee;
+        if (hole.effect === "jackpot") extras.shellCrest = standee;
+      }
+
+      // 3. 特殊狀態機輔助 3D 指示器（疊加在微縮立牌周圍，不遮擋主畫風）
+      if (hole.effect === "capacitor") {
         const chargeMat = new THREE.MeshBasicMaterial({
-          color: 0x22d3ee, transparent: true, opacity: 0.72,
+          color: 0x7ec4bc, transparent: true, opacity: 0.62,
           side: THREE.DoubleSide, depthWrite: false,
         });
         const chargeCyl = new THREE.Mesh(
-          new THREE.CylinderGeometry(hole.radius * 0.88, hole.radius * 0.88, 0.62, 24, 1, true),
+          new THREE.CylinderGeometry(hole.radius * 0.86, hole.radius * 0.86, 0.56, 24, 1, true),
           chargeMat
         );
         chargeCyl.position.y = 0.06;
@@ -314,67 +450,34 @@
         extras.chargeMat = chargeMat;
       } else if (hole.effect === "cannon") {
         const turret = new THREE.Group();
-        turret.position.y = 0.24;
-        const dome = new THREE.Mesh(
-          new THREE.SphereGeometry(0.32, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-          new THREE.MeshToonMaterial({ color: 0xef4444, gradientMap: this._toonGrad })
-        );
-        this.addOutline(dome, themeSkin.outlineHex, 1.08);
-        turret.add(dome);
-
-        const barrel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.14, 0.19, 0.72, 14),
-          new THREE.MeshToonMaterial({ color: themeSkin.trimHex, gradientMap: this._toonGrad })
-        );
-        barrel.rotation.x = Math.PI / 2;
-        barrel.position.set(0, 0.16, 0.42);
-        this.addOutline(barrel, themeSkin.outlineHex, 1.1);
-        turret.add(barrel);
-
+        turret.position.y = 0.20;
         const laser = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.10, 4.6),
-          new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })
+          new THREE.PlaneGeometry(0.11, 4.6),
+          new THREE.MeshBasicMaterial({ color: 0xebd18a, transparent: true, opacity: 0.80, side: THREE.DoubleSide, depthWrite: false })
         );
         laser.rotation.x = -Math.PI / 2;
-        laser.position.set(0, 0.22, 2.7);
+        laser.position.set(0, 0.12, 2.5);
         laser.visible = false;
         turret.add(laser);
-
         animNode.add(turret);
         extras.turret = turret;
         extras.laser = laser;
       } else if (hole.effect === "portal") {
-        const pRing1 = new THREE.Mesh(
-          new THREE.TorusGeometry(hole.radius * 0.72, 0.055, 10, 24),
-          new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.9 })
+        const pRing = new THREE.Mesh(
+          new THREE.RingGeometry(hole.radius * 0.34, hole.radius * 0.66, 8),
+          new THREE.MeshBasicMaterial({ color: 0x8cc7cc, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
         );
-        pRing1.rotation.x = Math.PI / 2;
-        pRing1.position.y = 0.14;
-        const pRing2 = new THREE.Mesh(
-          new THREE.RingGeometry(hole.radius * 0.28, hole.radius * 0.56, 6),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
-        );
-        pRing2.rotation.x = -Math.PI / 2;
-        pRing2.position.y = 0.11;
-        animNode.add(pRing1, pRing2);
-        extras.portalRing = pRing2;
-      } else if (reg && reg.mode === "sprite25d" && reg.spritePath) {
-        const tex = this._loadTexture(reg.spritePath);
-        const sz = hole.radius * 2.1 * (reg.scale || 1);
-        const crest = new THREE.Mesh(
-          new THREE.PlaneGeometry(sz, sz),
-          new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05 })
-        );
-        crest.position.set(0, sz * 0.34, reg.crestOffsetZ || -0.46);
-        crest.rotation.x = -0.52;
-        animNode.add(crest);
-        extras.shellCrest = crest;
+        pRing.rotation.x = -Math.PI / 2;
+        pRing.position.y = 0.09;
+        animNode.add(pRing);
+        extras.portalRing = pRing;
       }
 
-      fxAnchor.position.set(0, 0.62, hole.radius * 0.72);
+      // 4. 羊皮紙分數標籤（貼於洞口前緣）
+      fxAnchor.position.set(0, 0.56, hole.radius * 0.78);
       const labelMat = new THREE.SpriteMaterial({ transparent: true, depthTest: false });
       const labelSprite = new THREE.Sprite(labelMat);
-      labelSprite.scale.set(1.72, 0.50, 1);
+      labelSprite.scale.set(1.74, 0.50, 1);
       labelSprite.renderOrder = 22;
       fxAnchor.add(labelSprite);
 
@@ -396,33 +499,37 @@
         const prefix = hole.shortTag ? `${hole.shortTag} ` : "";
         txt = `${prefix}${formatShort(curVal)}`;
       }
-      const bg = hole.lockedTurns > 0
-        ? "rgba(59,130,246,0.92)"
-        : hole.preheatMult > 1
-        ? "rgba(14,165,233,0.95)"
-        : hole.state === "ARMED"
-        ? "rgba(239,68,68,0.94)"
-        : hole.bingoLit
-        ? "rgba(234,179,8,0.95)"
-        : "rgba(15,23,42,0.84)";
-      const border = hole.bingoLit || hole.state === "ARMED" || hole.preheatMult > 1
-        ? "#ffffff"
-        : "#" + hole.color.toString(16).padStart(6, "0");
+
+      let bg = "#f6ebd2";
+      let border = "#4a3525";
+      let textCol = "#3d281a";
+
+      if (hole.lockedTurns > 0) {
+        bg = "#c9dce3"; border = "#3b596b"; textCol = "#1f3747";
+      } else if (hole.preheatMult > 1) {
+        bg = "#d4ece8"; border = "#3d7a80"; textCol = "#1e474d";
+      } else if (hole.state === "ARMED") {
+        bg = "#e8927c"; border = "#5c2419"; textCol = "#fff8ec";
+      } else if (hole.bingoLit) {
+        bg = "#ebd07a"; border = "#6b4714"; textCol = "#3d2608";
+      }
+
       if (sprite.material.map) sprite.material.map.dispose();
-      sprite.material.map = this.makePillTexture(txt, bg, border);
+      sprite.material.map = this.makePillTexture(txt, bg, border, textCol);
       sprite.material.needsUpdate = true;
       hole.labelDirty = false;
     }
 
+    /** 建立 2.5D 微縮導流與乘區機關（海堤擋板／木製水車／水彩彩虹拱門／手繪大漩渦） */
     createGadgetVisual(gadget, themeSkin) {
       const THREE = this.THREE;
       const { root, baseNode, animNode, fxAnchor } = this.createRigRoot();
       const reg = Pinball.VISUAL_REGISTRY[gadget.itemId] || { mode: "procedural", scale: 1.0 };
 
-      baseNode.add(this.createContactShadow(gadget.triggerRadius * 0.85));
+      baseNode.add(this.createContactShadow(gadget.triggerRadius * 0.90));
       const extras = {};
 
-      // 優先檢查是否有自訂 GLB 模型（支援 Draco 壓縮與熱替換）
+      // 優先支援自訂 GLB 模型熱替換
       if (reg.mode === "glb" && reg.glbPath && this.gltfLoader) {
         const placeholder = this._createProceduralGadget(gadget, themeSkin);
         animNode.add(placeholder);
@@ -439,104 +546,107 @@
       }
 
       if (gadget.collider === "segment") {
+        // 可調角度古銅木質海堤擋板（結合實體 3D 木樑底板 + 精繪 2.5D 木樑貼圖）
         const barLen = gadget.segLen || 1.65;
         const rampGroup = new THREE.Group();
         rampGroup.rotation.y = -gadget.angle;
 
         const strip = new THREE.Mesh(
-          new THREE.PlaneGeometry(barLen + 0.16, 0.36),
-          new THREE.MeshBasicMaterial({ color: gadget.color, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+          new THREE.PlaneGeometry(barLen + 0.16, 0.42),
+          new THREE.MeshBasicMaterial({ color: 0xc2954d, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false })
         );
         strip.rotation.x = -Math.PI / 2;
-        strip.position.y = 0.03;
+        strip.position.y = 0.025;
         rampGroup.add(strip);
 
         const barMat = new THREE.MeshToonMaterial({
-          color: gadget.color,
-          emissive: gadget.color,
-          emissiveIntensity: themeSkin.emissiveBoost * 0.75,
+          color: 0x8b623f,
+          map: this._woodTex,
           gradientMap: this._toonGrad,
         });
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(barLen, 0.46, 0.24), barMat);
-        bar.position.y = 0.25;
-        this.addOutline(bar, themeSkin.outlineHex, 1.06);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(barLen, 0.34, 0.22), barMat);
+        bar.position.y = 0.18;
+        this.addOutline(bar, themeSkin.outlineHex, 1.07);
         rampGroup.add(bar);
 
-        const postMat = new THREE.MeshToonMaterial({ color: themeSkin.trimHex, gradientMap: this._toonGrad });
-        for (const sgn of [-1, 1]) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.56, 12), postMat);
-          post.position.set(sgn * (barLen * 0.5), 0.28, 0);
-          this.addOutline(post, themeSkin.outlineHex, 1.1);
-          rampGroup.add(post);
+        if (reg.mode === "sprite25d" && reg.spritePath) {
+          const tex = this._loadTexture(reg.spritePath);
+          const spW = barLen * 1.12;
+          const spH = spW * (142 / 320);
+          const face = new THREE.Mesh(
+            new THREE.PlaneGeometry(spW, spH),
+            new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide })
+          );
+          face.position.set(0, 0.39, 0.05);
+          face.rotation.x = -0.62;
+          face.renderOrder = 9;
+          rampGroup.add(face);
         }
-
-        const topGlow = new THREE.Mesh(
-          new THREE.BoxGeometry(barLen * 0.88, 0.07, 0.12),
-          new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
-        );
-        topGlow.position.y = 0.51;
-        rampGroup.add(topGlow);
 
         animNode.add(rampGroup);
         extras.rampGroup = rampGroup;
       } else if (gadget.collider === "rotor") {
-        const baseRing = new THREE.Mesh(
-          new THREE.RingGeometry(gadget.triggerRadius * 0.48, gadget.triggerRadius * 0.65, 24),
-          new THREE.MeshBasicMaterial({ color: gadget.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
-        );
-        baseRing.rotation.x = -Math.PI / 2;
-        baseRing.position.y = 0.03;
-        baseNode.add(baseRing);
-
+        // 復古木製古銅水車（底部旋轉古銅齒輪盤 + 手繪水車 2.5D 立牌）
         const rotorHub = new THREE.Group();
-        rotorHub.position.y = 0.26;
-        const hubMat = new THREE.MeshToonMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.3, gradientMap: this._toonGrad });
-        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.36, 14), hubMat);
-        this.addOutline(hub, themeSkin.outlineHex, 1.09);
-        rotorHub.add(hub);
+        rotorHub.position.y = 0.07;
+        const hubMat = new THREE.MeshToonMaterial({ color: 0xc2954d, gradientMap: this._toonGrad });
+        const gearRing = new THREE.Mesh(new THREE.TorusGeometry(gadget.triggerRadius * 0.62, 0.06, 8, 20), hubMat);
+        gearRing.rotation.x = Math.PI / 2;
+        this.addOutline(gearRing, themeSkin.outlineHex, 1.08);
+        rotorHub.add(gearRing);
 
-        const bladeMat = new THREE.MeshToonMaterial({ color: 0xfde047, gradientMap: this._toonGrad });
+        const bladeMat = new THREE.MeshToonMaterial({ color: 0x8b623f, gradientMap: this._toonGrad });
         for (let i = 0; i < 6; i++) {
           const ang = (i / 6) * Math.PI * 2;
-          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.32, 0.56), bladeMat);
-          blade.position.set(Math.sin(ang) * 0.42, 0.02, Math.cos(ang) * 0.42);
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 0.42), bladeMat);
+          blade.position.set(Math.sin(ang) * 0.46, 0.02, Math.cos(ang) * 0.46);
           blade.rotation.y = ang;
           this.addOutline(blade, themeSkin.outlineHex, 1.08);
           rotorHub.add(blade);
         }
-        animNode.add(rotorHub);
+        baseNode.add(rotorHub);
         extras.rotorHub = rotorHub;
+
+        if (reg.mode === "sprite25d" && reg.spritePath) {
+          const tex = this._loadTexture(reg.spritePath);
+          const sz = gadget.triggerRadius * 1.95 * (reg.scale || 1.15);
+          const plane = new THREE.Mesh(
+            new THREE.PlaneGeometry(sz, sz),
+            new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide })
+          );
+          plane.position.set(0, sz * 0.44, -0.10);
+          plane.rotation.x = -0.48;
+          plane.renderOrder = 9;
+          animNode.add(plane);
+        }
       } else {
+        // 彩虹拱門 / 手繪海浪大漩渦
         const baseRing = new THREE.Mesh(
-          new THREE.RingGeometry(gadget.triggerRadius * 0.55, gadget.triggerRadius * 0.72, 24),
-          new THREE.MeshBasicMaterial({ color: gadget.color, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
+          new THREE.RingGeometry(gadget.triggerRadius * 0.56, gadget.triggerRadius * 0.70, 24),
+          new THREE.MeshBasicMaterial({ color: gadget.color, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false })
         );
         baseRing.rotation.x = -Math.PI / 2;
-        baseRing.position.y = 0.03;
+        baseRing.position.y = 0.028;
         baseNode.add(baseRing);
 
         if (reg.mode === "sprite25d" && reg.spritePath) {
-          const fallback = this._createProceduralGadget(gadget, themeSkin);
-          animNode.add(fallback);
-          const mountSprite = (tex) => {
-            animNode.remove(fallback);
-            const sz = gadget.triggerRadius * 1.85 * (reg.scale || 1);
-            const plane = new THREE.Mesh(
-              new THREE.PlaneGeometry(sz, sz),
-              new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.06 })
-            );
-            if (gadget.effect === "vortex_center") {
-              plane.rotation.x = -Math.PI / 2;
-              plane.position.y = 0.05;
-              extras.vortexPlane = plane;
-            } else {
-              plane.position.y = sz * 0.42;
-              plane.rotation.x = -0.52;
-            }
-            animNode.add(plane);
-          };
-          const tex = this._loadTexture(reg.spritePath, () => mountSprite(tex));
-          if (tex.image && tex.image.width > 0) mountSprite(tex);
+          const tex = this._loadTexture(reg.spritePath);
+          const sz = gadget.triggerRadius * 1.88 * (reg.scale || 1.15);
+          const plane = new THREE.Mesh(
+            new THREE.PlaneGeometry(sz, sz),
+            new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.06, side: THREE.DoubleSide })
+          );
+          if (gadget.effect === "vortex_center") {
+            plane.rotation.x = -Math.PI / 2;
+            plane.position.y = 0.045;
+            plane.renderOrder = 4;
+            extras.vortexPlane = plane;
+          } else {
+            plane.position.set(0, sz * 0.42, -0.10);
+            plane.rotation.x = -0.46;
+            plane.renderOrder = 9;
+          }
+          animNode.add(plane);
         } else {
           animNode.add(this._createProceduralGadget(gadget, themeSkin));
         }
@@ -544,6 +654,40 @@
 
       root.userData = Object.assign({ baseNode, animNode, fxAnchor, gadget }, extras);
       return root;
+    }
+
+    /** 建立 2.5D 微縮釘陣（貝殼木樁釘 / 紅珊瑚海葵超彈釘） */
+    createPegVisual(peg, themeSkin) {
+      const THREE = this.THREE;
+      const g = new THREE.Group();
+      const isJelly = peg.type === "jelly";
+      const regKey = isJelly ? "peg_coral" : "peg_shell";
+      const reg = Pinball.VISUAL_REGISTRY[regKey];
+
+      g.add(this.createContactShadow(peg.r * 1.35));
+
+      if (reg && reg.spritePath) {
+        const tex = this._loadTexture(reg.spritePath);
+        const sz = peg.r * (isJelly ? 4.2 : 3.7) * (reg.scale || 1);
+        const plane = new THREE.Mesh(
+          new THREE.PlaneGeometry(sz, sz),
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide })
+        );
+        plane.position.set(0, sz * 0.43, 0);
+        plane.rotation.x = -0.48;
+        plane.renderOrder = 7;
+        g.add(plane);
+      } else {
+        const mat = new THREE.MeshToonMaterial({
+          color: isJelly ? themeSkin.jellyHex : themeSkin.pegHex,
+          gradientMap: this._toonGrad,
+        });
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(peg.r * 0.85, peg.r * 1.05, 0.36, 12), mat);
+        cyl.position.y = 0.18;
+        this.addOutline(cyl, themeSkin.outlineHex, 1.12);
+        g.add(cyl);
+      }
+      return g;
     }
 
     _createProceduralGadget(gadget, themeSkin) {
@@ -555,7 +699,7 @@
       const mat = new THREE.MeshToonMaterial({
         color: gadget.color,
         emissive: gadget.color,
-        emissiveIntensity: themeSkin.emissiveBoost * 0.65,
+        emissiveIntensity: themeSkin.emissiveBoost * 0.45,
         gradientMap: this._toonGrad,
       });
       const mesh = new THREE.Mesh(geo, mat);
@@ -564,24 +708,27 @@
       return mesh;
     }
 
+    /** 手繪水彩彈珠（使用 Batch 2 精繪 ball_*.png 貼圖 + 接觸陰影，零塑膠反光） */
     createBallVisual(ball) {
       const THREE = this.THREE;
       const spec = Pinball.BALL_TYPES[ball.type] || Pinball.BALL_TYPES.soda;
       const group = new THREE.Group();
-      const mat = new THREE.MeshPhysicalMaterial({
-        color: spec.color,
-        emissive: spec.color,
-        emissiveIntensity: ball.type === "starfish" || ball.type === "rainbow" ? 0.40 : 0.16,
-        roughness: 0.11,
-        metalness: ball.type === "gold" ? 0.78 : ball.type === "bomb" ? 0.55 : 0.12,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.06,
+
+      const tex = this._loadTexture(spec.spritePath);
+      const spMat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false,
       });
-      const sphere = new THREE.Mesh(new THREE.SphereGeometry(ball.radius, 20, 16), mat);
-      sphere.position.y = ball.radius;
-      group.add(sphere);
-      group.add(this.createContactShadow(ball.radius * 0.95));
-      group.userData = { sphere, mat, lastType: ball.type, trailCd: 0 };
+      const sprite = new THREE.Sprite(spMat);
+      const d = ball.radius * 2.28;
+      sprite.scale.set(d, d, 1);
+      sprite.position.y = ball.radius * 1.05;
+      sprite.renderOrder = 14;
+      group.add(sprite);
+
+      group.add(this.createContactShadow(ball.radius * 0.92));
+      group.userData = { sprite, spMat, lastType: ball.type, trailCd: 0 };
       return group;
     }
 
@@ -646,17 +793,13 @@
       } else if ("outputEncoding" in this.renderer && THREE.sRGBEncoding) {
         this.renderer.outputEncoding = THREE.sRGBEncoding;
       }
-      if ("toneMapping" in this.renderer && THREE.ACESFilmicToneMapping !== undefined) {
-        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.04;
-      }
       this.container.innerHTML = "";
       this.container.appendChild(this.renderer.domElement);
 
-      this.ambientLight = new THREE.AmbientLight(0xffffff, 0.56);
+      this.ambientLight = new THREE.AmbientLight(0xfff9ed, 1.05);
       this.scene.add(this.ambientLight);
 
-      this.dirLight = new THREE.DirectionalLight(0xfffbeb, 0.64);
+      this.dirLight = new THREE.DirectionalLight(0xfff3d6, 0.90);
       this.dirLight.position.set(5, 16, 8);
       this.scene.add(this.dirLight);
 
@@ -676,39 +819,22 @@
       this._buildGoalieSlots();
       this._buildSlotEditMarkers();
 
-      // 整合全物件池 3D VFX 系統
       this.vfx = Pinball.PinballVFX3D
         ? new Pinball.PinballVFX3D(THREE, this.cabinetRoot, this.pipeCurve, this.sim.board.quality || "high")
         : null;
 
-      this._contextLost = false;
       this._onPointerDown = this._handlePointerDown.bind(this);
-      this._onContextLost = (e) => {
-        e.preventDefault();
-        this._contextLost = true;
-      };
-      this._onContextRestored = () => {
-        this._contextLost = false;
-        this.rebuildBoard(this.sim.board);
-        this.applyAppearance(
-          (this.sim.state && this.sim.state.data.themeSkin) || "light",
-          (this.sim.state && this.sim.state.data.cabinetSkin) || "default"
-        );
-        this.resize();
-      };
       this.renderer.domElement.addEventListener("pointerdown", this._onPointerDown);
-      this.renderer.domElement.addEventListener("webglcontextlost", this._onContextLost, false);
-      this.renderer.domElement.addEventListener("webglcontextrestored", this._onContextRestored, false);
     }
 
     _buildCabinetStructure() {
       const THREE = this.THREE;
       const b = Pinball.BOARD_BOUNDS;
 
-      // 1. 海灘水紋漸層底板 + 動態捲動焦散覆蓋層
+      // 1. 歐式水彩海灣沙灘底盤 + 手繪波紋焦散層
       this.floorMat = new THREE.MeshStandardMaterial({
         map: this.factory.getFloorTexture("light"),
-        roughness: 0.86,
+        roughness: 0.88,
         metalness: 0.0,
       });
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(b.width, b.height), this.floorMat);
@@ -718,19 +844,23 @@
       this.causticMat = new THREE.MeshBasicMaterial({
         map: this.factory._causticTex,
         transparent: true,
-        opacity: 0.35,
+        opacity: 0.30,
         depthWrite: false,
       });
-      const causticLayer = new THREE.Mesh(new THREE.PlaneGeometry(b.width * 0.96, b.height * 0.72), this.causticMat);
+      const causticLayer = new THREE.Mesh(new THREE.PlaneGeometry(b.width * 0.95, b.height * 0.66), this.causticMat);
       causticLayer.rotation.x = -Math.PI / 2;
-      causticLayer.position.set(0, 0.01, -1.65);
+      causticLayer.position.set(0, 0.01, -1.95);
       this.boardFloorGroup.add(causticLayer);
 
-      // 2. 3D 立體邊框與斜角金邊
-      this.frameMat = new THREE.MeshToonMaterial({ color: 0xf4e4c1, gradientMap: this.factory._toonGrad });
-      this.trimMat = new THREE.MeshToonMaterial({ color: 0xd9a85c, gradientMap: this.factory._toonGrad });
-      const wallH = 0.78;
-      const thick = 0.48;
+      // 2. 舊橡木紋外框 + 古銅金鑲邊 + 深棕手繪墨線
+      this.frameMat = new THREE.MeshToonMaterial({
+        color: 0x7a5436,
+        map: this.factory._woodTex,
+        gradientMap: this.factory._toonGrad,
+      });
+      this.trimMat = new THREE.MeshToonMaterial({ color: 0xc2954d, gradientMap: this.factory._toonGrad });
+      const wallH = 0.76;
+      const thick = 0.50;
       const walls = [
         [b.left - thick / 2, 0, thick, b.height + thick * 2],
         [b.right + thick / 2, 0, thick, b.height + thick * 2],
@@ -740,102 +870,113 @@
       for (const [wx, wz, ww, wd] of walls) {
         const wMesh = new THREE.Mesh(new THREE.BoxGeometry(ww, wallH, wd), this.frameMat);
         wMesh.position.set(wx, wallH / 2, wz);
+        this.factory.addOutline(wMesh, 0x4a3525, 1.03);
         this.boardFloorGroup.add(wMesh);
 
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.06, 0.12, wd + 0.06), this.trimMat);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.07, 0.12, wd + 0.07), this.trimMat);
         cap.position.set(wx, wallH + 0.04, wz);
+        this.factory.addOutline(cap, 0x4a3525, 1.03);
         this.boardFloorGroup.add(cap);
       }
 
+      // 四角古銅鉚釘樁與溫潤飾珠
       const corners = [
-        [b.left - 0.24, b.top - 0.24],
-        [b.right + 0.24, b.top - 0.24],
-        [b.left - 0.24, b.bottom + 0.24],
-        [b.right + 0.24, b.bottom + 0.24],
+        [b.left - 0.25, b.top - 0.25],
+        [b.right + 0.25, b.top - 0.25],
+        [b.left - 0.25, b.bottom + 0.25],
+        [b.right + 0.25, b.bottom + 0.25],
       ];
-      this.gemMat = new THREE.MeshToonMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.45, gradientMap: this.factory._toonGrad });
-      const gemMat = this.gemMat;
+      this.gemMat = new THREE.MeshToonMaterial({
+        color: 0xc2954d, emissive: 0x8f6626, emissiveIntensity: 0.22, gradientMap: this.factory._toonGrad,
+      });
       for (const [cx, cz] of corners) {
-        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), gemMat);
-        gem.position.set(cx, wallH + 0.24, cz);
-        this.boardFloorGroup.add(gem);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.26, 12), this.trimMat);
+        post.position.set(cx, wallH + 0.14, cz);
+        this.factory.addOutline(post, 0x4a3525, 1.08);
+        const capBall = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), this.gemMat);
+        capBall.position.set(cx, wallH + 0.30, cz);
+        this.factory.addOutline(capBall, 0x4a3525, 1.10);
+        this.boardFloorGroup.add(post, capBall);
       }
 
-      // 3. 左上角透明彎曲蘇打管（同時供 VFX 氣泡粒子沿曲線流動）
+      // 3. 左上角海玻璃導管 + 古銅接頭環
       this.pipeCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(-4.9, 1.85, -6.9),
         new THREE.Vector3(-3.9, 1.50, -6.7),
         new THREE.Vector3(-3.2, 0.90, -6.3),
         new THREE.Vector3(b.spawnX, 0.42, b.spawnY),
       ]);
-      this.pipeMat = new THREE.MeshPhysicalMaterial({
-        color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.35,
-        transparent: true, opacity: 0.62, roughness: 0.1, clearcoat: 1.0,
+      this.pipeMat = new THREE.MeshStandardMaterial({
+        color: 0x7cb8b5,
+        transparent: true,
+        opacity: 0.54,
+        roughness: 0.32,
+        metalness: 0.08,
       });
-      this.boardFloorGroup.add(new THREE.Mesh(new THREE.TubeGeometry(this.pipeCurve, 20, 0.36, 14, false), this.pipeMat));
+      this.boardFloorGroup.add(new THREE.Mesh(new THREE.TubeGeometry(this.pipeCurve, 20, 0.35, 14, false), this.pipeMat));
 
-      const nozzle = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 10, 22), this.trimMat);
+      const nozzle = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.095, 10, 22), this.trimMat);
       nozzle.position.set(b.spawnX, 0.42, b.spawnY);
       nozzle.rotation.x = Math.PI / 4;
+      this.factory.addOutline(nozzle, 0x4a3525, 1.08);
       this.boardFloorGroup.add(nozzle);
 
-      // 4. Fever 彩虹彈簧床
+      // 4. Fever 粉彩彩虹彈簧床
       this.trampolineGroup = new THREE.Group();
       this.trampolineGroup.position.set(0, 0.3, b.trampolineY);
       const trampBar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.18, b.width - 1.1, 16),
-        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        new THREE.CylinderGeometry(0.17, 0.17, b.width - 1.1, 16),
+        new THREE.MeshBasicMaterial({ color: 0xebd18a })
       );
       trampBar.rotation.z = Math.PI / 2;
+      this.factory.addOutline(trampBar, 0x4a3525, 1.10);
       this.trampolineGroup.add(trampBar);
       this.trampolineBarMat = trampBar.material;
       this.trampolineGroup.visible = false;
       this.boardFloorGroup.add(this.trampolineGroup);
     }
 
-    /** 頂部 3D 蘇打海灘立體造景（迷你卡通沙堡＋微風搖曳椰子樹＋珊瑚水晶，不佔盤面空間） */
+    /** 頂部繪本微縮造景（暖沙色沙堡、鼠尾草綠搖曳椰子樹與海岸紅珊瑚） */
     _buildTopScenery() {
       const THREE = this.THREE;
       const b = Pinball.BOARD_BOUNDS;
       const g = this.sceneryGroup;
 
-      // 1. 右上角迷你 3D 沙堡
-      this.castleMat = new THREE.MeshToonMaterial({ color: 0xfde68a, gradientMap: this.factory._toonGrad });
-      this.castleRoofMat = new THREE.MeshToonMaterial({ color: 0xfb7185, gradientMap: this.factory._toonGrad });
+      this.castleMat = new THREE.MeshToonMaterial({ color: 0xe6cda0, gradientMap: this.factory._toonGrad });
+      this.castleRoofMat = new THREE.MeshToonMaterial({ color: 0xc96b5c, gradientMap: this.factory._toonGrad });
       const castle = new THREE.Group();
-      castle.position.set(3.45, 0.84, b.top - 0.12);
+      castle.position.set(3.45, 0.82, b.top - 0.12);
       const keep = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.65, 0.62), this.castleMat);
       keep.position.y = 0.32;
-      this.factory.addOutline(keep, 0x5c3d28, 1.06);
+      this.factory.addOutline(keep, 0x4a3525, 1.06);
       castle.add(keep);
 
       for (const sx of [-0.46, 0.46]) {
         const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.85, 10), this.castleMat);
         tower.position.set(sx, 0.42, 0);
-        this.factory.addOutline(tower, 0x5c3d28, 1.08);
+        this.factory.addOutline(tower, 0x4a3525, 1.08);
         const roof = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.42, 10), this.castleRoofMat);
         roof.position.set(sx, 1.05, 0);
-        this.factory.addOutline(roof, 0x5c3d28, 1.08);
+        this.factory.addOutline(roof, 0x4a3525, 1.08);
         castle.add(tower, roof);
       }
       g.add(castle);
 
-      // 2. 右上側搖曳 3D 椰子樹
       const palm = new THREE.Group();
-      palm.position.set(4.55, 0.84, b.top + 0.45);
-      const trunkMat = new THREE.MeshToonMaterial({ color: 0xb45309, gradientMap: this.factory._toonGrad });
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 1.35, 8), trunkMat);
-      trunk.position.set(-0.1, 0.65, 0);
+      palm.position.set(4.55, 0.82, b.top + 0.45);
+      const trunkMat = new THREE.MeshToonMaterial({ color: 0x8b623f, gradientMap: this.factory._toonGrad });
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 1.32, 8), trunkMat);
+      trunk.position.set(-0.1, 0.64, 0);
       trunk.rotation.z = 0.22;
-      this.factory.addOutline(trunk, 0x451a03, 1.09);
+      this.factory.addOutline(trunk, 0x4a3525, 1.09);
       palm.add(trunk);
 
-      this.palmLeafMat = new THREE.MeshToonMaterial({ color: 0x10b981, gradientMap: this.factory._toonGrad });
+      this.palmLeafMat = new THREE.MeshToonMaterial({ color: 0x739c6e, gradientMap: this.factory._toonGrad });
       this.palmCrown = new THREE.Group();
-      this.palmCrown.position.set(-0.26, 1.32, 0);
+      this.palmCrown.position.set(-0.26, 1.28, 0);
       for (let i = 0; i < 5; i++) {
         const ang = (i / 5) * Math.PI * 2;
-        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.82, 5), this.palmLeafMat);
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.80, 5), this.palmLeafMat);
         leaf.rotation.z = -Math.PI / 2.6;
         leaf.rotation.y = ang;
         leaf.position.set(Math.cos(ang) * 0.32, 0.04, Math.sin(ang) * 0.32);
@@ -844,28 +985,25 @@
       palm.add(this.palmCrown);
       g.add(palm);
 
-      // 3. 左上角發光水晶／珊瑚簇
-      this.coralMat = new THREE.MeshToonMaterial({
-        color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.45, gradientMap: this.factory._toonGrad,
-      });
+      this.coralMat = new THREE.MeshToonMaterial({ color: 0xd4786e, gradientMap: this.factory._toonGrad });
       const coralGroup = new THREE.Group();
-      coralGroup.position.set(-1.35, 0.84, b.top - 0.14);
+      coralGroup.position.set(-1.35, 0.82, b.top - 0.14);
       const shards = [
-        [0, 0.38, 0, 0.16, 0.76, 0.12],
-        [-0.24, 0.25, 0.08, 0.12, 0.50, -0.25],
-        [0.24, 0.28, -0.05, 0.13, 0.56, 0.28],
+        [0, 0.36, 0, 0.15, 0.72, 0.12],
+        [-0.24, 0.24, 0.08, 0.12, 0.48, -0.25],
+        [0.24, 0.26, -0.05, 0.13, 0.54, 0.28],
       ];
       for (const [cx, cy, cz, cr, ch, rotZ] of shards) {
         const sh = new THREE.Mesh(new THREE.ConeGeometry(cr, ch, 6), this.coralMat);
         sh.position.set(cx, cy, cz);
         sh.rotation.z = rotZ;
-        this.factory.addOutline(sh, 0x0f172a, 1.08);
+        this.factory.addOutline(sh, 0x4a3525, 1.08);
         coralGroup.add(sh);
       }
       g.add(coralGroup);
     }
 
-    /** 預建 3 組待機寵物守門員 3D 立牌槽位 */
+    /** 3 組待機寵物紙板立牌守門座（舊橡木古銅立牌圓盤） */
     _buildGoalieSlots() {
       const THREE = this.THREE;
       const y = Pinball.BOARD_BOUNDS.goalieY;
@@ -874,16 +1012,20 @@
         const group = new THREE.Group();
         group.position.set(0, 0, y);
         const paddleMat = new THREE.MeshToonMaterial({
-          color: 0xf472b6, emissive: 0xec4899, emissiveIntensity: 0.32, gradientMap: this.factory._toonGrad,
+          color: 0xc2954d,
+          map: this.factory._woodTex,
+          gradientMap: this.factory._toonGrad,
         });
-        const paddle = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.58, 0.22, 18), paddleMat);
-        paddle.position.y = 0.11;
+        const paddle = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.18, 18), paddleMat);
+        paddle.position.y = 0.09;
+        this.factory.addOutline(paddle, 0x4a3525, 1.08);
         group.add(paddle, this.factory.createContactShadow(0.62));
 
-        const petMat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05 });
-        const petPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 1.26), petMat);
-        petPlane.position.set(0, 0.78, 0);
+        const petMat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05, side: THREE.DoubleSide });
+        const petPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.30, 1.30), petMat);
+        petPlane.position.set(0, 0.76, 0);
         petPlane.rotation.x = -0.45;
+        petPlane.renderOrder = 12;
         group.add(petPlane);
 
         group.visible = false;
@@ -899,7 +1041,7 @@
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(0.52, 0.80, 28),
           new THREE.MeshBasicMaterial({
-            color: slot.required ? 0xfbbf24 : 0x38bdf8,
+            color: slot.required ? 0xd9a441 : 0x5ba4b5,
             side: THREE.DoubleSide,
             transparent: true,
             opacity: 0.88,
@@ -917,7 +1059,7 @@
       this.selectedSlotId = slotId;
       for (const m of this.slotMarkers) {
         const isSel = m.userData.slotId === slotId;
-        m.material.color.setHex(isSel ? 0xfde047 : m.userData.required ? 0xf59e0b : 0x38bdf8);
+        m.material.color.setHex(isSel ? 0xebd18a : m.userData.required ? 0xd99f3b : 0x5ba4b5);
         m.scale.setScalar(isSel ? 1.25 : 1.0);
       }
     }
@@ -931,7 +1073,6 @@
       this.resize();
     }
 
-    /** 載入本地 .glb 檔案並即時熱替換指定零件的外觀 */
     loadLocalGlbForItem(itemId, file) {
       if (!file || !Pinball.ITEM_CATALOG[itemId]) {
         return Promise.reject(new Error("無效的檔案或零件"));
@@ -939,12 +1080,8 @@
       if (!this.factory.gltfLoader) {
         return Promise.reject(new Error("GLTFLoader 尚未載入（需連網載入 Three.js GLTFLoader）"));
       }
-      const prevBlob = Pinball.VISUAL_REGISTRY[itemId] && Pinball.VISUAL_REGISTRY[itemId].glbPath;
       const blobUrl = URL.createObjectURL(file);
       return this.factory.loadGLBModel(blobUrl, 1.4, 1.2).then(() => {
-        if (prevBlob && typeof prevBlob === "string" && prevBlob.startsWith("blob:")) {
-          URL.revokeObjectURL(prevBlob);
-        }
         Pinball.VISUAL_REGISTRY[itemId] = Object.assign({}, Pinball.VISUAL_REGISTRY[itemId] || {}, {
           mode: "glb",
           glbPath: blobUrl,
@@ -953,9 +1090,6 @@
         this.rebuildBoard(this.sim.board);
         this.bus.emit(Pinball.EVENTS.GLB_LOADED, { itemId, fileName: file.name });
         return { ok: true, itemId, fileName: file.name };
-      }).catch((err) => {
-        URL.revokeObjectURL(blobUrl);
-        throw err;
       });
     }
 
@@ -971,10 +1105,10 @@
       this.bus.on(Pinball.EVENTS.HIGH_TIDE_CHANGED, ({ active }) => {
         if (active) {
           if (this.vfx) {
-            this.vfx.spawnShockwave(0, 0, 0xfde047, 3.2);
-            this.vfx.spawnSparks(0, -1.5, 0xfde047, 18, 1.35);
+            this.vfx.spawnShockwave(0, 0, 0xebd18a, 3.0);
+            this.vfx.spawnSparks(0, -1.5, 0xebd18a, 16, 1.30);
           }
-          this._spawnFloatingScore(0, -2.8, "🌊 滿潮增壓! 洞口×1.25", "#fde047", 1.35);
+          this._spawnFloatingScore(0, -2.8, "🌊 滿潮增壓! 洞口×1.25", "#8a5a18", 1.32, "#f6e0a0");
         }
       });
       this.bus.on(Pinball.EVENTS.QUALITY_CHANGED, ({ quality }) => this.applyQuality(quality));
@@ -986,148 +1120,90 @@
       });
       this.bus.on(Pinball.EVENTS.HOLE_SCORED, ({ hole, gainedScore, isGold }) => {
         if (this.vfx) {
-          this.vfx.spawnBeam(hole.x, hole.y, hole.color, isGold ? 1.35 : 1.0);
-          this.vfx.spawnShockwave(hole.x, hole.y, hole.color, isGold ? 1.35 : 1.0);
-          this.vfx.spawnSparks(hole.x, hole.y, hole.color, isGold ? 14 : null, isGold ? 1.25 : 1.0);
+          this.vfx.spawnBeam(hole.x, hole.y, hole.color, isGold ? 1.30 : 0.95);
+          this.vfx.spawnShockwave(hole.x, hole.y, hole.color, isGold ? 1.30 : 0.95);
+          this.vfx.spawnSparks(hole.x, hole.y, hole.color, isGold ? 14 : null, isGold ? 1.2 : 0.95);
         }
-        this._spawnFloatingScore(hole.x, hole.y, `+${formatShort(gainedScore)}`, "#" + hole.color.toString(16).padStart(6, "0"), isGold ? 1.15 : 1.0);
+        this._spawnFloatingScore(hole.x, hole.y, `+${formatShort(gainedScore)}`, "#4a3525", isGold ? 1.15 : 1.0, isGold ? "#f4dc95" : "#f6ebd2");
         const hv = this.holeMeshes.get(hole.slotId);
-        if (hv) this.factory.updateHoleLabel(hv, hole);
+        if (hv) {
+          if (hv.userData.animNode) hv.userData.animNode.scale.set(1.16, 0.88, 1.16);
+          this.factory.updateHoleLabel(hv, hole);
+        }
       });
       this.bus.on(Pinball.EVENTS.CAPACITOR_BURST, ({ hole, burstScore }) => {
         if (this.vfx) {
-          this.vfx.spawnBeam(hole.x, hole.y, 0x22d3ee, 2.2);
-          this.vfx.spawnShockwave(hole.x, hole.y, 0xfde047, 2.5);
-          this.vfx.spawnSparks(hole.x, hole.y, 0x22d3ee, 22, 1.45);
+          this.vfx.spawnBeam(hole.x, hole.y, 0x7ec4bc, 2.0);
+          this.vfx.spawnShockwave(hole.x, hole.y, 0xebd18a, 2.4);
+          this.vfx.spawnSparks(hole.x, hole.y, 0x7ec4bc, 22, 1.4);
         }
-        this._spawnFloatingScore(hole.x, hole.y - 0.3, `⚡ 電容爆發 +${formatShort(burstScore)}!`, "#22d3ee", 1.45);
+        this._spawnFloatingScore(hole.x, hole.y - 0.3, `⚡ 電容爆發 +${formatShort(burstScore)}!`, "#2e5c63", 1.42, "#d8f0ec");
       });
       this.bus.on(Pinball.EVENTS.PORTAL_TELEPORTED, ({ fromHole, toHole }) => {
         if (this.vfx) {
-          this.vfx.spawnShockwave(fromHole.x, fromHole.y, 0xc084fc, 1.3);
-          this.vfx.spawnShockwave(toHole.x, toHole.y, 0x38bdf8, 1.5);
-          this.vfx.spawnSparks(toHole.x, toHole.y, 0xc084fc, 10, 1.1);
+          this.vfx.spawnShockwave(fromHole.x, fromHole.y, 0x9b82b8, 1.25);
+          this.vfx.spawnShockwave(toHole.x, toHole.y, 0x7ec4bc, 1.45);
+          this.vfx.spawnSparks(toHole.x, toHole.y, 0x9b82b8, 10, 1.1);
         }
       });
       this.bus.on(Pinball.EVENTS.CANNON_FIRED, ({ hole }) => {
         if (this.vfx) {
-          this.vfx.spawnShockwave(hole.x, hole.y, 0xf97316, 1.45);
-          this.vfx.spawnSparks(hole.x, hole.y, 0xfde047, 10, 1.2);
+          this.vfx.spawnShockwave(hole.x, hole.y, 0xd97a4a, 1.4);
+          this.vfx.spawnSparks(hole.x, hole.y, 0xebd18a, 10, 1.2);
         }
-        this._spawnFloatingScore(hole.x, hole.y, "🎯 砲射!", "#fb923c", 1.1);
+        this._spawnFloatingScore(hole.x, hole.y, "🎯 砲射!", "#6e2e1d", 1.1, "#f2c2a8");
         const hv = this.holeMeshes.get(hole.slotId);
-        if (hv && hv.userData.animNode) hv.userData.animNode.scale.set(1.28, 0.78, 1.28);
+        if (hv && hv.userData.animNode) hv.userData.animNode.scale.set(1.26, 0.80, 1.26);
       });
       this.bus.on(Pinball.EVENTS.SYNERGY_TRIGGERED, ({ fromSlotId, toSlotId, label }) => {
         if (this.vfx) this.vfx.pulseSynergyArc(fromSlotId, toSlotId);
         const target = Pinball.SLOT_BY_ID[toSlotId];
         if (target && label) {
-          this._spawnFloatingScore(target.x, target.y - 0.35, label, "#fde047", 1.05);
+          this._spawnFloatingScore(target.x, target.y - 0.35, label, "#6b4714", 1.04, "#f4e1a4");
         }
       });
       this.bus.on(Pinball.EVENTS.GOALIE_SAVED, ({ goalie, passiveLabel }) => {
         if (goalie && passiveLabel) {
-          this._spawnFloatingScore(goalie.x, goalie.y - 0.4, passiveLabel, "#f472b6", 0.95);
-          if (this.vfx) this.vfx.spawnShockwave(goalie.x, goalie.y, PET_AURA_HEX[goalie.petId] || 0xf472b6, 0.85);
+          this._spawnFloatingScore(goalie.x, goalie.y - 0.4, passiveLabel, "#6e353b", 0.95, "#f5d7d5");
+          if (this.vfx) this.vfx.spawnShockwave(goalie.x, goalie.y, PET_AURA_HEX[goalie.petId] || 0xd98a8c, 0.85);
         }
       });
       this.bus.on(Pinball.EVENTS.BINGO_COMPLETED, ({ jackpot }) => {
         if (this.vfx) {
-          this.vfx.spawnBeam(0, -1.8, 0xfde047, 1.9);
-          this.vfx.spawnShockwave(0, -1.8, 0xfde047, 2.6);
-          this.vfx.spawnSparks(0, -1.8, 0xfde047, 26, 1.5);
+          this.vfx.spawnBeam(0, -1.8, 0xebd18a, 1.8);
+          this.vfx.spawnShockwave(0, -1.8, 0xebd18a, 2.5);
+          this.vfx.spawnSparks(0, -1.8, 0xebd18a, 24, 1.45);
         }
-        this._spawnFloatingScore(0, -1.8, `🎉 BINGO +${formatShort(jackpot)}!`, "#fde047", 1.5);
+        this._spawnFloatingScore(0, -1.8, `🎉 BINGO +${formatShort(jackpot)}!`, "#6b4714", 1.46, "#f5dfa0");
         for (const hv of this.holeMeshes.values()) {
           if (hv.userData && hv.userData.hole) this.factory.updateHoleLabel(hv, hv.userData.hole);
         }
       });
       this.bus.on(Pinball.EVENTS.GADGET_TRIGGERED, ({ gadget }) => {
         const m = this.gadgetMeshes.get(gadget.slotId);
-        if (m && m.userData.animNode) m.userData.animNode.scale.set(1.22, 0.84, 1.22);
-        if (this.vfx) this.vfx.spawnShockwave(gadget.x, gadget.y, gadget.color, 0.9);
+        if (m && m.userData.animNode) m.userData.animNode.scale.set(1.20, 0.86, 1.20);
+        if (this.vfx) this.vfx.spawnShockwave(gadget.x, gadget.y, gadget.color, 0.88);
       });
     }
 
-    _getSharedTextures() {
-      const s = new Set();
-      if (this.factory) {
-        if (this.factory._toonGrad) s.add(this.factory._toonGrad);
-        if (this.factory._holeInnerTex) s.add(this.factory._holeInnerTex);
-        if (this.factory._shadowTex) s.add(this.factory._shadowTex);
-        if (this.factory._causticTex) s.add(this.factory._causticTex);
-        if (this.factory.texCache) {
-          for (const tex of this.factory.texCache.values()) s.add(tex);
-        }
-        if (this.factory._floorCache) {
-          for (const tex of Object.values(this.factory._floorCache)) s.add(tex);
-        }
-      }
-      return s;
-    }
-
-    _disposeSubtree(root) {
-      if (!root) return;
-      const sharedTex = this._getSharedTextures();
-      const disposedMats = new Set();
-      const disposedGeos = new Set();
-      const disposeMat = (m) => {
-        if (!m || disposedMats.has(m)) return;
-        disposedMats.add(m);
-        if (m.map && !sharedTex.has(m.map) && typeof m.map.dispose === "function") {
-          m.map.dispose();
-        }
-        if (typeof m.dispose === "function") m.dispose();
-      };
-      if (typeof root.traverse === "function") {
-        root.traverse((obj) => {
-          if (obj.userData && obj.userData.isGlbClone) return;
-          if (obj.geometry && !disposedGeos.has(obj.geometry) && typeof obj.geometry.dispose === "function") {
-            disposedGeos.add(obj.geometry);
-            obj.geometry.dispose();
-          }
-          if (Array.isArray(obj.material)) obj.material.forEach(disposeMat);
-          else if (obj.material) disposeMat(obj.material);
-        });
-      }
-    }
-
     rebuildBoard(runtimeBoard) {
-      const THREE = this.THREE;
       while (this.dynamicGroup.children.length > 0) {
-        const ch = this.dynamicGroup.children[0];
-        this.dynamicGroup.remove(ch);
-        this._disposeSubtree(ch);
+        this.dynamicGroup.remove(this.dynamicGroup.children[0]);
       }
       this.holeMeshes.clear();
       this.gadgetMeshes.clear();
 
       const skin = Pinball.THEME_SKINS[runtimeBoard.themeSkin] || Pinball.THEME_SKINS.light;
 
-      // 重建 3D 空間協同能量連線
       if (this.vfx && runtimeBoard.synergies) {
         this.vfx.rebuildSynergyArcs(runtimeBoard.synergies.links || []);
       }
 
-      // 釘陣（黃銅珍珠釘 vs 粉色果凍超彈釘）
-      const pegMat = new THREE.MeshToonMaterial({ color: skin.pegHex, gradientMap: this.factory._toonGrad });
-      const pegCapMat = new THREE.MeshToonMaterial({ color: skin.trimHex, gradientMap: this.factory._toonGrad });
-      const jellyMat = new THREE.MeshToonMaterial({ color: skin.jellyHex, emissive: skin.jellyHex, emissiveIntensity: 0.35, gradientMap: this.factory._toonGrad });
-
+      // 微縮貝殼／珊瑚釘陣（2.5D 立牌＋接觸陰影）
       for (const peg of runtimeBoard.pegs) {
-        const g = new THREE.Group();
-        g.position.set(peg.x, 0, peg.y);
-        const isJelly = peg.type === "jelly";
-        const body = new THREE.Mesh(
-          new THREE.CylinderGeometry(peg.r * 0.85, peg.r * 1.1, isJelly ? 0.42 : 0.36, 12),
-          isJelly ? jellyMat : pegCapMat
-        );
-        body.position.y = isJelly ? 0.21 : 0.18;
-        this.factory.addOutline(body, skin.outlineHex, 1.12);
-        const pearl = new THREE.Mesh(new THREE.SphereGeometry(peg.r * (isJelly ? 1.05 : 0.92), 12, 10), isJelly ? jellyMat : pegMat);
-        pearl.position.y = isJelly ? 0.44 : 0.38;
-        g.add(body, pearl);
-        this.dynamicGroup.add(g);
+        const pv = this.factory.createPegVisual(peg, skin);
+        pv.position.set(peg.x, 0, peg.y);
+        this.dynamicGroup.add(pv);
       }
 
       for (const hole of runtimeBoard.holes) {
@@ -1166,27 +1242,27 @@
       this.trimMat.color.setHex(ov ? ov.trimHex : skin.trimHex);
       this.pipeMat.color.setHex(ov ? ov.pipeHex : skin.pipeHex);
       if (this.gemMat) {
-        const gHex = ov ? ov.gemHex : 0x38bdf8;
+        const gHex = ov ? ov.gemHex : (isDark ? 0xb08c54 : 0xc2954d);
         this.gemMat.color.setHex(gHex);
         this.gemMat.emissive.setHex(gHex);
       }
       this.floorMat.map = this.factory.getFloorTexture(themeId);
       this.floorMat.needsUpdate = true;
-      this._baseCausticOpacity = isDark ? 0.22 : 0.36;
+      this._baseCausticOpacity = isDark ? 0.20 : 0.30;
       this.causticMat.opacity = this._baseCausticOpacity;
 
-      if (this.castleMat) this.castleMat.color.setHex(ov ? ov.castleHex : (isDark ? 0x334155 : 0xfde68a));
-      if (this.castleRoofMat) this.castleRoofMat.color.setHex(ov ? ov.roofHex : (isDark ? 0x818cf8 : 0xfb7185));
-      if (this.palmLeafMat) this.palmLeafMat.color.setHex(ov ? ov.palmHex : (isDark ? 0x06b6d4 : 0x10b981));
-      if (this.coralMat) this.coralMat.color.setHex(ov ? ov.coralHex : (isDark ? 0x22d3ee : 0xf472b6));
+      if (this.castleMat) this.castleMat.color.setHex(ov ? ov.castleHex : (isDark ? 0x616c80 : 0xe6cda0));
+      if (this.castleRoofMat) this.castleRoofMat.color.setHex(ov ? ov.roofHex : (isDark ? 0x7b759c : 0xc96b5c));
+      if (this.palmLeafMat) this.palmLeafMat.color.setHex(ov ? ov.palmHex : (isDark ? 0x4b7069 : 0x739c6e));
+      if (this.coralMat) this.coralMat.color.setHex(ov ? ov.coralHex : (isDark ? 0x6ea6ad : 0xd4786e));
     }
 
-    _spawnFloatingScore(x, y, text, borderHex = "#fde047", scale = 1.0) {
+    _spawnFloatingScore(x, y, text, borderHex = "#4a3525", scale = 1.0, bgHex = "#f6ebd2") {
       const THREE = this.THREE;
-      const tex = this.factory.makePillTexture(text, "rgba(15,23,42,0.88)", borderHex);
+      const tex = this.factory.makePillTexture(text, bgHex, borderHex, "#3d281a");
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-      sp.scale.set(2.2 * scale, 0.66 * scale, 1);
-      sp.position.set(x, 1.1, y);
+      sp.scale.set(2.2 * scale, 0.64 * scale, 1);
+      sp.position.set(x, 1.12, y);
       sp.renderOrder = 30;
       this.cabinetRoot.add(sp);
       this.popSprites.push({ sprite: sp, life: 0.85, maxLife: 0.85 });
@@ -1218,31 +1294,29 @@
       const snap = this.sim.getSnapshot();
       const unitVec = new this.THREE.Vector3(1, 1, 1);
 
-      // 相機平滑過渡
       this.camera.position.lerp(this.camTargetPos, Math.min(1, dt * 7));
       this.camera.lookAt(0, 0, this.sim.mode === "edit" ? 0 : 0.35);
 
-      // 動態水波焦散 UV 捲動（滿潮增壓時水面泛金光並加速波動）+ 椰子樹微風擺動
       if (this.factory._causticTex) {
-        const tideSpeed = snap.highTideActive ? 0.16 : 0.06;
+        const tideSpeed = snap.highTideActive ? 0.14 : 0.05;
         this.factory._causticTex.offset.y = (this.factory._causticTex.offset.y - dt * tideSpeed) % 1;
-        this.factory._causticTex.offset.x = Math.sin(snap.time * (snap.highTideActive ? 1.4 : 0.45)) * 0.08;
+        this.factory._causticTex.offset.x = Math.sin(snap.time * (snap.highTideActive ? 1.3 : 0.4)) * 0.07;
       }
       if (this.causticMat) {
         if (snap.highTideActive) {
-          this.causticMat.color.setHex(0xfde047);
-          this.causticMat.opacity = 0.56 + Math.sin(snap.time * 8) * 0.12;
+          this.causticMat.color.setHex(0xebd18a);
+          this.causticMat.opacity = 0.48 + Math.sin(snap.time * 7) * 0.10;
         } else {
-          this.causticMat.color.setHex(0xffffff);
-          this.causticMat.opacity = this._baseCausticOpacity || 0.34;
+          this.causticMat.color.setHex(0xfffaf0);
+          this.causticMat.opacity = this._baseCausticOpacity || 0.30;
         }
       }
       if (this.palmCrown && this.sceneryGroup.visible) {
-        this.palmCrown.rotation.z = Math.sin(snap.time * 1.9) * 0.12;
-        this.palmCrown.rotation.y = Math.cos(snap.time * 1.2) * 0.14;
+        this.palmCrown.rotation.z = Math.sin(snap.time * 1.8) * 0.10;
+        this.palmCrown.rotation.y = Math.cos(snap.time * 1.1) * 0.12;
       }
 
-      // 同步三隻待機寵物守門員
+      // 同步三隻待機寵物紙板立牌守門員
       const showGoalies = !snap.disableKeepers && !snap.trampolineActive;
       const goalies = snap.goalies || [];
       for (let i = 0; i < this.goalieSlots.length; i++) {
@@ -1254,35 +1328,36 @@
         }
         slot.group.visible = true;
         slot.group.position.x = gData.x;
-        const hop = gData.hopTimer > 0 ? Math.sin((gData.hopTimer / 0.28) * Math.PI) * 0.45 : Math.abs(Math.sin(snap.time * 5.2 + i * 1.4)) * 0.12;
+        const hop = gData.hopTimer > 0
+          ? Math.sin((gData.hopTimer / 0.28) * Math.PI) * 0.45
+          : Math.abs(Math.sin(snap.time * 5.0 + i * 1.4)) * 0.10;
         slot.group.position.y = hop;
 
         if (slot.lastPetId !== gData.petId) {
           slot.lastPetId = gData.petId;
           slot.petMat.map = this.factory._loadTexture(`assets/sliced/characters/${gData.petId}/01_idle.png`);
           slot.petMat.needsUpdate = true;
-          const aura = PET_AURA_HEX[gData.petId] || 0xf472b6;
+          const aura = PET_AURA_HEX[gData.petId] || 0xc2954d;
           slot.paddleMat.color.setHex(aura);
-          slot.paddleMat.emissive.setHex(aura);
         }
       }
 
-      // Fever 彩虹彈簧床
+      // Fever 粉彩彩虹彈簧床
       this.trampolineGroup.visible = snap.trampolineActive;
       if (snap.trampolineActive) {
-        this.trampolineBarMat.color.setHSL((snap.time * 0.7) % 1, 0.92, 0.65);
+        this.trampolineBarMat.color.setHSL((snap.time * 0.55) % 1, 0.56, 0.72);
       }
 
       // 編輯模式槽位脈衝
       if (this.slotOverlayGroup.visible) {
-        const pulse = 1 + Math.sin(snap.time * 6) * 0.08;
+        const pulse = 1 + Math.sin(snap.time * 5.5) * 0.08;
         for (const m of this.slotMarkers) {
           const base = m.userData.slotId === this.selectedSlotId ? 1.25 : 1.0;
           m.scale.setScalar(base * pulse);
         }
       }
 
-      // 同步彈珠 + 高倍率彗星拖尾
+      // 同步手繪水彩彈珠 + 滾動自轉 + 柔光拖尾
       const aliveIds = new Set();
       for (const ball of snap.balls) {
         aliveIds.add(ball.id);
@@ -1292,10 +1367,10 @@
           this.cabinetRoot.add(mesh);
           this.ballMeshes.set(ball.id, mesh);
         }
-        if (mesh.userData.lastType !== ball.type && mesh.userData.mat) {
+        if (mesh.userData.lastType !== ball.type && mesh.userData.spMat) {
           const spec = Pinball.BALL_TYPES[ball.type] || Pinball.BALL_TYPES.gold;
-          mesh.userData.mat.color.setHex(spec.color);
-          mesh.userData.mat.emissive.setHex(spec.color);
+          mesh.userData.spMat.map = this.factory._loadTexture(spec.spritePath);
+          mesh.userData.spMat.needsUpdate = true;
           mesh.userData.lastType = ball.type;
         }
         mesh.visible = !ball.heldByCannon;
@@ -1305,27 +1380,27 @@
         if (ball.capturing) {
           const t = Math.min(1, ball.capturing.elapsed / ball.capturing.duration);
           mesh.scale.setScalar(Math.max(0.05, 1 - t * 0.88));
-          mesh.position.y = -t * 0.58;
+          mesh.position.y = -t * 0.55;
+          if (mesh.userData.spMat) mesh.userData.spMat.rotation -= dt * 10;
         } else {
           mesh.scale.setScalar(1);
           mesh.position.y = 0;
-          if (mesh.userData.sphere) {
-            mesh.userData.sphere.rotation.x += ball.vy * dt * 2.2;
-            mesh.userData.sphere.rotation.z -= ball.vx * dt * 2.2;
+          if (mesh.userData.spMat) {
+            // 依水平速度與速度大小自然滾轉貼圖
+            mesh.userData.spMat.rotation -= (ball.vx * 1.6 + ball.vy * 0.45) * dt;
           }
-          // 高倍率球（≥3× 金光拖尾、≥8× 彩虹拖尾）或穿釘無阻（青光殘影）
           if (this.vfx && !ball.heldByCannon && (ball.scoreMult >= 3 || ball.ghostUntil > snap.time)) {
             mesh.userData.trailCd -= dt;
             if (mesh.userData.trailCd <= 0) {
-              mesh.userData.trailCd = 0.032;
-              let trailCol = 0xfbbf24;
+              mesh.userData.trailCd = 0.036;
+              let trailCol = 0xe6b85c;
               if (ball.ghostUntil > snap.time) {
-                trailCol = 0x22d3ee;
+                trailCol = 0x7ec4bc;
               } else if (ball.scoreMult >= 8) {
-                const cObj = new this.THREE.Color().setHSL(((snap.time * 1.4 + ball.id * 0.15) % 1), 0.95, 0.62);
+                const cObj = new this.THREE.Color().setHSL(((snap.time * 1.1 + ball.id * 0.15) % 1), 0.58, 0.72);
                 trailCol = cObj.getHex();
               }
-              this.vfx.spawnTrailDot(ball.x, ball.radius, ball.y, trailCol, ball.scoreMult >= 8 ? 1.25 : 0.95);
+              this.vfx.spawnTrailDot(ball.x, ball.radius, ball.y, trailCol, ball.scoreMult >= 8 ? 1.2 : 0.9);
             }
           }
         }
@@ -1340,9 +1415,9 @@
       // 機關 animNode 動態動畫
       for (const gv of this.gadgetMeshes.values()) {
         const ud = gv.userData;
-        if (ud.animNode) ud.animNode.scale.lerp(unitVec, Math.min(1, dt * 12));
+        if (ud.animNode) ud.animNode.scale.lerp(unitVec, Math.min(1, dt * 11));
         if (ud.rotorHub && ud.gadget) ud.rotorHub.rotation.y = ud.gadget.rotorAngle;
-        if (ud.vortexPlane) ud.vortexPlane.rotation.z -= dt * 2.6;
+        if (ud.vortexPlane) ud.vortexPlane.rotation.z -= dt * 2.2;
       }
 
       // 分數洞與接力洞 animNode 狀態機動畫
@@ -1354,66 +1429,51 @@
         if (h.labelDirty) this.factory.updateHoleLabel(hv, h);
         if (ud.ringMat) {
           ud.ringMat.emissiveIntensity = h.bingoLit || h.state === "ARMED" || h.state === "TRIGGERED" || h.preheatMult > 1
-            ? 1.18
-            : (h.lockedTurns > 0 ? 0.05 : 0.42);
+            ? 0.78
+            : (h.lockedTurns > 0 ? 0.04 : 0.22);
         }
         if (ud.chargeCyl) {
-          const targetSy = Math.max(0.06, h.chargeRatio * 1.45);
+          const targetSy = Math.max(0.06, h.chargeRatio * 1.40);
           ud.chargeCyl.scale.y += (targetSy - ud.chargeCyl.scale.y) * Math.min(1, dt * 10);
-          ud.chargeCyl.position.y = 0.04 + ud.chargeCyl.scale.y * 0.30;
-          ud.chargeMat.color.setHex(h.chargeRatio >= 0.75 ? 0xfde047 : 0x22d3ee);
-          ud.chargeMat.opacity = h.chargeRatio > 0 ? (0.55 + Math.sin(snap.time * 10) * 0.18) : 0.12;
+          ud.chargeCyl.position.y = 0.04 + ud.chargeCyl.scale.y * 0.28;
+          ud.chargeMat.color.setHex(h.chargeRatio >= 0.75 ? 0xebd18a : 0x7ec4bc);
+          ud.chargeMat.opacity = h.chargeRatio > 0 ? (0.48 + Math.sin(snap.time * 8) * 0.14) : 0.10;
         }
         if (ud.turret) {
           ud.turret.rotation.y = Math.PI / 2 - h.aimAngle;
           if (ud.laser) {
             ud.laser.visible = h.state === "ARMED";
-            if (ud.laser.visible) ud.laser.material.opacity = 0.55 + Math.sin(snap.time * 28) * 0.3;
+            if (ud.laser.visible) ud.laser.material.opacity = 0.50 + Math.sin(snap.time * 24) * 0.26;
           }
         }
-        if (ud.portalRing) ud.portalRing.rotation.z += dt * 3.8;
+        if (ud.portalRing) ud.portalRing.rotation.z += dt * 3.0;
         if (ud.shellCrest && h.effect === "jackpot") {
-          const targetTilt = h.state === "ARMED" ? -0.32 : -0.95;
+          const targetTilt = h.state === "ARMED" ? -0.34 : -0.78;
           ud.shellCrest.rotation.x += (targetTilt - ud.shellCrest.rotation.x) * Math.min(1, dt * 8);
         }
       }
 
-      // 更新物件池 3D 特效
       if (this.vfx) this.vfx.update(dt, snap.time);
 
-      // 3D 浮動分數彈字衰減
       for (let i = this.popSprites.length - 1; i >= 0; i--) {
         const pObj = this.popSprites[i];
         pObj.life -= dt;
         if (pObj.life <= 0) {
-          if (pObj.sprite.material) {
-            if (pObj.sprite.material.map) pObj.sprite.material.map.dispose();
-            pObj.sprite.material.dispose();
-          }
+          if (pObj.sprite.material.map) pObj.sprite.material.map.dispose();
           this.cabinetRoot.remove(pObj.sprite);
           this.popSprites.splice(i, 1);
         } else {
           const r = pObj.life / pObj.maxLife;
-          pObj.sprite.position.y += dt * 1.9;
+          pObj.sprite.position.y += dt * 1.85;
           pObj.sprite.material.opacity = Math.min(1, r * 1.6);
         }
       }
 
-      if (!this._contextLost) {
-        this.renderer.render(this.scene, this.camera);
-      }
+      this.renderer.render(this.scene, this.camera);
     }
 
     dispose() {
       this.renderer.domElement.removeEventListener("pointerdown", this._onPointerDown);
-      if (this._onContextLost) this.renderer.domElement.removeEventListener("webglcontextlost", this._onContextLost);
-      if (this._onContextRestored) this.renderer.domElement.removeEventListener("webglcontextrestored", this._onContextRestored);
-      while (this.dynamicGroup.children.length > 0) {
-        const ch = this.dynamicGroup.children[0];
-        this.dynamicGroup.remove(ch);
-        this._disposeSubtree(ch);
-      }
-      if (this.vfx && typeof this.vfx.dispose === "function") this.vfx.dispose();
       this.renderer.dispose();
     }
   }

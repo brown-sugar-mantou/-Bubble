@@ -13,21 +13,14 @@
       this.view = null;
 
       if (container && THREE) {
-        try {
-          this.view = new Pinball.PinballView3D({
-            container,
-            THREE,
-            bus: this.bus,
-            sim: this.sim,
-            onSlotClick,
-            gltfLoader,
-          });
-        } catch (err) {
-          this.view = null;
-          if (container) {
-            container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:12px;text-align:center;color:#e2e8f0;font-weight:800;font-size:13px;background:rgba(15,23,42,0.72);border-radius:18px;">⚠️ 此裝置不支援 WebGL 3D，彈珠台將以背景模式自動計分</div>';
-          }
-        }
+        this.view = new Pinball.PinballView3D({
+          container,
+          THREE,
+          bus: this.bus,
+          sim: this.sim,
+          onSlotClick,
+          gltfLoader,
+        });
       }
     }
 

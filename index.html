@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="泡泡連環爆" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="theme-color" id="meta-theme-color" content="#38bdf8" />
+  <meta name="theme-color" id="meta-theme-color" content="#75b3b8" />
   <title>泡泡連環爆 × 狂熱升級</title>
   <link rel="icon" type="image/png" href="assets/sliced/bubbles/bubble_rainbow.png" />
   <link rel="apple-touch-icon" href="assets/sliced/bubbles/bubble_rainbow.png" />
@@ -386,9 +386,9 @@
     <div id="toast-banner" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="src/vendor/three.min.js"></script>
-  <script src="src/vendor/DRACOLoader.js"></script>
-  <script src="src/vendor/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/DRACOLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="src/data.js"></script>
   <script src="src/layout.js"></script>
   <script src="src/audio.js"></script>
@@ -482,7 +482,7 @@
         document.getElementById("map-stage").style.backgroundImage = `url("assets/maps/w1_island_map_${theme}.jpg")`;
         document.getElementById("map-ambient-bg").style.backgroundImage = `url("assets/maps/w1_island_map_${theme}.jpg")`;
         const metaTheme = document.getElementById("meta-theme-color");
-        if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0f172a" : "#38bdf8");
+        if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#1e273d" : "#75b3b8");
         syncThemeControls(theme);
       }
 

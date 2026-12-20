@@ -1,24 +1,11 @@
 {
-  "name": "泡泡連環爆 × 狂熱升級",
+  "name": "泡泡連環爆 × 蘇打海灘繪本彈珠台",
   "short_name": "泡泡連環爆",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0b132b",
-  "theme_color": "#38bdf8",
+  "background_color": "#2b221a",
+  "theme_color": "#75b3b8",
   "icons": [
-    {
-      "src": "assets/sliced/bubbles/bubble_rainbow.png",
-      "sizes": "256x256",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "assets/sliced/characters/cat/01_idle.png",
-      "sizes": "320x320",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    { "src": "assets/sliced/bubbles/bubble_rainbow.png", "sizes": "256x256", "type": "image/png" }
   ]
 }

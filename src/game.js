@@ -26,12 +26,12 @@
 
   const COLORS = ["red", "yellow", "blue"];
   const COLOR_HEX = {
-    red: "#ef4444",
-    yellow: "#f59e0b",
-    blue: "#3b82f6",
-    bomb: "#fbbf24",
-    rainbow: "#f472b6",
-    dye: "#a855f7",
+    red: "#d9736b",
+    yellow: "#d9a441",
+    blue: "#65a5ad",
+    bomb: "#c9923e",
+    rainbow: "#d98ea0",
+    dye: "#9b7eb5",
   };
 
   const SAVE_KEY_V3 = "bubble_incremental_save_v3";
@@ -2535,8 +2535,8 @@
         ctx.restore();
       };
 
-      drawPipe(L.tube, L.isCompact ? 9 : 14, this.feverActive ? "#fde047" : "#38bdf8", 0.52);
-      drawPipe(L.returnTube, L.isCompact ? 4 : 6, "#34d399", 0.28);
+      drawPipe(L.tube, L.isCompact ? 9 : 14, this.feverActive ? "#ebd18a" : "#75b3b8", 0.58);
+      drawPipe(L.returnTube, L.isCompact ? 4 : 6, "#74a67d", 0.34);
 
       // 管線內飛行中的彈珠
       for (const p of this.tubeParticles) {
@@ -2871,8 +2871,8 @@
       ctx.save();
       const barW = 28, barH = 144;
       const bx = FEVER_BAR_X - barW / 2, by = FEVER_BAR_Y - barH / 2;
-      ctx.fillStyle = this.theme === "light" ? "rgba(255,252,245,0.88)" : "rgba(15,23,42,0.88)";
-      ctx.strokeStyle = this.feverActive ? "#fde047" : this.theme === "light" ? "#d4b483" : "#64748b";
+      ctx.fillStyle = this.theme === "light" ? "rgba(246,235,210,0.92)" : "rgba(38,42,60,0.92)";
+      ctx.strokeStyle = this.feverActive ? "#d9a441" : this.theme === "light" ? "#7a5436" : "#a88751";
       ctx.lineWidth = this.feverActive ? 4 : 3;
       this.roundRect(ctx, bx, by, barW, barH, 12);
       ctx.fill();
@@ -2884,11 +2884,11 @@
         const fh = (barH - pad * 2) * pct;
         const fy = by + barH - pad - fh;
         const grad = ctx.createLinearGradient(bx, by + barH, bx, by);
-        grad.addColorStop(0, "#ec4899");
-        grad.addColorStop(0.25, "#f59e0b");
-        grad.addColorStop(0.5, "#10b981");
-        grad.addColorStop(0.75, "#38bdf8");
-        grad.addColorStop(1, "#a855f7");
+        grad.addColorStop(0, "#d4736c");
+        grad.addColorStop(0.25, "#d9a441");
+        grad.addColorStop(0.5, "#74a67d");
+        grad.addColorStop(0.75, "#6ea8b0");
+        grad.addColorStop(1, "#9b7eb5");
         ctx.fillStyle = grad;
         if (this.feverActive) {
           ctx.save();
