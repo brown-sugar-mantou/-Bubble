@@ -561,6 +561,22 @@
       this.undoStack = [];
     }
 
+    getLayoutSnapshot() {
+      return JSON.parse(JSON.stringify({ placements: this.data.placements, pegs: this.data.pegs }));
+    }
+
+    /** 還原成某個快照（例如進入編輯前），可再用復原撤回 */
+    restoreLayout(snap) {
+      if (!snap || !Array.isArray(snap.placements)) return { ok: false, reason: "沒有可還原的配置" };
+      this._pushUndo();
+      const c = JSON.parse(JSON.stringify(snap));
+      this.data.placements = c.placements;
+      this.data.pegs = c.pegs || [];
+      this.persist();
+      this._notify(true);
+      return { ok: true };
+    }
+
     /** 編輯介面用的數量統計 */
     getLayoutCounts() {
       const kinds = Pinball.PLACEMENT_KINDS;
@@ -798,7 +814,23 @@
       return { ok: true };
     }
 
-    buildRuntimeBoard() {
+    /** layout 可傳 { placements, pegs } 用另一份配置建盤面（試跑用），不會改到存檔 */
+    buildRuntimeBoard(layout) {
+      if (layout && layout.placements) {
+        const keep = { placements: this.data.placements, pegs: this.data.pegs };
+        this.data.placements = layout.placements;
+        this.data.pegs = layout.pegs || keep.pegs;
+        try {
+          return this._buildRuntimeBoard();
+        } finally {
+          this.data.placements = keep.placements;
+          this.data.pegs = keep.pegs;
+        }
+      }
+      return this._buildRuntimeBoard();
+    }
+
+    _buildRuntimeBoard() {
       const g = this.data.globalUpgrades;
       const radiusMult = 1 + (g.holeRadius || 0) * Pinball.GLOBAL_UPGRADES.holeRadius.perLv;
       const magnetMult = 1 + (g.magnetForce || 0) * Pinball.GLOBAL_UPGRADES.magnetForce.perLv;

@@ -310,6 +310,20 @@
       </div>
     </div>
 
+    <!-- 彈珠台擺放試跑報告 -->
+    <div id="pb-trial-modal" class="overlay hidden">
+      <div class="modal-shell modal-shell--compact" style="text-align:center;">
+        <div class="modal-ribbon modal-ribbon--theme"><span id="pb-trial-title">🧪 試跑報告</span></div>
+        <div class="modal-body">
+          <div class="stage-desc" id="pb-trial-sub" style="font-weight:800; margin-bottom:6px;"></div>
+          <div class="pb-trial-table" id="pb-trial-table"></div>
+          <div class="pb-trial-notes" id="pb-trial-notes"></div>
+          <div class="pb-mvp-list" id="pb-trial-holes"></div>
+          <div class="btn-stack" id="pb-trial-actions"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- 過關／失敗結算彈窗 -->
     <div id="result-modal" class="overlay hidden">
       <div class="modal-shell modal-shell--compact modal-shell--mascot" style="text-align:center;">
@@ -374,6 +388,7 @@
         <button type="button" class="pb-tool-chip" id="btn-pb-add-gadget">➕ 機關</button>
         <button type="button" class="pb-tool-chip" id="btn-pb-peg-tool" aria-pressed="false">📍 放釘子</button>
         <button type="button" class="pb-tool-chip" id="btn-pb-reset" title="位置與釘子回到模板">♻️ 回模板</button>
+        <button type="button" class="pb-tool-chip pb-tool-chip--trial" id="btn-pb-trial" title="在背景丟 30 顆球，和編輯前比較">🧪 試跑 30 顆</button>
       </div>
       <div class="pb-edit-status" id="pb-edit-status"></div>
       <div class="pb-edit-head">
@@ -413,6 +428,7 @@
   <script src="src/pinball/pinball_stats.js"></script>
   <script src="src/pinball/pinball_state.js"></script>
   <script src="src/pinball/pinball_sim.js"></script>
+  <script src="src/pinball/pinball_trial.js"></script>
   <script src="src/pinball/pinball_vfx3d.js"></script>
   <script src="src/pinball/pinball_view3d.js"></script>
   <script src="src/pinball/index.js"></script>
@@ -1562,6 +1578,7 @@
         engine.setPinballEditMode(true);
         document.getElementById("pb-edit-bar").classList.remove("hidden");
         engine.pinball.state.clearUndo();
+        editBaseline = engine.pinball.getLayoutSnapshot();
         setPegTool(false);
         renderPinballEditSlot(editingSlotId || "mh_2");
         placePinballEditBar();
@@ -1604,6 +1621,117 @@
         syncPauseState();
       }
       let editingPegIndex = null;
+      let editBaseline = null;
+      function layoutChangedSinceEnter() {
+        if (!editBaseline) return false;
+        return JSON.stringify(engine.pinball.getLayoutSnapshot()) !== JSON.stringify(editBaseline);
+      }
+      /** 按「完成」：有改配置就先試跑並和編輯前比較，讓玩家決定採用或還原 */
+      function finishPinballEdit() {
+        if (!engine || !engine.pinball) return;
+        if (!layoutChangedSinceEnter()) { exitPinballEditMode(); return; }
+        openPinballTrial("finish");
+      }
+      function openPinballTrial(mode) {
+        const pb = engine.pinball;
+        const T = BubbleGame.Pinball.Trial;
+        const fmt = BubbleGame.formatScore || ((v) => String(v));
+        const changed = layoutChangedSinceEnter();
+        const now = pb.runTrial();
+        const before = changed ? pb.runTrial(editBaseline) : null;
+        const valid = pb.validateLayout();
+
+        document.getElementById("pb-trial-title").textContent = mode === "finish" ? "🧪 存檔前試跑" : "🧪 試跑報告";
+        document.getElementById("pb-trial-sub").textContent =
+          `背景丟 ${now.balls} 顆一般球（不計入本關分數）` + (changed ? "，和進入編輯前的配置比較" : "");
+
+        const rows = [
+          ["平均每顆分數", (r) => fmt(r.avgScore), (a, b) => a.avgScore - b.avgScore],
+          ["落中段洞比例", (r) => `${r.midPct}%`, null],
+          ["漏球", (r) => `${r.lost} 顆（${r.lostPct}%）`, (a, b) => b.lost - a.lost],
+          ["卡住", (r) => `${r.stale} 顆`, (a, b) => b.stale - a.stale],
+          ["最高連擊", (r) => `${r.maxCombo}`, (a, b) => a.maxCombo - b.maxCombo],
+          ["協同觸發", (r) => `${r.synergyTriggers} 次`, (a, b) => a.synergyTriggers - b.synergyTriggers],
+        ];
+        const tbl = document.getElementById("pb-trial-table");
+        tbl.classList.toggle("single", !before);
+        tbl.innerHTML = `<div class="pb-trial-row pb-trial-row--head"><span></span>${before ? "<span>編輯前</span>" : ""}<span>${before ? "現在" : "結果"}</span></div>`;
+        for (const [label, show, better] of rows) {
+          const row = document.createElement("div");
+          row.className = "pb-trial-row";
+          let cls = "";
+          if (before && better) {
+            const d = better(now, before);
+            cls = d > 0 ? "up" : d < 0 ? "down" : "";
+          }
+          row.innerHTML = `<span>${label}</span>${before ? `<span>${show(before)}</span>` : ""}<span class="${cls}">${show(now)}</span>`;
+          tbl.appendChild(row);
+        }
+
+        const notes = document.getElementById("pb-trial-notes");
+        notes.innerHTML = "";
+        const addNote = (text, cls) => {
+          const d = document.createElement("div");
+          d.className = "pb-trial-note " + cls;
+          d.textContent = text;
+          notes.appendChild(d);
+        };
+        if (!valid.ok) addNote(`⛔ 配置還有 ${valid.issues.length} 處違規（紅圈）：${valid.issues[0].reason}`, "bad");
+        for (const w of T.trialWarnings(now)) {
+          addNote(w.startsWith("沒有球落進") ? `💡 ${w}（只丟 30 顆，僅供參考）` : `⚠️ ${w}`, w.startsWith("沒有球落進") ? "info" : "warn");
+        }
+        if (valid.ok && !notes.childElementCount) addNote("✅ 沒有發現卡球或大量漏球", "ok");
+
+        const hBox = document.getElementById("pb-trial-holes");
+        hBox.innerHTML = "";
+        const top = now.holes.slice(0, 3);
+        const maxShare = Math.max(1, top.length ? top[0].sharePct : 1);
+        top.forEach((h) => {
+          const row = document.createElement("div");
+          row.className = "pb-mvp-row";
+          row.innerHTML = `
+            <div class="pb-mvp-head">
+              <span class="pb-mvp-name">${h.emoji} ${h.slotLabel}・${h.name} <span style="opacity:.65; font-weight:700;">(${h.hits}球)</span></span>
+              <span>${fmt(h.score)} · ${h.sharePct}%</span>
+            </div>
+            <div class="pb-mvp-bar-wrap"><div class="pb-mvp-bar" style="width:${Math.max(6, Math.round((h.sharePct / maxShare) * 100))}%; background:${h.colorHex};"></div></div>`;
+          hBox.appendChild(row);
+        });
+
+        const actions = document.getElementById("pb-trial-actions");
+        actions.innerHTML = "";
+        const mk = (text, cls, fn, disabled) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `g-btn ${cls} g-btn--block`;
+          b.textContent = text;
+          b.disabled = Boolean(disabled);
+          b.addEventListener("click", fn);
+          actions.appendChild(b);
+        };
+        const close = () => document.getElementById("pb-trial-modal").classList.add("hidden");
+        if (mode === "finish") {
+          mk(valid.ok ? "✅ 採用新配置" : "⛔ 先修正紅圈才能採用", "g-btn--green g-btn--lg", () => { close(); exitPinballEditMode(); }, !valid.ok);
+          mk("✏️ 繼續編輯", "g-btn--blue", close);
+          mk("↶ 還原成編輯前", "g-btn--gray", () => {
+            pb.restoreLayout(editBaseline);
+            close();
+            exitPinballEditMode();
+            showToast("↶ 已還原成編輯前的配置");
+          });
+        } else {
+          mk("✏️ 繼續編輯", "g-btn--blue g-btn--lg", close);
+          if (changed) {
+            mk("↶ 還原成編輯前", "g-btn--gray", () => {
+              pb.restoreLayout(editBaseline);
+              close();
+              renderPinballEditSlot(editingSlotId);
+              showToast("↶ 已還原成編輯前的配置（可按 ↶ 復原）");
+            });
+          }
+        }
+        document.getElementById("pb-trial-modal").classList.remove("hidden");
+      }
       let pegToolOn = false;
       function setPegTool(on) {
         pegToolOn = Boolean(on);
@@ -1773,6 +1901,7 @@
         renderPinballEditSlot(res.id);
         showToast("➕ 已新增空位，從下方選零件裝上，再拖到想要的位置");
       }
+      document.getElementById("btn-pb-trial").addEventListener("click", () => openPinballTrial("manual"));
       document.getElementById("btn-pb-add-mid").addEventListener("click", () => addPinballPlacement("mid"));
       document.getElementById("btn-pb-add-bottom").addEventListener("click", () => addPinballPlacement("bottom"));
       document.getElementById("btn-pb-add-gadget").addEventListener("click", () => addPinballPlacement("gadget"));
@@ -1844,7 +1973,7 @@
             .catch((err) => showToast(`❌ 載入 .glb 失敗：${err.message || err}`));
         });
       }
-      document.getElementById("btn-pb-edit-done").addEventListener("click", exitPinballEditMode);
+      document.getElementById("btn-pb-edit-done").addEventListener("click", finishPinballEdit);
       document.getElementById("btn-pb-open-shop").addEventListener("click", () => {
         exitPinballEditMode();
         openUpgradeModal("pinball");

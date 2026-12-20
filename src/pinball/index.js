@@ -104,6 +104,9 @@
     resetLayout() { return this.state.resetLayout(); }
     validateLayout() { return this.state.validateLayout(); }
     getLayoutCounts() { return this.state.getLayoutCounts(); }
+    getLayoutSnapshot() { return this.state.getLayoutSnapshot(); }
+    restoreLayout(snap) { return this.state.restoreLayout(snap); }
+    runTrial(layout = null, opts = {}) { return Pinball.Trial.runTrial(this.state, layout, opts); }
     getSynergies() { return (this.sim.board && this.sim.board.synergies) || { links: [], activeRules: [] }; }
     getRunReport() { return this.stats ? this.stats.getReport() : null; }
     getSnapshot() { return this.sim.getSnapshot(); }
