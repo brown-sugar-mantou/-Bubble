@@ -324,6 +324,35 @@
       });
     }
 
+    /** 底洞建築上方的分數小牌：細邊圓角底＋置中文字 */
+    makeTagTexture(text, bgColor, borderColor, textColor) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 80;
+      const ctx = c.getContext("2d");
+      ctx.font = 'bold 44px "Noto Sans TC", "PingFang TC", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const w = Math.min(244, ctx.measureText(text).width + 34);
+      const x = 128 - w / 2, y = 12, h = 56, r = 28;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      ctx.fillStyle = bgColor;
+      ctx.globalAlpha = 0.95;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = borderColor;
+      ctx.stroke();
+      ctx.fillStyle = textColor;
+      ctx.fillText(text, 128, 42, 230);
+      return new this.THREE.CanvasTexture(c);
+    }
+
     /** 洞緣弧形分數貼圖：半圈底帶＋沿弧排列的字 */
     makeArcLabelTexture(text, geo, bgColor, borderColor, textColor) {
       const S = 512;
@@ -341,7 +370,7 @@
       const chars = Array.from(text);
       const widths = chars.map((ch) => ctx.measureText(ch).width * 0.92);
       const total = widths.reduce((a, w) => a + w, 0) / midR;
-      const half = Math.min(Math.PI * 0.46, total / 2 + band * 0.55 / midR);
+      const half = Math.min(geo.maxHalf || Math.PI * 0.46, total / 2 + band * 0.55 / midR);
 
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -529,19 +558,30 @@
         extras.portalRing = pRing;
       }
 
-      // 4. 洞緣弧形分數：沿洞口後半圈排成弧形，平貼在台面上。
-      //    底洞前方沒有空間，弧形窄一點並畫在後方建築的底座之上
-      const isBottom = hole.group === "bottomHoles";
-      const labelR = R + (isBottom ? 0.48 : 0.62);
-      const labelSprite = new THREE.Mesh(
-        new THREE.PlaneGeometry(labelR * 2, labelR * 2),
-        new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: !isBottom })
-      );
-      labelSprite.rotation.x = -Math.PI / 2;
-      labelSprite.position.y = 0.07;
-      labelSprite.renderOrder = isBottom ? 9 : 6;
-      labelSprite.userData = { innerR: R + 0.1, outerR: labelR, front: false };
-      baseNode.add(labelSprite);
+      // 4. 分數：中段洞沿洞口後半圈排成窄弧形平貼台面（弧長有上限，不擠到隔壁洞）；
+      //    底洞改成掛在後方建築屋頂上方的小牌
+      let labelSprite;
+      if (hole.group === "bottomHoles") {
+        labelSprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+        labelSprite.scale.set(1.15, 0.36, 1);
+        labelSprite.renderOrder = 22;
+        const st = extras.standee;
+        const top = st ? st.position.y + st.geometry.parameters.height * 0.5 : 1.4;
+        labelSprite.position.set(0, top + 0.12, st ? st.position.z : -R - 0.5);
+        labelSprite.userData = { tag: true };
+        animNode.add(labelSprite);
+      } else {
+        const labelR = R + 0.46;
+        labelSprite = new THREE.Mesh(
+          new THREE.PlaneGeometry(labelR * 2, labelR * 2),
+          new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })
+        );
+        labelSprite.rotation.x = -Math.PI / 2;
+        labelSprite.position.y = 0.07;
+        labelSprite.renderOrder = 6;
+        labelSprite.userData = { innerR: R + 0.08, outerR: labelR, maxHalf: Math.PI * 0.38 };
+        baseNode.add(labelSprite);
+      }
       fxAnchor.position.set(0, 0.56, 0);
 
       root.userData = Object.assign({ baseNode, animNode, fxAnchor, ring, ringMat, labelSprite, pit, hole }, extras);
@@ -578,7 +618,9 @@
       }
 
       if (sprite.material.map) sprite.material.map.dispose();
-      sprite.material.map = this.makeArcLabelTexture(txt, sprite.userData, bg, border, textCol);
+      sprite.material.map = sprite.userData.tag
+        ? this.makeTagTexture(txt, bg, border, textCol)
+        : this.makeArcLabelTexture(txt, sprite.userData, bg, border, textCol);
       sprite.material.needsUpdate = true;
       hole.labelDirty = false;
     }

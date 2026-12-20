@@ -18,6 +18,7 @@
   /** 機關斜板允許切換的三段傾角（-30° / 0° / +30°） */
   const ANGLE_STEPS = Object.freeze([-0.52, 0, 0.52]);
 
+  // 底洞離台子下緣留 0.35 以上的空間；底洞之間的隔板釘（各釘陣最後一排）跟著底洞同高
   const BOARD_SLOTS = Object.freeze({
     midHoles: [
       { slotId: "mh_0", group: "midHoles", label: "左翼懸賞洞", x: -3.15, y: -1.85, accept: ["hole_mid"], required: false, maxHeight: 1.05 },
@@ -33,11 +34,11 @@
       { slotId: "gd_mid_r", group: "gadgets", label: "右中機關槽", x:  3.35, y:  1.35, accept: ["gadget_mid", "gadget_any"], required: false, rotatable: true, defaultAngle: -0.52, maxHeight: 1.05 },
     ],
     bottomHoles: [
-      { slotId: "bh_0", group: "bottomHoles", label: "底層洞 1", x: -3.35, y: 5.55, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
-      { slotId: "bh_1", group: "bottomHoles", label: "底層洞 2", x: -1.68, y: 5.78, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
-      { slotId: "bh_2", group: "bottomHoles", label: "底層黃金洞", x:  0.00, y: 5.95, accept: ["hole_bottom", "hole_gold"], required: true, maxHeight: 0.80 },
-      { slotId: "bh_3", group: "bottomHoles", label: "底層洞 4", x:  1.68, y: 5.78, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
-      { slotId: "bh_4", group: "bottomHoles", label: "底層洞 5", x:  3.35, y: 5.55, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
+      { slotId: "bh_0", group: "bottomHoles", label: "底層洞 1", x: -3.35, y: 5.20, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
+      { slotId: "bh_1", group: "bottomHoles", label: "底層洞 2", x: -1.68, y: 5.43, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
+      { slotId: "bh_2", group: "bottomHoles", label: "底層黃金洞", x:  0.00, y: 5.60, accept: ["hole_bottom", "hole_gold"], required: true, maxHeight: 0.80 },
+      { slotId: "bh_3", group: "bottomHoles", label: "底層洞 4", x:  1.68, y: 5.43, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
+      { slotId: "bh_4", group: "bottomHoles", label: "底層洞 5", x:  3.35, y: 5.20, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
     ],
   });
 
@@ -66,7 +67,7 @@
         { x: -2.45, y: 0.25, r: 0.16, type: "brass" }, { x: 2.45, y: 0.25, r: 0.16, type: "brass" },
         { x: -3.55, y: 2.6, r: 0.16, type: "brass" }, { x: -1.75, y: 2.25, r: 0.17, type: "brass" }, { x: 0.0, y: 2.55, r: 0.16, type: "brass" }, { x: 1.75, y: 2.25, r: 0.17, type: "brass" }, { x: 3.55, y: 2.6, r: 0.16, type: "brass" },
         { x: -2.65, y: 3.55, r: 0.16, type: "brass" }, { x: -0.9, y: 3.45, r: 0.16, type: "brass" }, { x: 0.9, y: 3.45, r: 0.16, type: "brass" }, { x: 2.65, y: 3.55, r: 0.16, type: "brass" },
-        { x: -2.52, y: 5.15, r: 0.19, type: "brass" }, { x: -0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 2.52, y: 5.15, r: 0.19, type: "brass" },
+        { x: -2.52, y: 4.80, r: 0.19, type: "brass" }, { x: -0.84, y: 4.90, r: 0.19, type: "brass" }, { x: 0.84, y: 4.90, r: 0.19, type: "brass" }, { x: 2.52, y: 4.80, r: 0.19, type: "brass" },
       ],
     },
     center_funnel: {
@@ -80,7 +81,7 @@
         { x: -3.6, y: -0.35, r: 0.18, type: "brass" }, { x: -2.55, y: 0.45, r: 0.18, type: "brass" }, { x: 2.55, y: 0.45, r: 0.18, type: "brass" }, { x: 3.6, y: -0.35, r: 0.18, type: "brass" },
         { x: -1.45, y: 1.95, r: 0.16, type: "brass" }, { x: 0.0, y: 1.55, r: 0.16, type: "brass" }, { x: 1.45, y: 1.95, r: 0.16, type: "brass" },
         { x: -2.15, y: 3.35, r: 0.17, type: "brass" }, { x: -1.05, y: 3.75, r: 0.17, type: "brass" }, { x: 1.05, y: 3.75, r: 0.17, type: "brass" }, { x: 2.15, y: 3.35, r: 0.17, type: "brass" },
-        { x: -2.52, y: 5.15, r: 0.19, type: "brass" }, { x: -0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 2.52, y: 5.15, r: 0.19, type: "brass" },
+        { x: -2.52, y: 4.80, r: 0.19, type: "brass" }, { x: -0.84, y: 4.90, r: 0.19, type: "brass" }, { x: 0.84, y: 4.90, r: 0.19, type: "brass" }, { x: 2.52, y: 4.80, r: 0.19, type: "brass" },
       ],
     },
     wide_bingo: {
@@ -94,7 +95,7 @@
         { x: 0.0, y: -0.4, r: 0.18, type: "brass" }, { x: -2.2, y: 0.4, r: 0.16, type: "brass" }, { x: 2.2, y: 0.4, r: 0.16, type: "brass" },
         { x: -3.3, y: 2.4, r: 0.16, type: "brass" }, { x: -1.2, y: 2.5, r: 0.16, type: "brass" }, { x: 1.2, y: 2.5, r: 0.16, type: "brass" }, { x: 3.3, y: 2.4, r: 0.16, type: "brass" },
         { x: -2.2, y: 3.6, r: 0.16, type: "brass" }, { x: 0.0, y: 3.5, r: 0.16, type: "brass" }, { x: 2.2, y: 3.6, r: 0.16, type: "brass" },
-        { x: -2.52, y: 5.15, r: 0.19, type: "brass" }, { x: -0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 2.52, y: 5.15, r: 0.19, type: "brass" },
+        { x: -2.52, y: 4.80, r: 0.19, type: "brass" }, { x: -0.84, y: 4.90, r: 0.19, type: "brass" }, { x: 0.84, y: 4.90, r: 0.19, type: "brass" }, { x: 2.52, y: 4.80, r: 0.19, type: "brass" },
       ],
     },
     // id 沿用舊存檔（原「果凍超彈迴廊陣」）
@@ -109,7 +110,7 @@
         { x: -0.9, y: -0.2, r: 0.18, type: "brass" }, { x: 0.9, y: -0.2, r: 0.18, type: "brass" },
         { x: -3.1, y: 2.5, r: 0.18, type: "brass" }, { x: -1.4, y: 2.7, r: 0.19, type: "brass" }, { x: 0.0, y: 2.3, r: 0.19, type: "brass" }, { x: 1.4, y: 2.7, r: 0.19, type: "brass" }, { x: 3.1, y: 2.5, r: 0.18, type: "brass" },
         { x: -2.0, y: 3.7, r: 0.17, type: "brass" }, { x: 2.0, y: 3.7, r: 0.17, type: "brass" },
-        { x: -2.52, y: 5.15, r: 0.19, type: "brass" }, { x: -0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 2.52, y: 5.15, r: 0.19, type: "brass" },
+        { x: -2.52, y: 4.80, r: 0.19, type: "brass" }, { x: -0.84, y: 4.90, r: 0.19, type: "brass" }, { x: 0.84, y: 4.90, r: 0.19, type: "brass" }, { x: 2.52, y: 4.80, r: 0.19, type: "brass" },
       ],
     },
   });
