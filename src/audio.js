@@ -21,7 +21,6 @@
     coin: 0.048,
     lightning: 0.075,
     warp: 0.09,
-    keeper: 0.07,
     bucket: 0.06,
     tube: 0.055,
     pop: 0.03,
@@ -200,10 +199,6 @@
 
     playWarp() {
       this.playTone({ freq: 340, endFreq: 1180, type: "triangle", duration: 0.16, gain: 0.12, category: "warp" });
-    }
-
-    playKeeperBounce() {
-      this.playTone({ freq: 380, endFreq: 760, type: "sine", duration: 0.1, gain: 0.13, category: "keeper" });
     }
 
     playBucket(kind = "mult", mult = 1) {

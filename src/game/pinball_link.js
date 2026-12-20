@@ -29,7 +29,7 @@
           this.settling = false;
           this.settlingTimer = 0;
           this.settlingFast = false;
-          if (this.pinball) this.pinball.setRushMode(false, false);
+          if (this.pinball) this.pinball.setRushMode(false);
           this.spawnPopText("🫧 回充 +1 球!", LAUNCHER_X, LAUNCHER_Y - 82, "#74a67d", 22);
         }
         this.syncHUD(true);

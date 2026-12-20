@@ -245,7 +245,7 @@
           }
           if (stars > 0) this.queueMarbles("starfish", stars);
           if (count - stars > 0) this.queueMarbles("avalanche", count - stars);
-          if (this.pinball) this.pinball.boostKeepers(3.0);
+          if (this.pinball) this.pinball.triggerHighTide(3.0);
           this.addCoins(count * 2);
           this.dropDisconnected();
         }

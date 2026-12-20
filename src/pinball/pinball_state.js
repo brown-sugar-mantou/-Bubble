@@ -514,10 +514,9 @@
       const radiusMult = 1 + (g.holeRadius || 0) * Pinball.GLOBAL_UPGRADES.holeRadius.perLv;
       const magnetMult = 1 + (g.magnetForce || 0) * Pinball.GLOBAL_UPGRADES.magnetForce.perLv;
       const growthStep = 40 + (g.holeGrowth || 0) * Pinball.GLOBAL_UPGRADES.holeGrowth.perLv;
-      const goalieLv = g.goalieAssist || 0;
-      const goalieChance = goalieLv > 0 ? Math.min(0.88, 0.24 + goalieLv * Pinball.GLOBAL_UPGRADES.goalieAssist.perLv) : 0;
-      const goalieCount = goalieLv >= 7 ? 3 : goalieLv >= 4 ? 2 : goalieLv >= 1 ? 1 : 0;
-      const feverDuration = 7 + (g.feverDuration || 0) * Pinball.GLOBAL_UPGRADES.feverDuration.perLv;
+      // 存檔沿用舊升級 id：goalieAssist → 🔗 連續落洞、feverDuration → 🌊 破盾大潮時長
+      const comboStep = 0.05 + (g.goalieAssist || 0) * Pinball.GLOBAL_UPGRADES.goalieAssist.perLv;
+      const tideDuration = 7 + (g.feverDuration || 0) * Pinball.GLOBAL_UPGRADES.feverDuration.perLv;
 
       const holes = [];
       const gadgets = [];
@@ -633,7 +632,7 @@
         holes,
         gadgets,
         synergies,
-        rules: { growthStep, goalieChance, goalieCount, feverDuration },
+        rules: { growthStep, comboStep, tideDuration },
       };
     }
 

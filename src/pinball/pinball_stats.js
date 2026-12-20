@@ -20,7 +20,7 @@
       this.bestSingleHoleName = "-";
       this.maxMultSeen = 1;
       this.synergyTriggers = 0;
-      this.goalieSaves = 0;
+      this.maxCombo = 0;
       this.bingoCount = 0;
       this.capacitorBursts = 0;
       this.highTideCount = 0;
@@ -37,8 +37,9 @@
           this.maxMultSeen = ball.scoreMult;
         }
       });
-      this.bus.on(EV.HOLE_SCORED, ({ ball, hole, gainedScore, gainedCoins }) => {
+      this.bus.on(EV.HOLE_SCORED, ({ ball, hole, gainedScore, gainedCoins, combo }) => {
         this.totalBallsScored += 1;
+        if ((combo || 0) > this.maxCombo) this.maxCombo = combo;
         this.totalScore += gainedScore || 0;
         this.totalCoins += gainedCoins || 0;
         if (ball && ball.scoreMult > this.maxMultSeen) {
@@ -73,9 +74,6 @@
         if ((gainedScore || 0) > rec.maxHit) rec.maxHit = gainedScore || 0;
       });
       this.bus.on(EV.SYNERGY_TRIGGERED, () => { this.synergyTriggers += 1; });
-      this.bus.on(EV.GOALIE_SAVED, ({ trampoline }) => {
-        if (!trampoline) this.goalieSaves += 1;
-      });
       this.bus.on(EV.BINGO_COMPLETED, () => { this.bingoCount += 1; });
       this.bus.on(EV.CAPACITOR_BURST, () => { this.capacitorBursts += 1; });
       this.bus.on(EV.HIGH_TIDE_CHANGED, ({ active }) => {
@@ -111,7 +109,7 @@
         bestSingleHoleName: this.bestSingleHoleName,
         maxMultSeen: Number(this.maxMultSeen.toFixed(1)),
         synergyTriggers: this.synergyTriggers,
-        goalieSaves: this.goalieSaves,
+        maxCombo: this.maxCombo,
         bingoCount: this.bingoCount,
         capacitorBursts: this.capacitorBursts,
         highTideCount: this.highTideCount,

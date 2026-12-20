@@ -136,7 +136,7 @@
     hole_bottom_fever: {
       id: "hole_bottom_fever", kind: "hole", category: "scoring_hole", collider: "hole",
       tags: ["hole_bottom"], emoji: "🔭", name: "星象觀測狂熱屋",
-      desc: "落洞提供 +22% 大量 Fever 能量，快速點燃雙機台彩虹彈簧床",
+      desc: "落洞提供 +22% 大量 Fever 能量，快速點燃雙機台狂熱",
       buyCost: 70, maxLv: 10, upgradeBaseCost: 35, upgradeCostScale: 1.6,
       baseScore: 200, scorePerLv: 65, baseCoins: 2, coinsPerLv: 0.5,
       baseRadius: 0.66, magnetRange: 1.22, magnetPull: 5.8, feverGain: 22,
@@ -283,24 +283,26 @@
       desc: (lv) => `所有分數洞捕獲半徑 +${Math.round(lv * 4)}%`,
     },
     magnetForce: {
-      id: "magnetForce", name: "🧲 洞口磁吸",
+      id: "magnetForce", name: "⛳ 洞緣斜坡",
       maxLv: 10, baseCost: 35, costScale: 1.65, perLv: 0.14,
-      desc: (lv) => `彈珠靠近洞口時的吸入引力 +${Math.round(lv * 14)}%`,
+      desc: (lv) => `洞口邊緣坡度更陡，壓到洞緣的彈珠更容易滾進去 +${Math.round(lv * 14)}%`,
     },
     holeGrowth: {
       id: "holeGrowth", name: "📈 落洞疊加成長",
       maxLv: 10, baseCost: 40, costScale: 1.7, perLv: 30,
       desc: (lv) => `每落洞 1 球，該洞本關永久額外 +${40 + lv * 30} 基礎分`,
     },
+    // id 沿用舊存檔欄位（原「寵物守門反彈」），已投入的等級直接換成連續落洞
     goalieAssist: {
-      id: "goalieAssist", name: "🐾 寵物守門反彈",
-      maxLv: 8, baseCost: 45, costScale: 1.72, perLv: 0.08,
-      desc: (lv) => lv === 0 ? "解鎖底部夥伴自動救回偏向外側低分區的彈珠" : `夥伴底部守門觸發率 ${Math.min(88, 24 + lv * 8)}%`,
+      id: "goalieAssist", name: "🔗 連續落洞",
+      maxLv: 8, baseCost: 45, costScale: 1.72, perLv: 0.03,
+      desc: (lv) => `0.6 秒內接連落洞可疊加連擊（最多 4 層），每層得分 +${5 + Math.round(lv * 3)}%`,
     },
+    // id 沿用舊存檔欄位（原「彩虹彈簧床時長」）
     feverDuration: {
-      id: "feverDuration", name: "🌈 彩虹彈簧床時長",
+      id: "feverDuration", name: "🌊 破盾大潮時長",
       maxLv: 8, baseCost: 50, costScale: 1.75, perLv: 1.2,
-      desc: (lv) => `狂熱彩虹彈簧床持續 ${(7 + lv * 1.2).toFixed(1)} 秒`,
+      desc: (lv) => `Boss 破盾掀起大潮：所有洞口擴大、得分 ×1.25，持續 ${(7 + lv * 1.2).toFixed(1)} 秒`,
     },
   });
 
@@ -331,7 +333,6 @@
 
     // 2 款微縮釘陣立牌
     peg_shell:              { mode: "sprite25d", spritePath: "assets/sliced/pinball/peg_shell.webp", scale: 1.0 },
-    peg_coral:              { mode: "sprite25d", spritePath: "assets/sliced/pinball/peg_coral.webp", scale: 1.08 },
   };
 
   /** 日／夜歐式繪本基礎主題（暖陽羊皮紙海灣 vs 古董月夜航海圖） */
@@ -339,13 +340,13 @@
     light: {
       id: "light", name: "暖陽羊皮紙海灣",
       frameHex: 0x7a5436, trimHex: 0xc2954d, outlineHex: 0x4a3525,
-      pegHex: 0xf4e3c1, jellyHex: 0xd9736b, pipeHex: 0x7cb8b5,
+      pegHex: 0xf4e3c1, pipeHex: 0x7cb8b5,
       ambientIntensity: 1.08, dirIntensity: 0.92, emissiveBoost: 0.18,
     },
     dark: {
       id: "dark", name: "古董月夜航海圖",
       frameHex: 0x2c2438, trimHex: 0xb08c54, outlineHex: 0x161121,
-      pegHex: 0xc9d8e3, jellyHex: 0xc76b82, pipeHex: 0x5c9ead,
+      pegHex: 0xc9d8e3, pipeHex: 0x5c9ead,
       ambientIntensity: 0.88, dirIntensity: 0.82, emissiveBoost: 0.42,
     },
   });

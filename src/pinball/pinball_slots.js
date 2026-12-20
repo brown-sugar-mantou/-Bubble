@@ -1,5 +1,5 @@
 // src/pinball/pinball_slots.js
-// 盤面插槽與釘陣結構設定檔（v2：支援機關插槽傾角微調 + 黃銅釘／果凍超彈釘混合釘陣）
+// 盤面插槽與釘陣結構設定檔（v3：機關插槽傾角微調 + 黃銅貝殼釘陣；釘子只導流、不把球彈回上方）
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
@@ -13,8 +13,6 @@
     bottom: 6.75,
     spawnX: -3.05,
     spawnY: -5.95,
-    trampolineY: 5.05,
-    goalieY: 4.35,
   });
 
   /** 機關斜板允許切換的三段傾角（-30° / 0° / +30°） */
@@ -53,7 +51,7 @@
     ALL_SLOTS.reduce((acc, s) => { acc[s.slotId] = s; return acc; }, {})
   );
 
-  /** 結構層釘陣模板（支援 type: "brass" 黃銅珍珠釘 | "jelly" 果凍超彈釘） */
+  /** 結構層釘陣模板（type: "brass" 黃銅貝殼釘） */
   const PEG_PRESETS = Object.freeze({
     classic_diamond: {
       id: "classic_diamond",
@@ -66,7 +64,7 @@
         { x: -2.4, y: -2.75, r: 0.16, type: "brass" }, { x: 2.4, y: -2.75, r: 0.16, type: "brass" },
         { x: -0.8, y: -0.15, r: 0.16, type: "brass" }, { x: 0.8, y: -0.15, r: 0.16, type: "brass" },
         { x: -2.45, y: 0.25, r: 0.16, type: "brass" }, { x: 2.45, y: 0.25, r: 0.16, type: "brass" },
-        { x: -3.55, y: 2.6, r: 0.16, type: "brass" }, { x: -1.75, y: 2.25, r: 0.17, type: "jelly" }, { x: 0.0, y: 2.55, r: 0.16, type: "brass" }, { x: 1.75, y: 2.25, r: 0.17, type: "jelly" }, { x: 3.55, y: 2.6, r: 0.16, type: "brass" },
+        { x: -3.55, y: 2.6, r: 0.16, type: "brass" }, { x: -1.75, y: 2.25, r: 0.17, type: "brass" }, { x: 0.0, y: 2.55, r: 0.16, type: "brass" }, { x: 1.75, y: 2.25, r: 0.17, type: "brass" }, { x: 3.55, y: 2.6, r: 0.16, type: "brass" },
         { x: -2.65, y: 3.55, r: 0.16, type: "brass" }, { x: -0.9, y: 3.45, r: 0.16, type: "brass" }, { x: 0.9, y: 3.45, r: 0.16, type: "brass" }, { x: 2.65, y: 3.55, r: 0.16, type: "brass" },
         { x: -2.52, y: 5.15, r: 0.19, type: "brass" }, { x: -0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 2.52, y: 5.15, r: 0.19, type: "brass" },
       ],
@@ -79,7 +77,7 @@
       pegs: [
         { x: -3.8, y: -4.8, r: 0.18, type: "brass" }, { x: -2.9, y: -4.2, r: 0.18, type: "brass" }, { x: 2.9, y: -4.2, r: 0.18, type: "brass" }, { x: 3.8, y: -4.8, r: 0.18, type: "brass" },
         { x: -1.25, y: -3.2, r: 0.16, type: "brass" }, { x: 1.25, y: -3.2, r: 0.16, type: "brass" },
-        { x: -3.6, y: -0.35, r: 0.18, type: "brass" }, { x: -2.55, y: 0.45, r: 0.18, type: "jelly" }, { x: 2.55, y: 0.45, r: 0.18, type: "jelly" }, { x: 3.6, y: -0.35, r: 0.18, type: "brass" },
+        { x: -3.6, y: -0.35, r: 0.18, type: "brass" }, { x: -2.55, y: 0.45, r: 0.18, type: "brass" }, { x: 2.55, y: 0.45, r: 0.18, type: "brass" }, { x: 3.6, y: -0.35, r: 0.18, type: "brass" },
         { x: -1.45, y: 1.95, r: 0.16, type: "brass" }, { x: 0.0, y: 1.55, r: 0.16, type: "brass" }, { x: 1.45, y: 1.95, r: 0.16, type: "brass" },
         { x: -2.15, y: 3.35, r: 0.17, type: "brass" }, { x: -1.05, y: 3.75, r: 0.17, type: "brass" }, { x: 1.05, y: 3.75, r: 0.17, type: "brass" }, { x: 2.15, y: 3.35, r: 0.17, type: "brass" },
         { x: -2.52, y: 5.15, r: 0.19, type: "brass" }, { x: -0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 2.52, y: 5.15, r: 0.19, type: "brass" },
@@ -91,25 +89,26 @@
       desc: "強化左右散射，大幅提高中段 5 顆賓果懸賞洞全亮速度",
       unlockCost: 140,
       pegs: [
-        { x: -2.0, y: -5.1, r: 0.17, type: "brass" }, { x: 0.0, y: -5.4, r: 0.20, type: "jelly" }, { x: 2.0, y: -5.1, r: 0.17, type: "brass" },
+        { x: -2.0, y: -5.1, r: 0.17, type: "brass" }, { x: 0.0, y: -5.4, r: 0.20, type: "brass" }, { x: 2.0, y: -5.1, r: 0.17, type: "brass" },
         { x: -3.5, y: -3.6, r: 0.16, type: "brass" }, { x: -1.1, y: -3.6, r: 0.16, type: "brass" }, { x: 1.1, y: -3.6, r: 0.16, type: "brass" }, { x: 3.5, y: -3.6, r: 0.16, type: "brass" },
-        { x: 0.0, y: -0.4, r: 0.18, type: "jelly" }, { x: -2.2, y: 0.4, r: 0.16, type: "brass" }, { x: 2.2, y: 0.4, r: 0.16, type: "brass" },
+        { x: 0.0, y: -0.4, r: 0.18, type: "brass" }, { x: -2.2, y: 0.4, r: 0.16, type: "brass" }, { x: 2.2, y: 0.4, r: 0.16, type: "brass" },
         { x: -3.3, y: 2.4, r: 0.16, type: "brass" }, { x: -1.2, y: 2.5, r: 0.16, type: "brass" }, { x: 1.2, y: 2.5, r: 0.16, type: "brass" }, { x: 3.3, y: 2.4, r: 0.16, type: "brass" },
         { x: -2.2, y: 3.6, r: 0.16, type: "brass" }, { x: 0.0, y: 3.5, r: 0.16, type: "brass" }, { x: 2.2, y: 3.6, r: 0.16, type: "brass" },
         { x: -2.52, y: 5.15, r: 0.19, type: "brass" }, { x: -0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 2.52, y: 5.15, r: 0.19, type: "brass" },
       ],
     },
+    // id 沿用舊存檔（原「果凍超彈迴廊陣」）
     jelly_bounce: {
       id: "jelly_bounce",
-      name: "果凍超彈迴廊陣",
-      desc: "中下層佈滿粉色果凍超彈釘，把球反覆彈回上層重複過倍率拱門！",
+      name: "密釘迴廊陣",
+      desc: "中下層佈滿密集貝殼釘，彈珠左右折返、在中段懸賞洞附近停留更久",
       unlockCost: 180,
       pegs: [
         { x: -3.0, y: -5.0, r: 0.16, type: "brass" }, { x: -1.0, y: -5.1, r: 0.16, type: "brass" }, { x: 1.0, y: -5.1, r: 0.16, type: "brass" }, { x: 3.0, y: -5.0, r: 0.16, type: "brass" },
-        { x: -2.2, y: -2.9, r: 0.17, type: "jelly" }, { x: 2.2, y: -2.9, r: 0.17, type: "jelly" },
-        { x: -0.9, y: -0.2, r: 0.18, type: "jelly" }, { x: 0.9, y: -0.2, r: 0.18, type: "jelly" },
-        { x: -3.1, y: 2.5, r: 0.18, type: "jelly" }, { x: -1.4, y: 2.7, r: 0.19, type: "jelly" }, { x: 0.0, y: 2.3, r: 0.19, type: "jelly" }, { x: 1.4, y: 2.7, r: 0.19, type: "jelly" }, { x: 3.1, y: 2.5, r: 0.18, type: "jelly" },
-        { x: -2.0, y: 3.7, r: 0.17, type: "jelly" }, { x: 2.0, y: 3.7, r: 0.17, type: "jelly" },
+        { x: -2.2, y: -2.9, r: 0.17, type: "brass" }, { x: 2.2, y: -2.9, r: 0.17, type: "brass" },
+        { x: -0.9, y: -0.2, r: 0.18, type: "brass" }, { x: 0.9, y: -0.2, r: 0.18, type: "brass" },
+        { x: -3.1, y: 2.5, r: 0.18, type: "brass" }, { x: -1.4, y: 2.7, r: 0.19, type: "brass" }, { x: 0.0, y: 2.3, r: 0.19, type: "brass" }, { x: 1.4, y: 2.7, r: 0.19, type: "brass" }, { x: 3.1, y: 2.5, r: 0.18, type: "brass" },
+        { x: -2.0, y: 3.7, r: 0.17, type: "brass" }, { x: 2.0, y: 3.7, r: 0.17, type: "brass" },
         { x: -2.52, y: 5.15, r: 0.19, type: "brass" }, { x: -0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 0.84, y: 5.25, r: 0.19, type: "brass" }, { x: 2.52, y: 5.15, r: 0.19, type: "brass" },
       ],
     },

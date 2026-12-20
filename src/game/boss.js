@@ -56,9 +56,9 @@
           this.triggerShake(12, 0.35);
           this.spawnVFX("vfx_ice_shatter", b.x, b.y, 240, 0.6);
           this.spawnVFX("vfx_confetti", b.x, b.y, 320, 0.8);
-          this.spawnPopText("💥 破盾！開啟 7 秒彩虹彈簧床!", b.x, b.y + 46, "#ebd18a", 23);
+          this.spawnPopText("💥 破盾！彈珠台掀起大潮!", b.x, b.y + 46, "#ebd18a", 23);
           this.addFever(35);
-          if (this.pinball) this.pinball.activateTrampoline(7.0);
+          if (this.pinball) this.pinball.activateBossTide(7.0);
         }
       } else {
         b.hp = Math.max(0, b.hp - actual);

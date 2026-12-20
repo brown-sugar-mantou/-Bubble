@@ -64,7 +64,6 @@
     BALL_SPAWNED: "ball:spawned",
     BALL_PEG_HIT: "ball:pegHit",
     GADGET_TRIGGERED: "gadget:triggered",
-    GOALIE_SAVED: "goalie:saved",
     HOLE_CAPTURED: "hole:captured",
     HOLE_SCORED: "hole:scored",
     CAPACITOR_BURST: "capacitor:burst",

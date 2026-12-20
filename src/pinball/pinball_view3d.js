@@ -5,13 +5,6 @@
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
 
-  const PET_AURA_HEX = Object.freeze({
-    cat: 0xd98a8c,
-    shiba: 0xd99252,
-    rabbit: 0xa88bc2,
-    hamster: 0xd9b052,
-  });
-
   function applySRGB(THREE, tex) {
     if ("colorSpace" in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     else if ("encoding" in tex && THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
@@ -656,19 +649,17 @@
       return root;
     }
 
-    /** 建立 2.5D 微縮釘陣（貝殼木樁釘 / 紅珊瑚海葵超彈釘） */
+    /** 建立 2.5D 微縮釘陣（貝殼木樁釘） */
     createPegVisual(peg, themeSkin) {
       const THREE = this.THREE;
       const g = new THREE.Group();
-      const isJelly = peg.type === "jelly";
-      const regKey = isJelly ? "peg_coral" : "peg_shell";
-      const reg = Pinball.VISUAL_REGISTRY[regKey];
+      const reg = Pinball.VISUAL_REGISTRY.peg_shell;
 
       g.add(this.createContactShadow(peg.r * 1.35));
 
       if (reg && reg.spritePath) {
         const tex = this._loadTexture(reg.spritePath);
-        const sz = peg.r * (isJelly ? 4.2 : 3.7) * (reg.scale || 1);
+        const sz = peg.r * 3.7 * (reg.scale || 1);
         const plane = new THREE.Mesh(
           new THREE.PlaneGeometry(sz, sz),
           new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide })
@@ -679,7 +670,7 @@
         g.add(plane);
       } else {
         const mat = new THREE.MeshToonMaterial({
-          color: isJelly ? themeSkin.jellyHex : themeSkin.pegHex,
+          color: themeSkin.pegHex,
           gradientMap: this._toonGrad,
         });
         const cyl = new THREE.Mesh(new THREE.CylinderGeometry(peg.r * 0.85, peg.r * 1.05, 0.36, 12), mat);
@@ -760,7 +751,6 @@
       this.ballMeshes = new Map();
       this.holeMeshes = new Map();
       this.gadgetMeshes = new Map();
-      this.goalieSlots = [];
       this.slotMarkers = [];
       this.selectedSlotId = null;
       this.popSprites = [];
@@ -816,7 +806,6 @@
 
       this._buildCabinetStructure();
       this._buildTopScenery();
-      this._buildGoalieSlots();
       this._buildSlotEditMarkers();
 
       this.vfx = Pinball.PinballVFX3D
@@ -921,19 +910,6 @@
       this.factory.addOutline(nozzle, 0x4a3525, 1.08);
       this.boardFloorGroup.add(nozzle);
 
-      // 4. Fever 粉彩彩虹彈簧床
-      this.trampolineGroup = new THREE.Group();
-      this.trampolineGroup.position.set(0, 0.3, b.trampolineY);
-      const trampBar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.17, 0.17, b.width - 1.1, 16),
-        new THREE.MeshBasicMaterial({ color: 0xebd18a })
-      );
-      trampBar.rotation.z = Math.PI / 2;
-      this.factory.addOutline(trampBar, 0x4a3525, 1.10);
-      this.trampolineGroup.add(trampBar);
-      this.trampolineBarMat = trampBar.material;
-      this.trampolineGroup.visible = false;
-      this.boardFloorGroup.add(this.trampolineGroup);
     }
 
     /** 頂部繪本微縮造景（暖沙色沙堡、鼠尾草綠搖曳椰子樹與海岸紅珊瑚） */
@@ -1001,37 +977,6 @@
         coralGroup.add(sh);
       }
       g.add(coralGroup);
-    }
-
-    /** 3 組待機寵物紙板立牌守門座（舊橡木古銅立牌圓盤） */
-    _buildGoalieSlots() {
-      const THREE = this.THREE;
-      const y = Pinball.BOARD_BOUNDS.goalieY;
-      this.goalieSlots = [];
-      for (let i = 0; i < 3; i++) {
-        const group = new THREE.Group();
-        group.position.set(0, 0, y);
-        const paddleMat = new THREE.MeshToonMaterial({
-          color: 0xc2954d,
-          map: this.factory._woodTex,
-          gradientMap: this.factory._toonGrad,
-        });
-        const paddle = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.18, 18), paddleMat);
-        paddle.position.y = 0.09;
-        this.factory.addOutline(paddle, 0x4a3525, 1.08);
-        group.add(paddle, this.factory.createContactShadow(0.62));
-
-        const petMat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05, side: THREE.DoubleSide });
-        const petPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.30, 1.30), petMat);
-        petPlane.position.set(0, 0.76, 0);
-        petPlane.rotation.x = -0.45;
-        petPlane.renderOrder = 12;
-        group.add(petPlane);
-
-        group.visible = false;
-        this.boardFloorGroup.add(group);
-        this.goalieSlots.push({ group, paddleMat, petMat, lastPetId: null });
-      }
     }
 
     _buildSlotEditMarkers() {
@@ -1160,12 +1105,6 @@
         const target = Pinball.SLOT_BY_ID[toSlotId];
         if (target && label) {
           this._spawnFloatingScore(target.x, target.y - 0.35, label, "#6b4714", 1.04, "#f4e1a4");
-        }
-      });
-      this.bus.on(Pinball.EVENTS.GOALIE_SAVED, ({ goalie, passiveLabel }) => {
-        if (goalie && passiveLabel) {
-          this._spawnFloatingScore(goalie.x, goalie.y - 0.4, passiveLabel, "#6e353b", 0.95, "#f5d7d5");
-          if (this.vfx) this.vfx.spawnShockwave(goalie.x, goalie.y, PET_AURA_HEX[goalie.petId] || 0xd98a8c, 0.85);
         }
       });
       this.bus.on(Pinball.EVENTS.BINGO_COMPLETED, ({ jackpot }) => {
@@ -1316,38 +1255,6 @@
         this.palmCrown.rotation.y = Math.cos(snap.time * 1.1) * 0.12;
       }
 
-      // 同步三隻待機寵物紙板立牌守門員
-      const showGoalies = !snap.disableKeepers && !snap.trampolineActive;
-      const goalies = snap.goalies || [];
-      for (let i = 0; i < this.goalieSlots.length; i++) {
-        const slot = this.goalieSlots[i];
-        const gData = goalies[i];
-        if (!showGoalies || !gData) {
-          slot.group.visible = false;
-          continue;
-        }
-        slot.group.visible = true;
-        slot.group.position.x = gData.x;
-        const hop = gData.hopTimer > 0
-          ? Math.sin((gData.hopTimer / 0.28) * Math.PI) * 0.45
-          : Math.abs(Math.sin(snap.time * 5.0 + i * 1.4)) * 0.10;
-        slot.group.position.y = hop;
-
-        if (slot.lastPetId !== gData.petId) {
-          slot.lastPetId = gData.petId;
-          slot.petMat.map = this.factory._loadTexture(`assets/sliced/characters/${gData.petId}/01_idle.webp`);
-          slot.petMat.needsUpdate = true;
-          const aura = PET_AURA_HEX[gData.petId] || 0xc2954d;
-          slot.paddleMat.color.setHex(aura);
-        }
-      }
-
-      // Fever 粉彩彩虹彈簧床
-      this.trampolineGroup.visible = snap.trampolineActive;
-      if (snap.trampolineActive) {
-        this.trampolineBarMat.color.setHSL((snap.time * 0.55) % 1, 0.56, 0.72);
-      }
-
       // 編輯模式槽位脈衝
       if (this.slotOverlayGroup.visible) {
         const pulse = 1 + Math.sin(snap.time * 5.5) * 0.08;
@@ -1378,10 +1285,12 @@
         mesh.position.z = ball.y;
 
         if (ball.capturing) {
-          const t = Math.min(1, ball.capturing.elapsed / ball.capturing.duration);
-          mesh.scale.setScalar(Math.max(0.05, 1 - t * 0.88));
-          mesh.position.y = -t * 0.55;
-          if (mesh.userData.spMat) mesh.userData.spMat.rotation -= dt * 10;
+          // 掉進洞：先在洞緣停一下，再加速往下沉（重力感 t²），縮小模擬遠離鏡頭
+          const t = Math.min(1, ball.capturing.sink != null ? ball.capturing.sink : ball.capturing.elapsed / ball.capturing.duration);
+          const fall = t * t;
+          mesh.scale.setScalar(Math.max(0.05, 1 - fall * 0.7));
+          mesh.position.y = -fall * 0.9;
+          if (mesh.userData.spMat) mesh.userData.spMat.rotation -= dt * 4;
         } else {
           mesh.scale.setScalar(1);
           mesh.position.y = 0;

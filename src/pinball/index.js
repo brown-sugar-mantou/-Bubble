@@ -67,14 +67,12 @@
     getQualitySetting() { return this.state.data.quality || "auto"; }
     getEffectiveQuality() { return this.state.getEffectiveQuality(); }
     setActivePet(petId) { return this.state.setActivePet(petId); }
-    activateTrampoline(sec) { return this.sim.activateTrampoline(sec); }
-    boostKeepers(sec) { return this.sim.boostKeepers(sec); }
+    activateBossTide(sec) { return this.sim.activateBossTide(sec); }
     triggerHighTide(sec = 6.0) { return this.sim.triggerHighTide(sec); }
     lockRandomGadget(turns) { return this.sim.lockRandomGadget(turns); }
     tickLocks() { return this.sim.tickLocks(); }
-    setRushMode(disableKeepers, rushGravity) {
-      this.sim.disableKeepers = Boolean(disableKeepers);
-      this.sim.rushGravity = Boolean(rushGravity);
+    setRushMode(rush) {
+      this.sim.rushGravity = Boolean(rush);
     }
 
     // 藍圖、裝配、升級與外觀皮膚轉發 API

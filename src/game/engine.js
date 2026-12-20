@@ -102,9 +102,6 @@
           else if (gadget.effect === "vortex_center") this.sound.playWarp();
           else this.sound.playLightning();
         });
-        this.pinball.on(EV.GOALIE_SAVED, () => {
-          if (this.sound) this.sound.playKeeperBounce();
-        });
         this.pinball.on(EV.RETURN_EFFECT, ({ kind }) => {
           this.returnParticles.push({ kind, t: 0 });
         });
@@ -383,7 +380,7 @@
       if (!this.settling) return;
       this.settlingFast = !this.settlingFast;
       if (this.settlingFast && this.pinball) {
-        this.pinball.setRushMode(true, true);
+        this.pinball.setRushMode(true);
       }
       this.syncHUD(true);
     }
@@ -561,7 +558,7 @@
       if (this.settling && this.state === "playing") {
         this.settlingTimer += dt;
         if (this.settlingTimer >= 8 && this.pinball) {
-          this.pinball.setRushMode(true, true);
+          this.pinball.setRushMode(true);
         }
         if (anyTubeDone || cannonHit || !this.isDualCabinetBusy()) {
           this.checkStageEnd();

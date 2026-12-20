@@ -1226,7 +1226,7 @@
                 <div class="pb-kpi-chip"><div class="k-lbl">總落洞球</div><div class="k-val">${rep.totalBallsScored}</div></div>
                 <div class="pb-kpi-chip"><div class="k-lbl">單球最高</div><div class="k-val">${fmt(rep.bestSingleScore)}</div></div>
                 <div class="pb-kpi-chip"><div class="k-lbl">峰值倍率</div><div class="k-val">×${rep.maxMultSeen}</div></div>
-                <div class="pb-kpi-chip"><div class="k-lbl">協同/救球</div><div class="k-val">${rep.synergyTriggers}/${rep.goalieSaves}</div></div>
+                <div class="pb-kpi-chip"><div class="k-lbl">協同/最高連擊</div><div class="k-val">${rep.synergyTriggers}/${rep.maxCombo}</div></div>
               `;
               const hBox = document.getElementById("res-pb-holes");
               hBox.innerHTML = "";

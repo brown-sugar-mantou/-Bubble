@@ -117,7 +117,7 @@
     },
     {
       id: 10, name: "👑 果凍史萊姆王", mode: "boss",
-      desc: "彈珠台每落洞累計 12K 分發射巨型蘇打重砲！破盾展開 7 秒彩虹彈簧床！",
+      desc: "彈珠台每落洞累計 12K 分發射巨型蘇打重砲！破盾掀起彈珠台大潮！",
       x: 57.5, y: 19.8,
       rows: 5, shots: 36, colorMix: 0.68, targetScore: 450000,
       bossHp: 1800, bossShield: 450, bossCannonThreshold: 12000, bossCannonDmg: 125,
@@ -200,7 +200,7 @@
       id: "fever_2", path: "fever", tier: 2, name: "時間延長",
       icon: "assets/sliced/ui/badges/badge_fever_2.webp",
       maxLv: 5, baseCost: 50, costScale: 1.75,
-      desc: (lv) => `${lvTag(lv)}Fever 狂熱與彩虹彈簧床延長至 ${(6 + (lv || 1) * 1.2).toFixed(1)} 秒`,
+      desc: (lv) => `${lvTag(lv)}Fever 狂熱延長至 ${(6 + (lv || 1) * 1.2).toFixed(1)} 秒`,
     },
     {
       id: "fever_3", path: "fever", tier: 3, name: "狂熱炸彈雨",
@@ -244,34 +244,26 @@
     },
   ];
 
-  // 4 隻寵物：左側主戰大招 + 右側退居守門被動
+  // 4 隻寵物：左側主戰大招
   const PET_SKILLS = {
     cat: {
       id: "cat", name: "蘇打白貓", skillName: "🌈 彩虹肉球斬",
-      desc: "切斷下方支撐排一整排泡泡，輕鬆引發大片雪崩並讓右側守門員亢奮 3 秒！",
-      keeperTitle: "敏捷貓掌",
-      keeperDesc: "守門移速最快，成功頂回機率額外 +14%",
+      desc: "切斷下方支撐排一整排泡泡，輕鬆引發大片雪崩並讓右側彈珠台漲潮 3 秒！",
       avatar: "assets/sliced/characters/cat/01_idle.webp", chargeNeeded: 100,
     },
     shiba: {
       id: "shiba", name: "元氣赤柴", skillName: "💣 星芒爆破球",
       desc: "在左盤面隨機引爆 3 顆星芒炸彈，一口氣送出多顆爆裂彈珠！",
-      keeperTitle: "熱血頭錘",
-      keeperDesc: "頂回力道更強並 +20 基礎分，35% 機率附加爆裂衝擊波",
       avatar: "assets/sliced/characters/shiba/01_idle.webp", chargeNeeded: 100,
     },
     rabbit: {
       id: "rabbit", name: "花朵垂耳兔", skillName: "🎨 魔法同色染",
       desc: "把左盤面下方 12 顆泡泡染成與手中相同顏色，方便打出高 Combo 金珠！",
-      keeperTitle: "幸運倍增",
-      keeperDesc: "每次成功頂回，該彈珠倍率額外 +0.5×",
       avatar: "assets/sliced/characters/rabbit/01_idle.webp", chargeNeeded: 100,
     },
     hamster: {
       id: "hamster", name: "蝴蝶結倉鼠", skillName: "✨ 狂熱黃金雨",
       desc: "立刻補充 +45% Fever 能量、裝填彩虹球並噴出金幣雨！",
-      keeperTitle: "雙倍頰囊",
-      keeperDesc: "成功頂回時有 20% 機率額外吐出 1 顆迷你蘇打珠",
       avatar: "assets/sliced/characters/hamster/01_idle.webp", chargeNeeded: 100,
     },
   };

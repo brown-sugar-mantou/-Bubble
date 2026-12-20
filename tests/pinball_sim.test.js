@@ -11,6 +11,7 @@ function boot(){
 }
 const prelude=`
 const P=window.BubbleGame.Pinball; const m=new P.PinballModule({}); m.setMode('play'); m.resetRun();
+const b0r=()=>P.BALL_TYPES.soda.radius*0.6;
 const run=(sec)=>{let t=0; while(m.hasActiveBalls() && t<sec){ m.step(1/60); t+=1/60;} return t;};
 const holdInCannon=()=>{ const c=m.sim.board.holes.find(h=>h.effect==='cannon'); const b=m.sim.spawnBall('basic'); m.sim._startCapture(b,c); let k=0; while(!b.heldByCannon&&k<200){m.step(1/60);k++;} return {c,b}; };
 let fired=0; m.on(P.EVENTS.CANNON_FIRED,()=>fired++);
@@ -21,6 +22,10 @@ const cases={
  '3 大砲吸住時把大砲洞換成別的道具 → 彈珠被放開':`const {c,b}=holdInCannon(); m.sim.state.data.coins=9999; m.buyItemCopy('hole_mid_score'); const r=m.equipSlot(c.slotId,'hole_mid_score'); const still=m.sim.board.holes.find(h=>h.slotId===c.slotId).itemId; const t=run(60); out(r&&r.ok!==false && !m.hasActiveBalls(), 'equip='+JSON.stringify(r)+' 新道具='+still+' t='+t.toFixed(1));`,
  '4 Boss 封鎖在換道具後仍保留':`const h=m.sim.board.holes.find(h=>h.group==='midHoles'); h.lockedTurns=3; m.rotateSlot('gd_top_l'); out(m.sim.board.holes.find(x=>x.slotId===h.slotId).lockedTurns===3,'');`,
  '5 孤兒彈珠（舊版遺留狀態）自我修復':`const b=m.sim.spawnBall('basic'); b.heldByCannon=true; const t=run(60); out(!m.hasActiveBalls(),'t='+t.toFixed(1));`,
+ '7 洞緣斜坡：慢速擦過洞緣的彈珠會滾進洞（不是瞬間判定）':`const h=m.sim.board.holes.find(h=>h.group==='midHoles'&&h.effect!=='jackpot'); const b=m.sim.spawnBall('basic',{x:h.x+h.radius+b0r(),y:h.y-0.6,vx:0,vy:0.4}); let cap=null; m.on(P.EVENTS.HOLE_CAPTURED,(e)=>{ if(e.ball===b) cap={hole:e.hole.slotId,d:Math.hypot(e.ball.x-h.x,e.ball.y-h.y)}; }); let k=0; while(!cap&&k<240){m.step(1/120);k++;} out(cap&&cap.hole===h.slotId&&cap.d<=h.radius*0.8+1e-6, JSON.stringify(cap));`,
+ '8 底部集球槽：所有彈珠都自己滾進底洞，不靠掉出台面的保底判定':`let fb=0,bottom=0; m.on(P.EVENTS.HOLE_CAPTURED,(e)=>{ if(e.ball.y>m.sim.board.bounds.bottom) fb++; if(e.hole.group==='bottomHoles') bottom++; }); for(let i=0;i<30;i++){ const h=m.sim.board.holes.filter(x=>x.group==='bottomHoles')[i%5]; m.sim.spawnBall('basic',{x:h.x+(i%3-1)*0.7,y:4.6,vx:(i%2?1:-1)*1.5,vy:2}); } run(30); out(fb===0&&bottom>0&&!m.hasActiveBalls(),'底洞='+bottom+' 保底='+fb);`,
+ '9 釘子不再把球往上彈超過入射高度（無超彈）':`let worst=0; m.on(P.EVENTS.BALL_PEG_HIT,(e)=>{ const imp=e.ball._imp; if(imp>1) worst=Math.max(worst, Math.max(0,-e.ball.vy)/imp); }); for(const p of m.sim.board.pegs){ const b=m.sim.spawnBall('basic',{x:p.x+0.05,y:p.y-1.2,vx:0,vy:6}); let t=0; while(t<0.6&&!b.removed&&!b.capturing){ b._imp=Math.hypot(b.vx,b.vy+14.2/120); m.step(1/120); t+=1/120; } m.sim.balls=[]; } out(worst>0&&worst<=0.66,'最大上拋/撞擊速度比='+worst.toFixed(2));`,
+ '10 舊存檔的守門/彈簧床升級轉成連擊/大潮':`m.sim.state.data.globalUpgrades.goalieAssist=8; m.sim.state.data.globalUpgrades.feverDuration=8; m.resetRun(); const r=m.sim.board.rules; m.activateBossTide(3); out(Math.abs(r.comboStep-0.29)<1e-9 && Math.abs(r.tideDuration-16.6)<1e-9 && Math.abs(m.sim.highTideTimer-16.6)<1e-9 && !('goalies' in m.getSnapshot()), JSON.stringify(r));`,
  '6 卡住不動的彈珠 30 秒後強制落洞':`const b=m.sim.spawnBall('basic'); m.sim.rushGravity=false; const bb=m.sim.board.bounds; let t=0; while(t<40 && m.hasActiveBalls()){ b.x=0; b.y=(bb.top+bb.bottom)/2; b.vx=0; b.vy=0; m.step(1/60); t+=1/60;} out(!m.hasActiveBalls() && t>29 && t<32.5,'t='+t.toFixed(1));`,
 };
 let fail=0;

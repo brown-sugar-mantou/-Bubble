@@ -1,6 +1,7 @@
 // src/pinball/pinball_sim.js
 // 層級 3：純 2D 固定步長物理與規則引擎（v3）
-// 支援：4 種碰撞原語、模組狀態機、6 組空間協同連線（稜鏡導流／漩渦聚寶／裂變迴廊／電弧預熱／淘金潮汐／彩虹賓果矩陣）與三隻待機寵物專屬守門 AI
+// 支援：4 種碰撞原語、模組狀態機、6 組空間協同連線（稜鏡導流／漩渦聚寶／裂變迴廊／電弧預熱／淘金潮汐／彩虹賓果矩陣）
+// 落洞模型：彈珠滾過洞緣斜坡被帶進洞、真的往下掉；台面上沒有任何把球彈回上方的機制
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
@@ -8,23 +9,27 @@
   const FIXED_DT = 1 / 120;
   const GRAVITY = 14.2;
   const MAX_SPEED = 18.8;
-  const WALL_RESTITUTION = 0.72;
-  const PEG_RESTITUTION = 0.78;
-  const JELLY_RESTITUTION = 1.12;
-  const CAPTURE_DURATION = 0.16;
+  const WALL_RESTITUTION = 0.6;
+  const PEG_RESTITUTION = 0.6;
+  // 落洞動畫：滑到洞心並往下沉的時間
+  const CAPTURE_DURATION = 0.22;
+  // 洞緣斜坡：球心進入「洞半徑 + 球半徑 × RIM_REACH」就開始被坡度帶向洞心
+  const RIM_REACH = 1.1;
+  const RIM_ACCEL = 2.6;
+  // 球心越過洞半徑 × DROP_RATIO 就掉下去
+  const DROP_RATIO = 0.8;
+  // 底部集球槽：落到底洞中心線以下時，槽底斜坡把球滾進該洞
+  const POCKET_ACCEL = 22;
+  const POCKET_FLOOR_RESTITUTION = 0.18;
+  // 連續落洞：兩次落洞間隔在此秒數內就累積一層連擊
+  const COMBO_WINDOW = 0.6;
+  const COMBO_MAX_STACKS = 4;
   const MAX_BALL_MULT = 64;
   // 安全網：彈珠在台面上存活超過此秒數仍未落洞，強制收進最近的底洞，避免結算永遠等不到結束
   const MAX_BALL_LIFETIME = 30;
   // 局中重建盤面時，同一插槽、同一道具要保留的局內成長狀態
   const HOLE_RUN_FIELDS = ["runBonusScore", "runMult", "chargeCount", "chargeRatio", "storedScore", "preheatMult", "bingoLit", "shellOpenUntil", "ammoGrantedCount", "hitCount"];
   const GADGET_RUN_FIELDS = ["runMultBonus", "rotorAngle", "rotorHits"];
-
-  const PET_GOALIE_STATS = Object.freeze({
-    cat:     { speed: 9.2, chanceBonus: 0.14, bounceVy: -11.2, passiveLabel: "敏捷貓掌!" },
-    shiba:   { speed: 7.2, chanceBonus: 0.04, bounceVy: -12.6, bombChance: 0.35, passiveLabel: "熱血頭錘!" },
-    rabbit:  { speed: 7.5, chanceBonus: 0.05, bounceVy: -11.0, multBonus: 0.60, passiveLabel: "幸運×+0.6!" },
-    hamster: { speed: 7.4, chanceBonus: 0.05, bounceVy: -10.8, spitChance: 0.22, passiveLabel: "頰囊吐球!" },
-  });
 
   class PinballSim {
     constructor({ bus, state }) {
@@ -39,20 +44,15 @@
 
       this.balls = [];
       this.feverActive = false;
-      this.trampolineTimer = 0;
-      this.keeperBoostTimer = 0;
       this.highTideTimer = 0;
-      this.disableKeepers = false;
       this.rushGravity = false;
-
-      this.goalies = [];
-      this._rebuildGoalies();
+      this.combo = 0;
+      this.lastDropTime = -99;
 
       this.bus.on(Pinball.EVENTS.BOARD_REBUILT, ({ runtimeBoard }) => {
         const oldBoard = this.board;
         this.board = runtimeBoard;
         if (oldBoard && oldBoard !== runtimeBoard) this._migrateRunState(oldBoard, runtimeBoard);
-        this._rebuildGoalies();
       });
     }
 
@@ -125,44 +125,14 @@
       return false;
     }
 
-    _rebuildGoalies() {
-      const count = Math.min(3, this.board.rules.goalieCount || 0);
-      const pets = this.board.standbyPets || ["shiba", "rabbit", "hamster"];
-      const y = this.board.bounds.goalieY;
-      const laneConfigs = {
-        1: [{ minX: -3.6, maxX: 3.6, homeX: 0 }],
-        2: [{ minX: -3.85, maxX: -0.25, homeX: -2.0 }, { minX: 0.25, maxX: 3.85, homeX: 2.0 }],
-        3: [
-          { minX: -3.95, maxX: -1.35, homeX: -2.65 },
-          { minX: -1.25, maxX:  1.25, homeX:  0.00 },
-          { minX:  1.35, maxX:  3.95, homeX:  2.65 },
-        ],
-      };
-      const lanes = laneConfigs[count] || [];
-      this.goalies = lanes.map((ln, idx) => ({
-        index: idx,
-        petId: pets[idx] || "shiba",
-        x: ln.homeX,
-        y,
-        minX: ln.minX,
-        maxX: ln.maxX,
-        homeX: ln.homeX,
-        radius: 0.54,
-        cooldown: 0,
-        hopTimer: 0,
-      }));
-    }
-
     resetRun() {
       this.board = this.state.buildRuntimeBoard();
       this.balls = [];
       this.feverActive = false;
-      this.trampolineTimer = 0;
-      this.keeperBoostTimer = 0;
       this.highTideTimer = 0;
-      this.disableKeepers = false;
       this.rushGravity = false;
-      this._rebuildGoalies();
+      this.combo = 0;
+      this.lastDropTime = -99;
       this.bus.emit(Pinball.EVENTS.RUN_RESET, {});
       this.bus.emit(Pinball.EVENTS.BOARD_REBUILT, { runtimeBoard: this.board });
     }
@@ -182,13 +152,11 @@
       }
     }
 
-    activateTrampoline(duration = 7.0) {
-      this.trampolineTimer = Math.max(this.trampolineTimer, duration);
-      this.openShellJackpot(duration);
-    }
-
-    boostKeepers(duration = 3.0) {
-      this.keeperBoostTimer = Math.max(this.keeperBoostTimer, duration);
+    /** 破盾大潮：所有洞口擴大並加分，時長取「大潮時長」升級與呼叫者要求的較大值 */
+    activateBossTide(duration = 7.0) {
+      const sec = Math.max(duration, (this.board.rules && this.board.rules.tideDuration) || 0);
+      this.triggerHighTide(sec);
+      this.openShellJackpot(sec);
     }
 
     triggerHighTide(duration = 6.0) {
@@ -197,10 +165,6 @@
       if (!wasActive) {
         this.bus.emit(Pinball.EVENTS.HIGH_TIDE_CHANGED, { active: true, duration: this.highTideTimer });
       }
-    }
-
-    isTrampolineActive() {
-      return !this.rushGravity && (this.feverActive || this.trampolineTimer > 0);
     }
 
     hasActiveBalls() {
@@ -303,8 +267,6 @@
 
     _step(dt) {
       this.time += dt;
-      if (this.trampolineTimer > 0) this.trampolineTimer = Math.max(0, this.trampolineTimer - dt);
-      if (this.keeperBoostTimer > 0) this.keeperBoostTimer = Math.max(0, this.keeperBoostTimer - dt);
       if (this.highTideTimer > 0) {
         this.highTideTimer = Math.max(0, this.highTideTimer - dt);
         if (this.highTideTimer === 0) {
@@ -313,11 +275,9 @@
       }
 
       this._updateModuleStates(dt);
-      this._updateGoalies(dt);
 
       const b = this.board.bounds;
       const grav = this.rushGravity ? GRAVITY * 2.15 : GRAVITY;
-      const trampOn = this.isTrampolineActive();
 
       for (const ball of this.balls) {
         if (ball.removed) continue;
@@ -331,12 +291,11 @@
           ball.capturing.elapsed += dt * (this.rushGravity ? 2.0 : 1.0);
           const t = Math.min(1, ball.capturing.elapsed / ball.capturing.duration);
           const hole = ball.capturing.hole;
-          const angle = t * Math.PI * 2.5;
-          const shrink = 1 - t;
-          const dx = ball.capturing.startX - hole.x;
-          const dy = ball.capturing.startY - hole.y;
-          ball.x = hole.x + (dx * Math.cos(angle) - dy * Math.sin(angle)) * shrink;
-          ball.y = hole.y + (dx * Math.sin(angle) + dy * Math.cos(angle)) * shrink;
+          // 沿掉落方向滑向洞心（先快後慢），高度下沉交給畫面層依 sink 呈現
+          const ease = 1 - (1 - t) * (1 - t);
+          ball.x = ball.capturing.startX + (hole.x - ball.capturing.startX) * ease;
+          ball.y = ball.capturing.startY + (hole.y - ball.capturing.startY) * ease;
+          ball.capturing.sink = t;
           if (t >= 1) this._resolveHoleScore(ball, hole);
           continue;
         }
@@ -364,13 +323,6 @@
           ball.vy = Math.abs(ball.vy) * WALL_RESTITUTION;
         }
 
-        if (trampOn && ball.vy > 0 && ball.y + ball.radius > b.trampolineY) {
-          ball.y = b.trampolineY - ball.radius;
-          ball.vy = -12.8 - Math.random() * 2.2;
-          ball.vx += (Math.random() - 0.5) * 4.5;
-          this.bus.emit(Pinball.EVENTS.GOALIE_SAVED, { ball, trampoline: true });
-        }
-
         if (ball.ghostUntil <= this.time) {
           for (const peg of this.board.pegs) {
             const dx = ball.x - peg.x;
@@ -385,10 +337,8 @@
               ball.y = peg.y + ny * minDist;
               const vn = ball.vx * nx + ball.vy * ny;
               if (vn < 0) {
-                const rest = peg.type === "jelly" ? JELLY_RESTITUTION : PEG_RESTITUTION;
-                ball.vx -= (1 + rest) * vn * nx;
-                ball.vy -= (1 + rest) * vn * ny;
-                if (peg.type === "jelly") ball.vy = Math.min(ball.vy, -7.2);
+                ball.vx -= (1 + PEG_RESTITUTION) * vn * nx;
+                ball.vy -= (1 + PEG_RESTITUTION) * vn * ny;
                 ball.vx += (Math.random() - 0.5) * 0.45;
                 this.bus.emit(Pinball.EVENTS.BALL_PEG_HIT, { ball, peg });
               }
@@ -397,13 +347,10 @@
         }
 
         this._checkGadgets(ball, dt);
+        this._checkHoles(ball, dt);
+        if (!ball.capturing) this._rollIntoBottomPocket(ball, dt);
 
-        if (!this.disableKeepers && !trampOn) {
-          this._checkGoalieSaves(ball);
-        }
-
-        this._checkHoles(ball, dt, trampOn);
-
+        // 安全網：只在彈珠卡住超過 30 秒，或物理意外穿出台面時才直接收進最近的底洞
         const stale = this.time - (ball.spawnedAt || 0) > MAX_BALL_LIFETIME;
         if (!ball.capturing && !ball.heldByCannon && (ball.y > b.bottom + 0.35 || stale)) {
           const nearest = this._findNearestBottomHole(ball.x);
@@ -453,81 +400,6 @@
           hole.stateTimer -= dt;
           if (hole.stateTimer <= 0) hole.state = "IDLE";
         }
-      }
-    }
-
-    /** 三隻待機寵物分工守門 AI（各司其職守護左／中／右防區） */
-    _updateGoalies(dt) {
-      if (this.disableKeepers || this.goalies.length === 0) return;
-      for (const g of this.goalies) {
-        if (g.cooldown > 0) g.cooldown = Math.max(0, g.cooldown - dt);
-        if (g.hopTimer > 0) g.hopTimer = Math.max(0, g.hopTimer - dt);
-
-        const stats = PET_GOALIE_STATS[g.petId] || PET_GOALIE_STATS.cat;
-        let targetBall = null;
-        let maxY = 1.0;
-        for (const ball of this.balls) {
-          if (ball.capturing || ball.heldByCannon || ball.vy <= 0) continue;
-          if (ball.y > maxY && ball.y < g.y && ball.x >= g.minX - 0.5 && ball.x <= g.maxX + 0.5) {
-            maxY = ball.y;
-            targetBall = ball;
-          }
-        }
-        const patrol = g.homeX + Math.sin(this.time * (1.4 + g.index * 0.35) + g.index * 2.1) * Math.min(1.0, (g.maxX - g.minX) * 0.35);
-        const targetX = targetBall ? Math.max(g.minX, Math.min(g.maxX, targetBall.x)) : patrol;
-        const spd = stats.speed * (this.keeperBoostTimer > 0 ? 1.55 : 1.0);
-        const dx = targetX - g.x;
-        g.x += Math.sign(dx) * Math.min(Math.abs(dx), spd * dt);
-      }
-    }
-
-    _checkGoalieSaves(ball) {
-      if (ball.vy <= 0 || this.goalies.length === 0) return;
-      const baseChance = this.board.rules.goalieChance || 0;
-      if (baseChance <= 0) return;
-
-      for (const g of this.goalies) {
-        if (g.cooldown > 0) continue;
-        const dist = Math.hypot(ball.x - g.x, ball.y - g.y);
-        if (dist >= ball.radius + g.radius) continue;
-
-        const stats = PET_GOALIE_STATS[g.petId] || PET_GOALIE_STATS.cat;
-        const chance = this.keeperBoostTimer > 0 ? 0.96 : Math.min(0.94, baseChance + (stats.chanceBonus || 0));
-        if (Math.random() > chance) {
-          g.cooldown = 0.25;
-          continue;
-        }
-
-        ball.vy = stats.bounceVy - Math.random() * 1.6;
-        ball.vx = -ball.x * 0.8 + (Math.random() - 0.5) * 2.5;
-        g.cooldown = 0.44;
-        g.hopTimer = 0.28;
-
-        // 4 隻寵物專屬守門被動技能
-        let passiveTriggered = null;
-        if (g.petId === "rabbit" && stats.multBonus) {
-          ball.scoreMult = Math.min(MAX_BALL_MULT, ball.scoreMult + stats.multBonus);
-          passiveTriggered = stats.passiveLabel;
-        } else if (g.petId === "shiba" && stats.bombChance && Math.random() < stats.bombChance) {
-          if (ball.type === "soda" || ball.type === "aqua") ball.type = "bomb";
-          ball.scoreMult = Math.min(MAX_BALL_MULT, ball.scoreMult + 0.35);
-          passiveTriggered = stats.passiveLabel;
-        } else if (g.petId === "hamster" && stats.spitChance && Math.random() < stats.spitChance && !this.rushGravity) {
-          this.spawnBall("soda", {
-            x: g.x,
-            y: g.y - 0.55,
-            vx: (Math.random() - 0.5) * 5.0,
-            vy: -9.8,
-            noExtraLife: true,
-          });
-          passiveTriggered = stats.passiveLabel;
-        } else {
-          ball.scoreMult = Math.min(MAX_BALL_MULT, ball.scoreMult + 0.25);
-          if (g.petId === "cat") passiveTriggered = stats.passiveLabel;
-        }
-
-        this.bus.emit(Pinball.EVENTS.GOALIE_SAVED, { ball, goalie: g, petId: g.petId, passiveLabel: passiveTriggered });
-        return;
       }
     }
 
@@ -714,33 +586,68 @@
       this.bus.emit(Pinball.EVENTS.GADGET_TRIGGERED, { ball, gadget: gd, coinOut: 0 });
     }
 
-    _checkHoles(ball, dt, trampOn) {
+    _holeEffRadius(hole) {
+      const isJackpotOpen = hole.effect === "jackpot" && hole.shellOpenUntil > this.time;
+      const tideR = this.highTideTimer > 0 ? 1.18 : 1.0;
+      return (hole.effect === "jackpot" ? hole.radius * (isJackpotOpen ? 1.28 : 0.68) : hole.radius) * tideR;
+    }
+
+    _holeAccepts(ball, hole) {
+      if (hole.lockedTurns > 0 || hole.cannonQueue) return false;
+      return !(ball.ignoreHoleSlotId === hole.slotId && ball.ignoreHoleUntil > this.time);
+    }
+
+    /**
+     * 洞口是往下凹的坑：球壓到洞緣時，坡度把它往洞心帶（越靠近越陡）；
+     * 球心越過洞的「掉落線」就真的掉下去。速度太快的球只會被洞緣帶偏、可能滑過去。
+     */
+    _checkHoles(ball, dt) {
       for (const hole of this.board.holes) {
-        if (hole.lockedTurns > 0) continue;
-        if (hole.cannonQueue) continue;
-        if (ball.ignoreHoleSlotId === hole.slotId && ball.ignoreHoleUntil > this.time) continue;
-        if (trampOn && hole.group === "bottomHoles") continue;
+        if (!this._holeAccepts(ball, hole)) continue;
 
-        const isJackpotOpen = hole.effect === "jackpot" && hole.shellOpenUntil > this.time;
-        const tideR = this.highTideTimer > 0 ? 1.18 : 1.0;
-        const effRadius = (hole.effect === "jackpot" ? hole.radius * (isJackpotOpen ? 1.28 : 0.68) : hole.radius) * tideR;
-
+        const effRadius = this._holeEffRadius(hole);
         const dx = hole.x - ball.x;
         const dy = hole.y - ball.y;
         const dist = Math.hypot(dx, dy);
 
-        const magMult = (ball.magnetBoostUntil > this.time ? 1.6 : 1.0) * (this.highTideTimer > 0 ? 1.25 : 1.0);
-        const effMagnetRange = hole.magnetRange * (magMult > 1 ? 1.25 : 1.0);
-        if (dist > effRadius && dist < effMagnetRange) {
-          const pull = hole.magnetPull * magMult * (1 - dist / effMagnetRange);
-          ball.vx += (dx / dist) * pull * dt * 2.5;
-          ball.vy += (dy / dist) * pull * dt * 2.5;
-        }
-
-        if (dist <= effRadius * 0.9) {
+        const dropR = effRadius * DROP_RATIO;
+        if (dist <= dropR) {
           this._startCapture(ball, hole);
           return;
         }
+
+        const rimOuter = effRadius + ball.radius * RIM_REACH;
+        if (dist < rimOuter) {
+          const slopeMult = (ball.magnetBoostUntil > this.time ? 1.6 : 1.0) * (this.highTideTimer > 0 ? 1.25 : 1.0);
+          const depth = 1 - (dist - dropR) / (rimOuter - dropR);
+          const pull = hole.magnetPull * slopeMult * RIM_ACCEL * (0.35 + depth * 0.65);
+          ball.vx += (dx / dist) * pull * dt;
+          ball.vy += (dy / dist) * pull * dt;
+        }
+      }
+    }
+
+    /**
+     * 底部集球槽：底洞之間有隔板釘，彈珠落到所屬底洞中心線以下時，
+     * 槽底斜坡把它滾進這個洞（取代舊版「掉出台面直接判定落洞」）。
+     */
+    _rollIntoBottomPocket(ball, dt) {
+      const b = this.board.bounds;
+      const floorY = b.bottom - ball.radius;
+      const pocket = this._findNearestBottomHole(ball.x);
+      if (!pocket) return;
+
+      if (ball.y > pocket.y && this._holeAccepts(ball, pocket)) {
+        const dx = pocket.x - ball.x;
+        const dy = pocket.y - ball.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        ball.vx += (dx / dist) * POCKET_ACCEL * dt;
+        ball.vy += (dy / dist) * POCKET_ACCEL * dt;
+        ball.vx *= 1 - Math.min(0.5, dt * 2.5);
+      }
+      if (ball.y > floorY) {
+        ball.y = floorY;
+        if (ball.vy > 0) ball.vy = -ball.vy * POCKET_FLOOR_RESTITUTION;
       }
     }
 
@@ -750,6 +657,7 @@
         startX: ball.x,
         startY: ball.y,
         elapsed: 0,
+        sink: 0,
         duration: CAPTURE_DURATION,
       };
       ball.vx = 0;
@@ -794,7 +702,13 @@
       const feverMult = this.feverActive ? (hole.itemId === "hole_bottom_fever" && hole.hasLv10 ? 3.2 : 2.0) : 1.0;
       const holeBase = (hole.baseScore + hole.runBonusScore) * (ball.baseScale || 1);
       const tideMult = this.highTideTimer > 0 ? 1.25 : 1.0;
-      let rawScore = Math.round(holeBase * hole.runMult * ball.scoreMult * feverMult * preheat * tideMult);
+
+      // 連續落洞：上一次落洞在 COMBO_WINDOW 秒內就疊一層，每層加成由「連續落洞」升級決定
+      this.combo = this.time - this.lastDropTime <= COMBO_WINDOW ? Math.min(COMBO_MAX_STACKS, this.combo + 1) : 0;
+      this.lastDropTime = this.time;
+      const comboMult = 1 + this.combo * ((this.board.rules && this.board.rules.comboStep) || 0);
+
+      let rawScore = Math.round(holeBase * hole.runMult * ball.scoreMult * feverMult * preheat * tideMult * comboMult);
 
       if (hole.effect === "jackpot" && hole.hasLv10 && hole.shellOpenUntil > this.time) {
         rawScore = Math.round(rawScore * 1.5);
@@ -931,6 +845,7 @@
         gainedCoins,
         feverGain: hole.feverGain,
         isGold: isGoldEvent,
+        combo: this.combo,
       });
 
       // 接力判定：迷你大砲／雙子傳送／海星二命
@@ -1004,11 +919,9 @@
         mode: this.mode,
         time: this.time,
         feverActive: this.feverActive,
-        trampolineActive: this.isTrampolineActive(),
         highTideActive: this.highTideTimer > 0,
+        combo: this.combo,
         balls: this.balls,
-        goalies: this.goalies,
-        disableKeepers: this.disableKeepers,
         board: this.board,
       };
     }
