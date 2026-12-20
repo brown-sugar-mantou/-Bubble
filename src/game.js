@@ -119,7 +119,7 @@
           if (coins > 0) this.addCoins(coins);
           if (this.sound) this.sound.playJackpot();
           this.triggerShake(8, 0.25);
-          this.spawnPopText("🎉 BINGO 連線大獎!", W / 2, 260, "#fde047", 26);
+          this.spawnPopText("🎉 BINGO 連線大獎!", W / 2, 260, "#ebd18a", 26);
           this.syncHUD(true);
         });
         this.pinball.on(EV.BALL_PEG_HIT, ({ ball }) => {
@@ -145,14 +145,14 @@
           this.addCoins(16);
           this.shatterAllIceOneLayer();
           this.grantSpecialBubble("rainbow");
-          this.spawnPopText("⭐ JACKPOT! 送彩虹球!", LAUNCHER_X, LAUNCHER_Y - 90, "#fde047", 24);
+          this.spawnPopText("⭐ JACKPOT! 送彩虹球!", LAUNCHER_X, LAUNCHER_Y - 90, "#ebd18a", 24);
           this.syncHUD(true);
         });
         this.pinball.on(EV.CAPACITOR_BURST, () => {
           if (this.state !== "playing") return;
           if (this.sound) this.sound.playJackpot();
           this.triggerShake(9, 0.28);
-          this.spawnPopText("🔋 電容滿能爆發!", W / 2, 290, "#22d3ee", 24);
+          this.spawnPopText("🔋 電容滿能爆發!", W / 2, 290, "#6eb2ba", 24);
         });
         this.pinball.on(EV.PORTAL_TELEPORTED, () => {
           if (this.state !== "playing") return;
@@ -499,14 +499,14 @@
       if (kind === "ammo") {
         if (this.stageCfg.mode === "timed") {
           this.timeLeft += 2;
-          this.spawnPopText("🫧 +2 秒!", LAUNCHER_X, LAUNCHER_Y - 82, "#34d399", 22);
+          this.spawnPopText("🫧 +2 秒!", LAUNCHER_X, LAUNCHER_Y - 82, "#74a67d", 22);
         } else {
           this.shotsLeft += 1;
           this.settling = false;
           this.settlingTimer = 0;
           this.settlingFast = false;
           if (this.pinball) this.pinball.setRushMode(false, false);
-          this.spawnPopText("🫧 回充 +1 球!", LAUNCHER_X, LAUNCHER_Y - 82, "#34d399", 22);
+          this.spawnPopText("🫧 回充 +1 球!", LAUNCHER_X, LAUNCHER_Y - 82, "#74a67d", 22);
         }
         this.syncHUD(true);
       } else if (kind === "bomb_feed") {
@@ -521,7 +521,7 @@
           this.grid[br][bc] = { type: "bomb", hp: 1, offsetX: 0, offsetY: 0, scale: 1.35 };
           const ctr = this.cellCenter(br, bc);
           this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 100, 0.35);
-          this.spawnPopText("💣 送達!", ctr.x, ctr.y - 16, "#fb923c", 20);
+          this.spawnPopText("💣 送達!", ctr.x, ctr.y - 16, "#d97a4a", 20);
         }
       }
     }
@@ -538,7 +538,7 @@
       }
       if (lowest.length === 0) return;
       const set = new Set(lowest.map(([r, c]) => `${r},${c}`));
-      this.spawnPopText("⚡ 雙機台共振!", W / 2, 320, "#38bdf8", 24);
+      this.spawnPopText("⚡ 雙機台共振!", W / 2, 320, "#75b3b8", 24);
       const stars = this.clearPoppedSet(set, false);
       if (stars > 0) this.queueMarbles("starfish", stars);
       this.queueMarbles("basic", Math.max(1, lowest.length - stars));
@@ -841,7 +841,7 @@
       this.triggerShake(9, 0.25);
 
       const skillInfo = BubbleGame.PET_SKILLS[this.petId];
-      this.spawnPopText(skillInfo.skillName + "!", W / 2, 300, "#fde047", 28);
+      this.spawnPopText(skillInfo.skillName + "!", W / 2, 300, "#ebd18a", 28);
       this.spawnVFX("vfx_rainbow_ring", this.pet.x, this.pet.y - 70, 220, 0.6);
 
       // Capture original held color before mb_pet_cheer replaces currentBubble with rainbow
@@ -1257,7 +1257,7 @@
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         if (this.pinball && (this.combo === 5 || (this.combo > 5 && (this.combo - 5) % 3 === 0))) {
           this.pinball.triggerHighTide(6.0);
-          this.spawnPopText("🌊 連擊滿潮增壓! 6s", W / 2, 230, "#fde047", 24);
+          this.spawnPopText("🌊 連擊滿潮增壓! 6s", W / 2, 230, "#ebd18a", 24);
         }
         const popCount = poppedSet.size;
         const starfishCount = this.clearPoppedSet(poppedSet, bombTriggered);
@@ -1307,14 +1307,14 @@
         const mDef = BubbleGame.MARBLE_DEFS && BubbleGame.MARBLE_DEFS[emitType];
         const emoji = mDef ? mDef.emoji : "🫧";
         const label = this.combo > 1 ? `${this.combo}C → ×${emitCount}${emoji}` : `→ ×${emitCount}${emoji}`;
-        this.spawnPopText(label, sCtr.x, sCtr.y - 18, this.combo >= 3 ? "#fde047" : "#e0f2fe", this.combo >= 3 ? 25 : 21);
+        this.spawnPopText(label, sCtr.x, sCtr.y - 18, this.combo >= 3 ? "#ebd18a" : "#e4efe8", this.combo >= 3 ? 25 : 21);
 
         // 炸彈充能天賦
         const bombLv = this.tLv("bomb_1");
         const bombThreshold = Math.max(3, 7 - bombLv);
         if (bombLv > 0 && popCount >= bombThreshold && !bombTriggered) {
           this.grantSpecialBubble("bomb");
-          this.spawnPopText("💣 爆破充能!", LAUNCHER_X, LAUNCHER_Y - 75, "#fbbf24", 22);
+          this.spawnPopText("💣 爆破充能!", LAUNCHER_X, LAUNCHER_Y - 75, "#d9a441", 22);
         }
 
         if (!this.feverActive) {
@@ -1351,7 +1351,7 @@
           this.rescueSaved++;
           starfishCount++;
           this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 130, 0.55);
-          this.spawnPopText("⭐ 大獎珠!", ctr.x, ctr.y - 12, "#fde047", 22);
+          this.spawnPopText("⭐ 大獎珠!", ctr.x, ctr.y - 12, "#ebd18a", 22);
         } else {
           this.spawnVFX(isBomb ? "vfx_star_burst" : "vfx_pop_splash", ctr.x, ctr.y, 95, 0.34);
         }
@@ -1383,10 +1383,10 @@
         this.combo = 0;
         if (this.stageCfg.mode === "timed") {
           this.timeLeft = Math.max(0, this.timeLeft - 3);
-          this.spawnPopText("⚠️ 壓線！-3 秒", W / 2, this.dangerY() - 18, "#f87171", 24);
+          this.spawnPopText("⚠️ 壓線！-3 秒", W / 2, this.dangerY() - 18, "#d9736b", 24);
         } else {
           this.shotsLeft = Math.max(0, this.shotsLeft - 3);
-          this.spawnPopText("⚠️ 壓線！-3 球", W / 2, this.dangerY() - 18, "#f87171", 24);
+          this.spawnPopText("⚠️ 壓線！-3 球", W / 2, this.dangerY() - 18, "#d9736b", 24);
         }
         remaining = 0;
         lowestRow = -1;
@@ -1429,9 +1429,9 @@
           this.sound.playBossMischief();
           const lockRight = this.pinball && Math.random() < 0.5 && this.pinball.lockRandomGadget(3);
           if (lockRight) {
-            this.spawnPopText("👑 史萊姆王凍結了彈珠台機關！", W / 2, this.boss.y + 42, "#93c5fd", 20);
+            this.spawnPopText("👑 史萊姆王凍結了彈珠台機關！", W / 2, this.boss.y + 42, "#a9cfd2", 20);
           } else {
-            this.spawnPopText("👑 史萊姆王搗蛋！", this.boss.x, this.boss.y + 42, "#f472b6", 20);
+            this.spawnPopText("👑 史萊姆王搗蛋！", this.boss.x, this.boss.y + 42, "#d98ea0", 20);
             const normals = [];
             for (let r = 0; r < MAX_ROWS; r++) {
               for (let c = 0; c < this.rowCols(r); c++) {
@@ -1477,7 +1477,7 @@
         });
         this.sound && this.sound.playCannon();
         if (this.pinball && this.pinball.view) {
-          this.pinball.view._spawnFloatingScore(0, -4.4, "💥 蘇打重砲!", "#fb923c", 1.3);
+          this.pinball.view._spawnFloatingScore(0, -4.4, "💥 蘇打重砲!", "#d97a4a", 1.3);
         }
       }
     }
@@ -1498,7 +1498,7 @@
           this.triggerShake(12, 0.35);
           this.spawnVFX("vfx_ice_shatter", b.x, b.y, 240, 0.6);
           this.spawnVFX("vfx_confetti", b.x, b.y, 320, 0.8);
-          this.spawnPopText("💥 破盾！開啟 7 秒彩虹彈簧床!", b.x, b.y + 46, "#fde047", 23);
+          this.spawnPopText("💥 破盾！開啟 7 秒彩虹彈簧床!", b.x, b.y + 46, "#ebd18a", 23);
           this.addFever(35);
           if (this.pinball) this.pinball.activateTrampoline(7.0);
         }
@@ -1511,7 +1511,7 @@
         this.sound.playBossHit();
       }
       this.spawnVFX("vfx_star_burst", b.x + (Math.random() - 0.5) * 60, b.y + (Math.random() - 0.5) * 40, 95, 0.32);
-      this.spawnPopText(`-${actual}`, b.x, b.y - 10, "#fb7185", 22);
+      this.spawnPopText(`-${actual}`, b.x, b.y - 10, "#c97a74", 22);
       if (b.hp <= 0) {
         b.state = "cry";
         this.checkStageEnd();
@@ -1587,7 +1587,7 @@
             this.rescueSaved++;
             starfishDropped++;
             this.spawnVFX("vfx_star_burst", ctr.x, ctr.y, 130, 0.55);
-            this.spawnPopText("⭐ 大獎珠!", ctr.x, ctr.y, "#fde047", 22);
+            this.spawnPopText("⭐ 大獎珠!", ctr.x, ctr.y, "#ebd18a", 22);
           }
           this.fallingBubbles.push({
             x: ctr.x, y: ctr.y,
@@ -1620,7 +1620,7 @@
         this.addFever(feverGain);
         this.petSkillCharge = Math.min(100, this.petSkillCharge + this.tLv("avalanche_2") * 4 + droppedCount * 1.5);
 
-        this.spawnPopText(`🌊 雪崩 → ×${droppedCount} 🫧`, W / 2, 350, "#38bdf8", 26);
+        this.spawnPopText(`🌊 雪崩 → ×${droppedCount} 🫧`, W / 2, 350, "#75b3b8", 26);
         this.triggerShake(7, 0.2);
 
         for (let i = 0; i < Math.min(5, droppedCount); i++) {
@@ -1666,7 +1666,7 @@
       this.triggerShake(8, 0.3);
       this.spawnVFX("vfx_rainbow_ring", LAUNCHER_X, LAUNCHER_Y - 120, 420, 0.7);
       this.spawnVFX("vfx_confetti", W / 2, 260, 460, 0.9);
-      this.spawnPopText("🌈 FEVER TIME!! 分數×2", W / 2, 260, "#fde047", 28);
+      this.spawnPopText("🌈 FEVER TIME!! 分數×2", W / 2, 260, "#ebd18a", 28);
       this.pet.pose = "05_fever";
 
       // 狂熱炸彈雨（天賦與徽章獨立疊加，不再互吃上限）
@@ -2179,13 +2179,13 @@
       // 寬螢幕左右柔和景深遮罩，讓中央主盤面更聚焦
       if (this.offsetX > 20) {
         const edgeGradL = ctx.createLinearGradient(0, 0, this.offsetX + 20, 0);
-        edgeGradL.addColorStop(0, this.theme === "dark" ? "rgba(7,11,26,0.52)" : "rgba(15,23,42,0.16)");
+        edgeGradL.addColorStop(0, this.theme === "dark" ? "rgba(7,11,26,0.52)" : "rgba(30, 39, 61,0.16)");
         edgeGradL.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = edgeGradL;
         ctx.fillRect(0, 0, this.offsetX + 20, this.viewH);
 
         const edgeGradR = ctx.createLinearGradient(this.viewW, 0, this.viewW - this.offsetX - 20, 0);
-        edgeGradR.addColorStop(0, this.theme === "dark" ? "rgba(7,11,26,0.52)" : "rgba(15,23,42,0.16)");
+        edgeGradR.addColorStop(0, this.theme === "dark" ? "rgba(7,11,26,0.52)" : "rgba(30, 39, 61,0.16)");
         edgeGradR.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = edgeGradR;
         ctx.fillRect(this.viewW - this.offsetX - 20, 0, this.offsetX + 20, this.viewH);
@@ -2242,9 +2242,9 @@
           ctx.font = '900 19px "PingFang TC", "Microsoft JhengHei", sans-serif';
           ctx.textAlign = "center";
           ctx.lineWidth = 4;
-          ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+          ctx.strokeStyle = "rgba(30, 39, 61, 0.85)";
           ctx.strokeText("放開取消發射", LAUNCHER_X, LAUNCHER_Y - 76);
-          ctx.fillStyle = "#fca5a5";
+          ctx.fillStyle = "#e8b0a6";
           ctx.fillText("放開取消發射", LAUNCHER_X, LAUNCHER_Y - 76);
           ctx.restore();
         } else if (aimPts) {
@@ -2258,7 +2258,7 @@
         for (const t of f.trail) {
           ctx.save();
           ctx.globalAlpha = (t.life / 0.22) * 0.45;
-          ctx.fillStyle = this.feverActive ? "#fde047" : COLOR_HEX[f.type] || "#fff";
+          ctx.fillStyle = this.feverActive ? "#ebd18a" : COLOR_HEX[f.type] || "#fff";
           ctx.beginPath();
           ctx.arc(t.x, t.y, 10 * (t.life / 0.22), 0, Math.PI * 2);
           ctx.fill();
@@ -2321,7 +2321,7 @@
         ctx.font = `900 ${t.size}px "PingFang TC", "Microsoft JhengHei", sans-serif`;
         ctx.textAlign = "center";
         ctx.lineWidth = 5;
-        ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.strokeStyle = "rgba(30, 39, 61, 0.85)";
         ctx.strokeText(t.text, t.x, t.y);
         ctx.fillStyle = t.color;
         ctx.fillText(t.text, t.x, t.y);
@@ -2342,9 +2342,9 @@
         // 13. Boss 巨型蘇打重砲彈（螢幕座標從右機台飛向左機台 Boss）
         for (const c of this.bossCannons) {
           ctx.save();
-          ctx.fillStyle = "rgba(249, 115, 22, 0.35)";
+          ctx.fillStyle = "rgba(217, 119, 69, 0.35)";
           ctx.beginPath(); ctx.arc(c.x, c.y, 26, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#fde047";
+          ctx.fillStyle = "#ebd18a";
           ctx.beginPath(); ctx.arc(c.x, c.y, 15, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = "#fff";
           ctx.lineWidth = 3;
@@ -2366,7 +2366,7 @@
       const drawPipe = (t, width, color, alpha) => {
         ctx.save();
         ctx.lineCap = "round";
-        ctx.strokeStyle = isDark ? `rgba(15,23,42,${alpha * 0.7})` : `rgba(255,255,255,${alpha * 0.55})`;
+        ctx.strokeStyle = isDark ? `rgba(30, 39, 61,${alpha * 0.7})` : `rgba(255,255,255,${alpha * 0.55})`;
         ctx.lineWidth = width + 6;
         ctx.beginPath();
         ctx.moveTo(t.sx, t.sy);
@@ -2389,7 +2389,7 @@
       for (const p of this.tubeParticles) {
         const pt = BubbleGame.Layout.evalBezier(p.t, L.tube);
         const def = BubbleGame.MARBLE_DEFS && BubbleGame.MARBLE_DEFS[p.type];
-        const col = def ? def.color : "#38bdf8";
+        const col = def ? def.color : "#75b3b8";
         ctx.fillStyle = col;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, L.isCompact ? 5.5 : 8.5, 0, Math.PI * 2);
@@ -2401,7 +2401,7 @@
       // 回流管粒子
       for (const p of this.returnParticles) {
         const pt = BubbleGame.Layout.evalBezier(p.t, L.returnTube);
-        ctx.fillStyle = p.kind === "ammo" ? "#34d399" : "#fb923c";
+        ctx.fillStyle = p.kind === "ammo" ? "#74a67d" : "#d97a4a";
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, L.isCompact ? 5 : 7, 0, Math.PI * 2);
         ctx.fill();
@@ -2418,8 +2418,8 @@
       // 編輯彈珠台提示
       const by = rr.y + rr.h / 2 - 22;
       ctx.save();
-      ctx.fillStyle = isDark ? "rgba(15,23,42,0.82)" : "rgba(255,255,255,0.88)";
-      ctx.strokeStyle = isDark ? "rgba(125,211,252,0.6)" : "rgba(245,158,11,0.55)";
+      ctx.fillStyle = isDark ? "rgba(30, 39, 61,0.82)" : "rgba(255,255,255,0.88)";
+      ctx.strokeStyle = isDark ? "rgba(184, 219, 210,0.6)" : "rgba(217, 164, 65,0.55)";
       ctx.lineWidth = 1.8;
       this.roundRect(ctx, bx, by, bw, 44, 12);
       ctx.fill();
@@ -2427,10 +2427,10 @@
 
       ctx.font = '900 12px "PingFang TC", sans-serif';
       ctx.textAlign = "center";
-      ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+      ctx.fillStyle = isDark ? "#fffaf0" : "#1e273d";
       ctx.fillText("⚙️ 編輯", bx + bw / 2, by + 18);
       ctx.font = '800 10.5px "PingFang TC", sans-serif';
-      ctx.fillStyle = isDark ? "#94a3b8" : "#64748b";
+      ctx.fillStyle = isDark ? "#b8b3a6" : "#a88751";
       ctx.fillText("點機台", bx + bw / 2, by + 34);
       ctx.restore();
     }
@@ -2559,14 +2559,14 @@
       ctx.setLineDash([8, 8]);
       if (inDanger) {
         const pulse = 0.55 + 0.45 * Math.sin(this.time * 7);
-        ctx.strokeStyle = `rgba(239,68,68,${0.25 * pulse})`;
+        ctx.strokeStyle = `rgba(217, 115, 107,${0.25 * pulse})`;
         ctx.lineWidth = 6;
         ctx.beginPath();
         ctx.moveTo(BOARD_LEFT + 6, dY);
         ctx.lineTo(BOARD_RIGHT - 6, dY);
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(248,113,113,${0.55 + 0.4 * pulse})`;
+        ctx.strokeStyle = `rgba(217, 115, 107,${0.55 + 0.4 * pulse})`;
         ctx.lineWidth = 2.2;
       } else {
         const dGrad = ctx.createLinearGradient(BOARD_LEFT, 0, BOARD_RIGHT, 0);
@@ -2605,14 +2605,14 @@
       const by = 46;
       ctx.save();
       // HP Bar
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.fillStyle = "rgba(30, 39, 61, 0.78)";
       this.roundRect(ctx, bx, by, barW, 18, 9);
       ctx.fill();
       const hpPct = Math.max(0, b.hp / b.maxHp);
       if (hpPct > 0) {
         const g = ctx.createLinearGradient(bx, by, bx + barW, by);
-        g.addColorStop(0, "#fb7185");
-        g.addColorStop(1, "#f43f5e");
+        g.addColorStop(0, "#c97a74");
+        g.addColorStop(1, "#cf7a7c");
         ctx.fillStyle = g;
         this.roundRect(ctx, bx + 2, by + 2, (barW - 4) * hpPct, 14, 7);
         ctx.fill();
@@ -2620,14 +2620,14 @@
       // Shield Bar (cyan)
       if (b.shield > 0) {
         const shPct = b.shield / b.maxShield;
-        ctx.fillStyle = "#38bdf8";
+        ctx.fillStyle = "#75b3b8";
         this.roundRect(ctx, bx + 2, by + 19, (barW - 4) * shPct, 7, 3.5);
         ctx.fill();
       }
       ctx.font = '900 14px "PingFang TC", sans-serif';
       ctx.textAlign = "center";
       ctx.fillStyle = "#fff";
-      ctx.strokeStyle = "rgba(15,23,42,0.85)";
+      ctx.strokeStyle = "rgba(30, 39, 61,0.85)";
       ctx.lineWidth = 3;
       const lbl = b.vulnerableTimer > 0
         ? `👑 果凍史萊姆王（破盾易傷 ${Math.ceil(b.vulnerableTimer)}s）`
@@ -2740,7 +2740,7 @@
         if (this.feverActive) {
           ctx.save();
           ctx.globalAlpha = 0.32;
-          ctx.fillStyle = "#f472b6";
+          ctx.fillStyle = "#d98ea0";
           this.roundRect(ctx, bx - 4, fy - 4, barW + 8, fh + 8, 12);
           ctx.fill();
           ctx.restore();
@@ -2751,8 +2751,8 @@
       }
       ctx.font = '900 14px "PingFang TC", sans-serif';
       ctx.textAlign = "center";
-      ctx.fillStyle = this.feverActive ? "#fde047" : "#ffffff";
-      ctx.strokeStyle = "rgba(15,23,42,0.85)";
+      ctx.fillStyle = this.feverActive ? "#ebd18a" : "#ffffff";
+      ctx.strokeStyle = "rgba(30, 39, 61,0.85)";
       ctx.lineWidth = 3;
       const txt = this.feverActive ? "FEVER!" : `${Math.floor(this.fever)}%`;
       ctx.strokeText(txt, FEVER_BAR_X, by - 7);
@@ -2774,7 +2774,7 @@
       ctx.translate(p.x + shakeX, p.y + bobY);
       if (this.petSkillCharge >= 100 && this.state === "playing") {
         const pulse = 0.24 + 0.12 * Math.sin(this.time * 8);
-        ctx.fillStyle = `rgba(253, 224, 71, ${pulse})`;
+        ctx.fillStyle = `rgba(235, 209, 138, ${pulse})`;
         ctx.beginPath();
         ctx.arc(0, -size * 0.48, size * 0.46, 0, Math.PI * 2);
         ctx.fill();

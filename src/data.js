@@ -15,37 +15,37 @@
     basic: {
       id: "basic", name: "基礎蘇打珠", emoji: "🫧",
       base: 16, mult: 1, r: 12,
-      color: "#38bdf8", core: "#e0f2fe", glow: "rgba(56, 189, 248, 0.45)",
+      color: "#75b3b8", core: "#e4efe8", glow: "rgba(117, 179, 184, 0.45)",
       bubbleKey: "bubble_blue",
     },
     gold: {
       id: "gold", name: "金色強化珠", emoji: "🌟",
       base: 30, mult: 1.5, r: 13, coinOnHit: 1,
-      color: "#fbbf24", core: "#fef9c3", glow: "rgba(251, 191, 36, 0.55)",
+      color: "#d9a441", core: "#f6e0a0", glow: "rgba(217, 164, 65, 0.55)",
       bubbleKey: "bubble_yellow",
     },
     avalanche: {
       id: "avalanche", name: "雪崩瀑布珠", emoji: "🌊",
       base: 20, mult: 1, r: 12,
-      color: "#22d3ee", core: "#cffafe", glow: "rgba(34, 211, 238, 0.5)",
+      color: "#6eb2ba", core: "#d6ece8", glow: "rgba(110, 178, 186, 0.5)",
       bubbleKey: "bubble_blue",
     },
     bomb: {
       id: "bomb", name: "爆裂彈珠", emoji: "💣",
       base: 30, mult: 1.3, r: 13.5, hasShockwave: true,
-      color: "#f97316", core: "#ffedd5", glow: "rgba(249, 115, 22, 0.6)",
+      color: "#d97745", core: "#f4dfd2", glow: "rgba(217, 119, 69, 0.6)",
       bubbleKey: "bubble_bomb",
     },
     rainbow: {
       id: "rainbow", name: "彩虹充能珠", emoji: "🌈",
       base: 26, mult: 1.3, r: 13, chargesGadget: true,
-      color: "#f472b6", core: "#fce7f3", glow: "rgba(244, 114, 182, 0.6)",
+      color: "#d98ea0", core: "#f4dfd2", glow: "rgba(217, 142, 160, 0.6)",
       bubbleKey: "bubble_rainbow",
     },
     starfish: {
       id: "starfish", name: "海星大獎珠", emoji: "⭐",
       base: 90, mult: 2.2, r: 15, isJackpot: true,
-      color: "#fde047", core: "#ffffff", glow: "rgba(253, 224, 71, 0.72)",
+      color: "#ebd18a", core: "#ffffff", glow: "rgba(235, 209, 138, 0.72)",
       bubbleKey: "bubble_rescue_starfish",
     },
   };
@@ -127,10 +127,10 @@
 
   // 4 大流派 × 3 階 = 12 格天賦樹（已全面對映為「強化右側彈珠與雙機台連動」）
   const TALENT_PATHS = [
-    { id: "bomb", name: "💥 連鎖爆破流", color: "#f97316" },
-    { id: "laser", name: "⚡ 彈射雷射流", color: "#38bdf8" },
-    { id: "avalanche", name: "🌊 雪崩墜落流", color: "#10b981" },
-    { id: "fever", name: "🌈 永動狂熱流", color: "#ec4899" },
+    { id: "bomb", name: "💥 連鎖爆破流", color: "#d97745" },
+    { id: "laser", name: "⚡ 彈射雷射流", color: "#75b3b8" },
+    { id: "avalanche", name: "🌊 雪崩墜落流", color: "#74a67d" },
+    { id: "fever", name: "🌈 永動狂熱流", color: "#d4736c" },
   ];
 
   const lvTag = (lv) => (lv === 0 ? "解鎖後：" : "");

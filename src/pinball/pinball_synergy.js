@@ -10,7 +10,7 @@
       emoji: "🌈",
       name: "稜鏡導流",
       color: 0xf472b6,
-      colorHex: "#f472b6",
+      colorHex: "#d98ea0",
       desc: "穿過彩虹拱門後 2 秒內掉進連線洞口，該洞本關永久成長值翻倍！",
     },
     vortex_magnet: {
@@ -18,7 +18,7 @@
       emoji: "🌀",
       name: "漩渦聚寶",
       color: 0x06b6d4,
-      colorHex: "#06b6d4",
+      colorHex: "#6eb2ba",
       desc: "蘇打漩渦強化連線的黃金／大獎／電容洞，磁吸範圍 +35%、引力 +25%",
     },
     split_corridor: {
@@ -26,7 +26,7 @@
       emoji: "🐚",
       name: "裂變迴廊",
       color: 0x22d3ee,
-      colorHex: "#22d3ee",
+      colorHex: "#6eb2ba",
       desc: "貝殼分裂洞與相鄰機關共振：子球繼承 100% 倍率且 0.5s 穿釘無阻",
     },
     arc_preheat: {
@@ -34,7 +34,7 @@
       emoji: "⚡",
       name: "電弧預熱",
       color: 0x38bdf8,
-      colorHex: "#38bdf8",
+      colorHex: "#75b3b8",
       desc: "彈珠撞擊水晶斜板時，隔空向連線中段洞放電預熱（下次落洞分數 ×1.5）",
     },
     gold_tide: {
@@ -42,7 +42,7 @@
       emoji: "🪙",
       name: "淘金潮汐",
       color: 0xfbbf24,
-      colorHex: "#fbbf24",
+      colorHex: "#d9a441",
       desc: "黃金水車每撥球 3 次，自動推進連線功能洞（回充／炸彈）觸發進度 +1",
     },
     rainbow_bingo_matrix: {
@@ -50,7 +50,7 @@
       emoji: "👑",
       name: "彩虹賓果矩陣",
       color: 0xfde047,
-      colorHex: "#fde047",
+      colorHex: "#ebd18a",
       desc: "中段裝配 3 種以上不同類型洞口：達成 BINGO 時額外觸發左側雙機台共振波！",
     },
   });
