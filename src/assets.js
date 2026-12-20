@@ -103,7 +103,7 @@
     "hole_bottom_basic", "hole_bottom_basic_alt", "hole_bottom_capacitor",
     "hole_bottom_fever", "hole_bottom_gold", "hole_bottom_bomb_feed",
     "gadget_rainbow_arch", "gadget_coin_wheel", "gadget_crystal_ramp", "gadget_soda_vortex",
-    "peg_shell",
+    "peg_shell", "floor_beach",
     "ball_soda", "ball_gold", "ball_aqua", "ball_bomb", "ball_rainbow", "ball_starfish",
   ]) {
     IMAGE_MANIFEST[`pinball_${name}`] = `assets/sliced/pinball/${name}.webp`;

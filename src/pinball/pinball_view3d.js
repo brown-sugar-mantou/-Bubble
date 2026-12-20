@@ -134,6 +134,12 @@
 
     /** 手繪水彩沙灘海灣／古董月夜航海圖底盤貼圖 */
     getFloorTexture(themeId) {
+      // 微縮沙灘地板貼圖（日夜共用同一張，夜間用材質色調暗）；沒設定時退回程式繪製的水彩地板
+      if (Pinball.FLOOR_TEXTURE_PATH) {
+        const tex = this._loadTexture(Pinball.FLOOR_TEXTURE_PATH);
+        tex.anisotropy = 8;
+        return tex;
+      }
       if (this._floorCache[themeId]) return this._floorCache[themeId];
       const isDark = themeId === "dark";
       const c = document.createElement("canvas");
@@ -705,7 +711,8 @@
         const bar = new THREE.Mesh(new THREE.BoxGeometry(barLen, 0.34, 0.22), barMat);
         bar.position.y = 0.18;
         this.addOutline(bar, themeSkin.outlineHex, 1.07);
-        rampGroup.add(bar);
+        // 有立牌圖時，海堤擋板圖本身就是完整木欄，不再疊程式畫的木條（碰撞不受影響）
+        if (!(reg.mode === "sprite25d" && reg.spritePath)) rampGroup.add(bar);
 
         if (reg.mode === "sprite25d" && reg.spritePath) {
           const tex = this._loadTexture(reg.spritePath);
@@ -869,7 +876,7 @@
         roughness: 0.08,
         metalness: 0.1,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.10,
         depthWrite: false,
       });
       const shell = new THREE.Mesh(new THREE.SphereGeometry(ball.radius * 1.04, 24, 16), shellMat);
@@ -1476,8 +1483,10 @@
         this.gemMat.emissive.setHex(gHex);
       }
       this.floorMat.map = this.factory.getFloorTexture(themeId);
+      if (Pinball.FLOOR_TEXTURE_PATH) this.floorMat.color.setHex(isDark ? 0x7d8aa3 : 0xffffff);
       this.floorMat.needsUpdate = true;
-      this._baseCausticOpacity = isDark ? 0.20 : 0.30;
+      // 圖片地板本身有細節，水波光紋只留一點點，免得蓋掉沙地質感
+      this._baseCausticOpacity = Pinball.FLOOR_TEXTURE_PATH ? (isDark ? 0.05 : 0.06) : (isDark ? 0.20 : 0.30);
       this.causticMat.opacity = this._baseCausticOpacity;
 
       if (this.castleMat) this.castleMat.color.setHex(ov ? ov.castleHex : (isDark ? 0x616c80 : 0xe6cda0));
@@ -1664,7 +1673,9 @@
       if (this.causticMat) {
         if (snap.highTideActive) {
           this.causticMat.color.setHex(0xebd18a);
-          this.causticMat.opacity = 0.48 + Math.sin(snap.time * 7) * 0.10;
+          this.causticMat.opacity = Pinball.FLOOR_TEXTURE_PATH
+            ? 0.24 + Math.sin(snap.time * 7) * 0.06
+            : 0.48 + Math.sin(snap.time * 7) * 0.10;
         } else {
           this.causticMat.color.setHex(0xfffaf0);
           this.causticMat.opacity = this._baseCausticOpacity || 0.30;

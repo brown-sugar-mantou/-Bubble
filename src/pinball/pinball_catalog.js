@@ -359,6 +359,7 @@
   Pinball.ITEM_CATALOG = ITEM_CATALOG;
   Pinball.GLOBAL_UPGRADES = GLOBAL_UPGRADES;
   Pinball.VISUAL_REGISTRY = VISUAL_REGISTRY;
+  Pinball.FLOOR_TEXTURE_PATH = "assets/sliced/pinball/floor_beach.webp";
   Pinball.THEME_SKINS = THEME_SKINS;
 
   /** 3 組構築藍圖預設名稱與說明 */
