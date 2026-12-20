@@ -5,6 +5,8 @@
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
 
+  const PLAY_CAM = Object.freeze({ y: 12.4, z: 15.6 });
+
   function applySRGB(THREE, tex) {
     if ("colorSpace" in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     else if ("encoding" in tex && THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
@@ -23,7 +25,6 @@
       this.texCache = new Map();
       this.glbCache = new Map();
       this._shadowTex = this._createBlobShadowTex();
-      this._holeInnerTex = this._createHoleInnerTex();
       this._toonGrad = this._createToonGradTex();
       this._causticTex = this._createCausticOverlayTex();
       this._woodTex = this._createWoodTex();
@@ -55,24 +56,6 @@
       g.addColorStop(1, "rgba(56, 38, 24, 0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 64, 64);
-      return new this.THREE.CanvasTexture(c);
-    }
-
-    _createHoleInnerTex() {
-      const c = document.createElement("canvas");
-      c.width = 128; c.height = 128;
-      const ctx = c.getContext("2d");
-      const g = ctx.createRadialGradient(64, 58, 6, 64, 64, 60);
-      g.addColorStop(0, "#1c130d");
-      g.addColorStop(0.55, "#2f2117");
-      g.addColorStop(0.84, "#4a3525");
-      g.addColorStop(1, "#6b4f39");
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(64, 64, 62, 0, Math.PI * 2); ctx.fill();
-      // 手繪墨線內環
-      ctx.strokeStyle = "rgba(42, 27, 17, 0.7)";
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(64, 64, 57, 0, Math.PI * 2); ctx.stroke();
       return new this.THREE.CanvasTexture(c);
     }
 
@@ -276,54 +259,119 @@
       return m;
     }
 
-    /** 繪本羊皮紙分數牌貼圖（取代深黑霓虹膠囊） */
-    makePillTexture(text, bgColor = "#f6ebd2", borderColor = "#4a3525", textColor = "#3d281a") {
+    /**
+     * 往下凹的洞：遮罩圓盤把洞口寫進模板緩衝，坑壁與坑底只在洞口範圍內畫出，
+     * 所以不用在地板上真的挖洞；掉落中的彈珠也用同一個模板值，被洞口邊緣自然遮住。
+     */
+    createPit(radius, depth = 0.9) {
+      const THREE = this.THREE;
+      this._stencilSeq = ((this._stencilSeq || 0) % 254) + 1;
+      const ref = this._stencilSeq;
+      const group = new THREE.Group();
+      const mask = new THREE.Mesh(
+        new THREE.CircleGeometry(radius, 48),
+        new THREE.MeshBasicMaterial({
+          colorWrite: false, depthWrite: false,
+          stencilWrite: true, stencilRef: ref,
+          stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
+        })
+      );
+      mask.rotation.x = -Math.PI / 2;
+      mask.position.y = 0.03;
+      mask.renderOrder = 2;
+      group.add(mask);
+
+      const inPit = { stencilWrite: true, stencilRef: ref, stencilFunc: THREE.EqualStencilFunc, depthTest: false, depthWrite: false };
+      const wall = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius * 0.92, depth, 48, 1, true),
+        new THREE.MeshBasicMaterial(Object.assign({ map: this._pitWallTex || (this._pitWallTex = this._createPitWallTex()), side: THREE.BackSide }, inPit))
+      );
+      wall.position.y = -depth / 2 + 0.03;
+      wall.renderOrder = 3;
+      group.add(wall);
+      const bottom = new THREE.Mesh(
+        new THREE.CircleGeometry(radius * 0.92, 48),
+        new THREE.MeshBasicMaterial(Object.assign({ color: 0x120b07 }, inPit))
+      );
+      bottom.rotation.x = -Math.PI / 2;
+      bottom.position.y = -depth + 0.03;
+      bottom.renderOrder = 2.5;
+      group.add(bottom);
+      return { group, ref, radius, depth };
+    }
+
+    _createPitWallTex() {
       const c = document.createElement("canvas");
-      c.width = 232; c.height = 66;
+      c.width = 4; c.height = 128;
       const ctx = c.getContext("2d");
-      ctx.clearRect(0, 0, 232, 66);
+      const g = ctx.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0, "#b98d5c");
+      g.addColorStop(0.35, "#6e4a2e");
+      g.addColorStop(1, "#1c120c");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 4, 128);
+      return new this.THREE.CanvasTexture(c);
+    }
 
-      // 外陰影
-      ctx.fillStyle = "rgba(42, 27, 17, 0.32)";
-      const r = 20;
-      const drawRounded = (x, y, w, h, rad) => {
-        ctx.beginPath();
-        ctx.moveTo(x + rad, y);
-        ctx.lineTo(x + w - rad, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-        ctx.lineTo(x + w, y + h - rad);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-        ctx.lineTo(x + rad, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-        ctx.lineTo(x, y + rad);
-        ctx.quadraticCurveTo(x, y, x + rad, y);
-        ctx.closePath();
-      };
-      drawRounded(10, 11, 212, 48, r);
-      ctx.fill();
+    /** 帶透明貼圖的立牌投出跟圖形一樣的影子（而不是一整塊方形） */
+    castAlphaShadow(mesh) {
+      const m = mesh.material;
+      mesh.castShadow = true;
+      mesh.customDepthMaterial = new this.THREE.MeshDepthMaterial({
+        depthPacking: this.THREE.RGBADepthPacking,
+        map: m.map,
+        alphaTest: 0.4,
+      });
+    }
 
-      // 羊皮紙牌底與深棕手繪框
-      drawRounded(10, 7, 212, 48, r);
-      ctx.fillStyle = bgColor;
-      ctx.fill();
-      ctx.lineWidth = 4.5;
+    /** 洞緣弧形分數貼圖：半圈底帶＋沿弧排列的字 */
+    makeArcLabelTexture(text, geo, bgColor, borderColor, textColor) {
+      const S = 512;
+      const c = document.createElement("canvas");
+      c.width = S; c.height = S;
+      const ctx = c.getContext("2d");
+      const scale = S / (2 * geo.outerR);
+      const midR = ((geo.innerR + geo.outerR) / 2) * scale;
+      const band = (geo.outerR - geo.innerR) * scale;
+      const center = geo.front ? Math.PI / 2 : -Math.PI / 2;
+      ctx.translate(S / 2, S / 2);
+
+      const fontPx = Math.round(band * 0.72);
+      ctx.font = `bold ${fontPx}px "Noto Sans TC", "PingFang TC", sans-serif`;
+      const chars = Array.from(text);
+      const widths = chars.map((ch) => ctx.measureText(ch).width * 0.92);
+      const total = widths.reduce((a, w) => a + w, 0) / midR;
+      const half = Math.min(Math.PI * 0.46, total / 2 + band * 0.55 / midR);
+
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, 0, midR, center - half, center + half);
+      ctx.lineWidth = band + 6;
       ctx.strokeStyle = borderColor;
       ctx.stroke();
-
-      // 內嵌細金邊
-      drawRounded(15, 12, 202, 38, r - 4);
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = "rgba(184, 140, 74, 0.45)";
+      ctx.lineWidth = band;
+      ctx.strokeStyle = bgColor;
       ctx.stroke();
 
-      ctx.font = '900 24px "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillStyle = textColor;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = textColor;
-      ctx.fillText(text, 116, 32);
-
+      // 後半圈順時針排字；前半圈逆時針排並把字轉正，兩邊從鏡頭看都是由左到右
+      const dir = geo.front ? -1 : 1;
+      let a = center - dir * total / 2;
+      chars.forEach((ch, i) => {
+        const step = widths[i] / midR;
+        a += dir * step / 2;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.translate(midR, 0);
+        ctx.rotate(geo.front ? -Math.PI / 2 : Math.PI / 2);
+        ctx.fillText(ch, 0, 2);
+        ctx.restore();
+        a += dir * step / 2;
+      });
       const tex = new this.THREE.CanvasTexture(c);
-      applySRGB(this.THREE, tex);
+      tex.anisotropy = 4;
       return tex;
     }
 
@@ -372,27 +420,41 @@
       const THREE = this.THREE;
       const { root, baseNode, animNode, fxAnchor } = this.createRigRoot();
 
-      // 1. 地面接觸陰影＋凹陷沙井坑口＋古銅鑲邊環
+      // 1. 地面接觸陰影＋真的往下凹的坑（模板緩衝只在洞口範圍內畫坑壁、坑底與落下的彈珠）
       baseNode.add(this.createContactShadow(hole.radius * 1.18));
+      const pit = this.createPit(hole.radius * 0.95);
+      baseNode.add(pit.group);
 
-      const inner = new THREE.Mesh(
-        new THREE.CircleGeometry(hole.radius * 0.92, 28),
-        new THREE.MeshBasicMaterial({ map: this._holeInnerTex })
+      // 洞緣：古銅細邊＋往洞內的斜面＋依洞種類上色的發光環（洞的種類靠顏色辨識）
+      const R = pit.radius;
+      const bronze = new THREE.Mesh(
+        new THREE.TorusGeometry(R + 0.02, 0.045, 10, 48),
+        new THREE.MeshStandardMaterial({ color: 0x8a6a3c, roughness: 0.45, metalness: 0.5 })
       );
-      inner.rotation.x = -Math.PI / 2;
-      inner.position.y = 0.025;
-      baseNode.add(inner);
-
-      const ringMat = new THREE.MeshToonMaterial({
+      bronze.rotation.x = Math.PI / 2;
+      bronze.position.y = 0.04;
+      bronze.castShadow = true;
+      bronze.renderOrder = 4;
+      baseNode.add(bronze);
+      const bevel = new THREE.Mesh(
+        new THREE.CylinderGeometry(R + 0.14, R, 0.06, 48, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0xc9a46a, roughness: 0.6, side: THREE.DoubleSide })
+      );
+      bevel.position.y = 0.02;
+      bevel.receiveShadow = true;
+      bevel.renderOrder = 4;
+      baseNode.add(bevel);
+      const ringMat = new THREE.MeshStandardMaterial({
         color: hole.color,
         emissive: hole.color,
-        emissiveIntensity: themeSkin.emissiveBoost,
-        gradientMap: this._toonGrad,
+        emissiveIntensity: 0.22,
+        roughness: 0.4,
       });
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(hole.radius, 0.088, 12, 32), ringMat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(R + 0.1, 0.06, 10, 48), ringMat);
       ring.rotation.x = Math.PI / 2;
       ring.position.y = 0.06;
-      this.addOutline(ring, themeSkin.outlineHex, 1.09);
+      ring.castShadow = true;
+      ring.renderOrder = 4;
       baseNode.add(ring);
 
       const extras = {};
@@ -406,7 +468,8 @@
             animNode.add(model);
           })
           .catch(() => {});
-      } else if (reg && reg.mode === "sprite25d" && reg.spritePath) {
+      } else if (reg && reg.mode === "sprite25d" && reg.spritePath && hole.group !== "midHoles") {
+        // 中段懸賞洞只留洞口；底洞的建築退到洞的後方當招牌，不遮住洞口
         // 左右基礎海濱小屋自動交錯藍瓦／綠瓦變體，呈現完整海岸村落感
         const useAlt = Boolean(reg.altSpritePath && hole.x > 0.2);
         const tex = this._loadTexture(useAlt ? reg.altSpritePath : reg.spritePath);
@@ -418,12 +481,12 @@
           side: THREE.DoubleSide,
         });
         const standee = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), standeeMat);
-        standee.position.set(0, sz * 0.42, reg.crestOffsetZ != null ? reg.crestOffsetZ : -0.38);
+        standee.position.set(0, sz * 0.42, (reg.crestOffsetZ != null ? reg.crestOffsetZ : -0.38) - R * 0.75);
         standee.rotation.x = reg.tiltX != null ? reg.tiltX : -0.48;
         standee.renderOrder = 8;
+        this.castAlphaShadow(standee);
         animNode.add(standee);
         extras.standee = standee;
-        if (hole.effect === "jackpot") extras.shellCrest = standee;
       }
 
       // 3. 特殊狀態機輔助 3D 指示器（疊加在微縮立牌周圍，不遮擋主畫風）
@@ -466,15 +529,22 @@
         extras.portalRing = pRing;
       }
 
-      // 4. 羊皮紙分數標籤（貼於洞口前緣）
-      fxAnchor.position.set(0, 0.56, hole.radius * 0.78);
-      const labelMat = new THREE.SpriteMaterial({ transparent: true, depthTest: false });
-      const labelSprite = new THREE.Sprite(labelMat);
-      labelSprite.scale.set(1.74, 0.50, 1);
-      labelSprite.renderOrder = 22;
-      fxAnchor.add(labelSprite);
+      // 4. 洞緣弧形分數：沿洞口後半圈排成弧形，平貼在台面上。
+      //    底洞前方沒有空間，弧形窄一點並畫在後方建築的底座之上
+      const isBottom = hole.group === "bottomHoles";
+      const labelR = R + (isBottom ? 0.48 : 0.62);
+      const labelSprite = new THREE.Mesh(
+        new THREE.PlaneGeometry(labelR * 2, labelR * 2),
+        new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: !isBottom })
+      );
+      labelSprite.rotation.x = -Math.PI / 2;
+      labelSprite.position.y = 0.07;
+      labelSprite.renderOrder = isBottom ? 9 : 6;
+      labelSprite.userData = { innerR: R + 0.1, outerR: labelR, front: false };
+      baseNode.add(labelSprite);
+      fxAnchor.position.set(0, 0.56, 0);
 
-      root.userData = Object.assign({ baseNode, animNode, fxAnchor, ring, ringMat, labelSprite, hole }, extras);
+      root.userData = Object.assign({ baseNode, animNode, fxAnchor, ring, ringMat, labelSprite, pit, hole }, extras);
       this.updateHoleLabel(root, hole);
       return root;
     }
@@ -508,7 +578,7 @@
       }
 
       if (sprite.material.map) sprite.material.map.dispose();
-      sprite.material.map = this.makePillTexture(txt, bg, border, textCol);
+      sprite.material.map = this.makeArcLabelTexture(txt, sprite.userData, bg, border, textCol);
       sprite.material.needsUpdate = true;
       hole.labelDirty = false;
     }
@@ -718,8 +788,24 @@
       sprite.renderOrder = 14;
       group.add(sprite);
 
-      group.add(this.createContactShadow(ball.radius * 0.92));
-      group.userData = { sprite, spMat, lastType: ball.type, trailCd: 0 };
+      // 玻璃外殼：保留手繪彈珠貼圖當內芯，外面包一層會反光、會投影的透明球
+      const shellMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.08,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false,
+      });
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(ball.radius * 1.04, 24, 16), shellMat);
+      shell.position.y = ball.radius * 1.05;
+      shell.renderOrder = 15;
+      shell.castShadow = true;
+      group.add(shell);
+
+      const contact = this.createContactShadow(ball.radius * 0.92);
+      group.add(contact);
+      group.userData = { sprite, spMat, shellMat, contact, lastType: ball.type, trailCd: 0, stencilRef: 0 };
       return group;
     }
 
@@ -771,7 +857,8 @@
 
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
-      this.camTargetPos = new THREE.Vector3(0, 15.2, 11.4);
+      // 鏡頭放低、往前拉，看得到盤面的透視與洞的深度
+      this.camTargetPos = new THREE.Vector3(0, PLAY_CAM.y, PLAY_CAM.z);
       this.camera.position.copy(this.camTargetPos);
       this.camera.lookAt(0, 0, 0.35);
 
@@ -790,7 +877,12 @@
       this.scene.add(this.ambientLight);
 
       this.dirLight = new THREE.DirectionalLight(0xfff3d6, 0.90);
-      this.dirLight.position.set(5, 16, 8);
+      this.dirLight.position.set(-4, 14, 4);
+      const sc = this.dirLight.shadow.camera;
+      Object.assign(sc, { left: -7, right: 7, top: 9, bottom: -9, near: 1, far: 40 });
+      sc.updateProjectionMatrix();
+      this.dirLight.shadow.bias = -0.0015;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.scene.add(this.dirLight);
 
       this.cabinetRoot = new THREE.Group();
@@ -828,6 +920,7 @@
       });
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(b.width, b.height), this.floorMat);
       floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
       this.boardFloorGroup.add(floor);
 
       this.causticMat = new THREE.MeshBasicMaterial({
@@ -1014,6 +1107,18 @@
       const preset = Pinball.QUALITY_PRESETS ? Pinball.QUALITY_PRESETS[q] : { dprCap: 2, scenery: true };
       this.renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, preset.dprCap));
       this.sceneryGroup.visible = Boolean(preset.scenery);
+      // 即時陰影：低畫質關掉省效能（仍保留貼地的圓形接觸陰影）
+      const shadows = q !== "low";
+      if (this.renderer.shadowMap.enabled !== shadows) {
+        this.renderer.shadowMap.enabled = shadows;
+        this.dirLight.castShadow = shadows;
+        this.scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+      }
+      const mapSize = q === "high" ? 2048 : 1024;
+      if (this.dirLight.shadow.mapSize.x !== mapSize) {
+        this.dirLight.shadow.mapSize.set(mapSize, mapSize);
+        if (this.dirLight.shadow.map) { this.dirLight.shadow.map.dispose(); this.dirLight.shadow.map = null; }
+      }
       if (this.vfx) this.vfx.setQuality(q);
       this.resize();
     }
@@ -1061,7 +1166,7 @@
         const isEdit = mode === "edit";
         this.slotOverlayGroup.visible = isEdit;
         this.container.style.pointerEvents = isEdit ? "auto" : "none";
-        this.camTargetPos.set(0, isEdit ? 19.6 : 15.2, isEdit ? 2.2 : 11.4);
+        this.camTargetPos.set(0, isEdit ? 19.6 : PLAY_CAM.y, isEdit ? 2.2 : PLAY_CAM.z);
       });
       this.bus.on(Pinball.EVENTS.HOLE_SCORED, ({ hole, gainedScore, isGold }) => {
         if (this.vfx) {
@@ -1158,6 +1263,41 @@
         this.dynamicGroup.add(gv);
         this.gadgetMeshes.set(gd.slotId, gv);
       }
+      this._applyShadowFlags(this.dynamicGroup);
+    }
+
+    _pitRefOf(hole) {
+      const hv = this.holeMeshes.get(hole.slotId);
+      return hv && hv.userData.pit ? hv.userData.pit.ref : 0;
+    }
+
+    /** 落洞中的彈珠改用該洞的模板值、不做深度測試：沉到台面以下時只在洞口範圍內可見 */
+    _setBallInPit(mesh, ref) {
+      const THREE = this.THREE;
+      const ud = mesh.userData;
+      for (const m of [ud.spMat, ud.shellMat]) {
+        if (!m) continue;
+        m.stencilWrite = ref > 0;
+        m.stencilRef = ref;
+        m.stencilFunc = ref > 0 ? THREE.EqualStencilFunc : THREE.AlwaysStencilFunc;
+        m.depthTest = ref === 0;
+        m.needsUpdate = true;
+      }
+      if (ud.contact) ud.contact.visible = ref === 0;
+      ud.stencilRef = ref;
+    }
+
+    /** 台面上的立體物件投影、會受光的表面接收影子（坑內與透明特效不參與） */
+    _applyShadowFlags(root) {
+      const CASTERS = { CylinderGeometry: 1, TorusGeometry: 1, TubeGeometry: 1, BoxGeometry: 1, OctahedronGeometry: 1 };
+      root.traverse((o) => {
+        if (!o.isMesh || !o.material || o.material.stencilWrite) return;
+        const m = o.material;
+        if (m.isMeshStandardMaterial || m.isMeshToonMaterial) o.receiveShadow = true;
+        if (o.castShadow || m.transparent && !m.alphaTest) return;
+        if (m.map && m.alphaTest > 0 && o.geometry.type === "PlaneGeometry") this.factory.castAlphaShadow(o);
+        else if (CASTERS[o.geometry.type]) o.castShadow = true;
+      });
     }
 
     applyVfxStyle(styleId) {
@@ -1196,12 +1336,30 @@
       if (this.coralMat) this.coralMat.color.setHex(ov ? ov.coralHex : (isDark ? 0x6ea6ad : 0xd4786e));
     }
 
+    /** 落洞跳分：無底框的描邊小字，從洞口往上飄；同一處連續跳分會往上錯開，不疊在一起 */
     _spawnFloatingScore(x, y, text, borderHex = "#4a3525", scale = 1.0, bgHex = "#f6ebd2") {
       const THREE = this.THREE;
-      const tex = this.factory.makePillTexture(text, bgHex, borderHex, "#3d281a");
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.font = 'bold 80px "Noto Sans TC", "PingFang TC", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = borderHex;
+      ctx.strokeText(text, 256, 66, 496);
+      ctx.fillStyle = scale > 1.05 ? "#f4d77a" : (bgHex === "#f6ebd2" ? "#fff8ec" : bgHex);
+      ctx.fillText(text, 256, 66, 496);
+      const tex = new THREE.CanvasTexture(c);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-      sp.scale.set(2.2 * scale, 0.64 * scale, 1);
-      sp.position.set(x, 1.12, y);
+      const k = 0.7 * Math.min(scale, 1.4);
+      sp.scale.set(2.2 * k, 0.55 * k, 1);
+      let stack = 0;
+      for (const p of this.popSprites) {
+        if (Math.abs(p.sprite.position.x - x) < 1.4 && Math.abs(p.sprite.position.z - (y - 0.2)) < 0.8) stack++;
+      }
+      sp.position.set(x, 0.9 + Math.min(stack, 4) * 0.44, y - 0.2);
       sp.renderOrder = 30;
       this.cabinetRoot.add(sp);
       this.popSprites.push({ sprite: sp, life: 0.85, maxLife: 0.85 });
@@ -1274,6 +1432,9 @@
           this.cabinetRoot.add(mesh);
           this.ballMeshes.set(ball.id, mesh);
         }
+        // 剛開始落洞時球還在洞緣上，等沉下去一點才切到坑內遮擋，避免球頂被切掉
+        const sinkRef = ball.capturing && ball.capturing.hole && ball.capturing.sink > 0.3 ? this._pitRefOf(ball.capturing.hole) : 0;
+        if (mesh.userData.stencilRef !== sinkRef) this._setBallInPit(mesh, sinkRef);
         if (mesh.userData.lastType !== ball.type && mesh.userData.spMat) {
           const spec = Pinball.BALL_TYPES[ball.type] || Pinball.BALL_TYPES.gold;
           mesh.userData.spMat.map = this.factory._loadTexture(spec.spritePath);
@@ -1356,10 +1517,6 @@
           }
         }
         if (ud.portalRing) ud.portalRing.rotation.z += dt * 3.0;
-        if (ud.shellCrest && h.effect === "jackpot") {
-          const targetTilt = h.state === "ARMED" ? -0.34 : -0.78;
-          ud.shellCrest.rotation.x += (targetTilt - ud.shellCrest.rotation.x) * Math.min(1, dt * 8);
-        }
       }
 
       if (this.vfx) this.vfx.update(dt, snap.time);
