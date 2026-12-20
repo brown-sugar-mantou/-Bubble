@@ -5,7 +5,8 @@
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
 
-  const PLAY_CAM = Object.freeze({ y: 12.4, z: 15.6 });
+  const PLAY_CAM = Object.freeze({ y: 15.6, z: 18.6 });
+  const EDIT_CAM = Object.freeze({ y: 29.5, z: 3.2 });
 
   function applySRGB(THREE, tex) {
     if ("colorSpace" in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
@@ -265,7 +266,7 @@
      */
     createPit(radius, depth = 0.9) {
       const THREE = this.THREE;
-      this._stencilSeq = ((this._stencilSeq || 0) % 254) + 1;
+      this._stencilSeq = ((this._stencilSeq || 0) % 250) + 1;
       const ref = this._stencilSeq;
       const group = new THREE.Group();
       const mask = new THREE.Mesh(
@@ -298,6 +299,38 @@
       bottom.renderOrder = 2.5;
       group.add(bottom);
       return { group, ref, radius, depth };
+    }
+
+    /** 長方形凹槽（回收槽）：固定用模板值 255，不會跟洞口的 1~250 撞號 */
+    createTroughPit(width, length, depth = 0.7) {
+      const THREE = this.THREE;
+      const ref = 255;
+      const group = new THREE.Group();
+      const mask = new THREE.Mesh(
+        new THREE.PlaneGeometry(width, length),
+        new THREE.MeshBasicMaterial({
+          colorWrite: false, depthWrite: false,
+          stencilWrite: true, stencilRef: ref,
+          stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
+        })
+      );
+      mask.rotation.x = -Math.PI / 2;
+      mask.position.y = 0.03;
+      mask.renderOrder = 2;
+      group.add(mask);
+      const inner = new THREE.Mesh(
+        new THREE.BoxGeometry(width, depth, length),
+        new THREE.MeshBasicMaterial({
+          map: this._pitWallTex || (this._pitWallTex = this._createPitWallTex()),
+          side: THREE.BackSide,
+          stencilWrite: true, stencilRef: ref, stencilFunc: THREE.EqualStencilFunc,
+          depthTest: false, depthWrite: false,
+        })
+      );
+      inner.position.y = -depth / 2 + 0.03;
+      inner.renderOrder = 3;
+      group.add(inner);
+      return { group, ref, depth };
     }
 
     _createPitWallTex() {
@@ -940,7 +973,7 @@
 
       this._buildCabinetStructure();
       this._buildTopScenery();
-      this._buildSlotEditMarkers();
+      this.slotMarkers = [];
 
       this.vfx = Pinball.PinballVFX3D
         ? new Pinball.PinballVFX3D(THREE, this.cabinetRoot, this.pipeCurve, this.sim.board.quality || "high")
@@ -1025,9 +1058,9 @@
 
       // 3. 左上角海玻璃導管 + 古銅接頭環
       this.pipeCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-4.9, 1.85, -6.9),
-        new THREE.Vector3(-3.9, 1.50, -6.7),
-        new THREE.Vector3(-3.2, 0.90, -6.3),
+        new THREE.Vector3(-4.9, 1.85, -9.3),
+        new THREE.Vector3(-3.9, 1.50, -9.1),
+        new THREE.Vector3(-3.2, 0.90, -8.7),
         new THREE.Vector3(b.spawnX, 0.42, b.spawnY),
       ]);
       this.pipeMat = new THREE.MeshStandardMaterial({
@@ -1045,6 +1078,11 @@
       this.factory.addOutline(nozzle, 0x4a3525, 1.08);
       this.boardFloorGroup.add(nozzle);
 
+      // 4. 最下方回收槽：沒進任何洞的彈珠滾進這條長槽（漏球）
+      const gutterD = b.bottom - b.gutterY + 0.12;
+      this.gutterPit = this.factory.createTroughPit(b.width, gutterD, 0.7);
+      this.gutterPit.group.position.set(0, 0, b.bottom - gutterD / 2);
+      this.boardFloorGroup.add(this.gutterPit.group);
     }
 
     /** 頂部繪本微縮造景（暖沙色沙堡、鼠尾草綠搖曳椰子樹與海岸紅珊瑚） */
@@ -1114,10 +1152,18 @@
       g.add(coralGroup);
     }
 
-    _buildSlotEditMarkers() {
+    /** 編輯模式的擺放點圓環：依目前盤面的擺放清單重建（含空位） */
+    _buildSlotEditMarkers(placements) {
       const THREE = this.THREE;
+      for (const m of this.slotMarkers || []) {
+        this.slotOverlayGroup.remove(m);
+        m.geometry.dispose();
+        m.material.dispose();
+      }
       this.slotMarkers = [];
-      for (const slot of Pinball.ALL_SLOTS) {
+      for (const pl of placements || []) {
+        const kind = Pinball.PLACEMENT_KINDS[pl.kind];
+        const slot = { slotId: pl.id, x: pl.x, y: pl.y, required: Boolean(kind && kind.min > 0) };
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(0.52, 0.80, 28),
           new THREE.MeshBasicMaterial({
@@ -1208,7 +1254,7 @@
         const isEdit = mode === "edit";
         this.slotOverlayGroup.visible = isEdit;
         this.container.style.pointerEvents = isEdit ? "auto" : "none";
-        this.camTargetPos.set(0, isEdit ? 19.6 : PLAY_CAM.y, isEdit ? 2.2 : PLAY_CAM.z);
+        this.camTargetPos.set(0, isEdit ? EDIT_CAM.y : PLAY_CAM.y, isEdit ? EDIT_CAM.z : PLAY_CAM.z);
       });
       this.bus.on(Pinball.EVENTS.HOLE_SCORED, ({ hole, gainedScore, isGold }) => {
         if (this.vfx) {
@@ -1249,7 +1295,7 @@
       });
       this.bus.on(Pinball.EVENTS.SYNERGY_TRIGGERED, ({ fromSlotId, toSlotId, label }) => {
         if (this.vfx) this.vfx.pulseSynergyArc(fromSlotId, toSlotId);
-        const target = Pinball.SLOT_BY_ID[toSlotId];
+        const target = this.sim.board.holes.find((h) => h.slotId === toSlotId) || this.sim.board.gadgets.find((g) => g.slotId === toSlotId);
         if (target && label) {
           this._spawnFloatingScore(target.x, target.y - 0.35, label, "#6b4714", 1.04, "#f4e1a4");
         }
@@ -1306,9 +1352,12 @@
         this.gadgetMeshes.set(gd.slotId, gv);
       }
       this._applyShadowFlags(this.dynamicGroup);
+      this._buildSlotEditMarkers(runtimeBoard.placements);
+      if (this.selectedSlotId) this.setSelectedSlot(this.selectedSlotId);
     }
 
     _pitRefOf(hole) {
+      if (hole.isGutter) return this.gutterPit ? this.gutterPit.ref : 0;
       const hv = this.holeMeshes.get(hole.slotId);
       return hv && hv.userData.pit ? hv.userData.pit.ref : 0;
     }

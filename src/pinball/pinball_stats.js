@@ -21,6 +21,7 @@
       this.maxMultSeen = 1;
       this.synergyTriggers = 0;
       this.maxCombo = 0;
+      this.lostBalls = 0;
       this.bingoCount = 0;
       this.capacitorBursts = 0;
       this.highTideCount = 0;
@@ -53,10 +54,9 @@
         let rec = this.holeMap.get(hole.slotId);
         if (!rec) {
           const def = Pinball.ITEM_CATALOG[hole.itemId];
-          const slot = Pinball.SLOT_BY_ID[hole.slotId];
           rec = {
             slotId: hole.slotId,
-            slotLabel: slot ? slot.label : hole.slotId,
+            slotLabel: hole.label || hole.slotId,
             itemId: hole.itemId,
             name: hole.name,
             emoji: (def && def.emoji) || "🕳️",
@@ -73,6 +73,7 @@
         rec.coins += gainedCoins || 0;
         if ((gainedScore || 0) > rec.maxHit) rec.maxHit = gainedScore || 0;
       });
+      this.bus.on(EV.BALL_LOST, () => { this.lostBalls += 1; });
       this.bus.on(EV.SYNERGY_TRIGGERED, () => { this.synergyTriggers += 1; });
       this.bus.on(EV.BINGO_COMPLETED, () => { this.bingoCount += 1; });
       this.bus.on(EV.CAPACITOR_BURST, () => { this.capacitorBursts += 1; });
@@ -110,6 +111,7 @@
         maxMultSeen: Number(this.maxMultSeen.toFixed(1)),
         synergyTriggers: this.synergyTriggers,
         maxCombo: this.maxCombo,
+        lostBalls: this.lostBalls,
         bingoCount: this.bingoCount,
         capacitorBursts: this.capacitorBursts,
         highTideCount: this.highTideCount,

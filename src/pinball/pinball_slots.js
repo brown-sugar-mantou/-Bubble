@@ -1,59 +1,85 @@
 // src/pinball/pinball_slots.js
-// 盤面插槽與釘陣結構設定檔（v3：機關插槽傾角微調 + 黃銅貝殼釘陣；釘子只導流、不把球彈回上方）
+// 盤面尺寸、自由擺放規則與釘陣模板（v4：加長盤面，洞／機關／釘子都以座標擺放，不再有固定插槽）
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
 
+  // 加長盤面：比舊版長 1/3，中間多出一段「中層」；最下方是回收槽，沒進洞的球滾進去算漏球
   const BOARD_BOUNDS = Object.freeze({
     width: 10.0,
-    height: 14.4,
+    height: 19.2,
     left: -4.65,
     right: 4.65,
-    top: -6.75,
-    bottom: 6.75,
+    top: -9.15,
+    bottom: 9.15,
     spawnX: -3.05,
-    spawnY: -5.95,
+    spawnY: -8.35,
+    gutterY: 8.4,
   });
 
-  /** 機關斜板允許切換的三段傾角（-30° / 0° / +30°） */
+  /** 舊短盤面 → 加長盤面：上半部往上移、下半部往下移，中間空出 4.8 */
+  const STRETCH = 2.4;
+  // 舊底部區（結算洞與分隔釘）再往上提 0.6，讓出最下方的回收槽
+  const BOTTOM_LIFT = 0.6;
+  const toLongY = (y) => (y < 0 ? y - STRETCH : y + STRETCH - (y >= 3.0 ? BOTTOM_LIFT : 0));
+
+  /** 機關傾角三段（第二期改成自由角度前沿用） */
   const ANGLE_STEPS = Object.freeze([-0.52, 0, 0.52]);
 
-  // 底洞離台子下緣留 0.35 以上的空間；底洞之間的隔板釘（各釘陣最後一排）跟著底洞同高
-  const BOARD_SLOTS = Object.freeze({
-    midHoles: [
-      { slotId: "mh_0", group: "midHoles", label: "左翼懸賞洞", x: -3.15, y: -1.85, accept: ["hole_mid"], required: false, maxHeight: 1.05 },
-      { slotId: "mh_1", group: "midHoles", label: "左中懸賞洞", x: -1.55, y: -1.15, accept: ["hole_mid"], required: false, maxHeight: 1.05 },
-      { slotId: "mh_2", group: "midHoles", label: "中央核心洞", x:  0.00, y: -2.25, accept: ["hole_mid", "hole_core"], required: false, maxHeight: 1.15 },
-      { slotId: "mh_3", group: "midHoles", label: "右中懸賞洞", x:  1.55, y: -1.15, accept: ["hole_mid"], required: false, maxHeight: 1.05 },
-      { slotId: "mh_4", group: "midHoles", label: "右翼懸賞洞", x:  3.15, y: -1.85, accept: ["hole_mid"], required: false, maxHeight: 1.05 },
-    ],
-    gadgets: [
-      { slotId: "gd_top_l", group: "gadgets", label: "左上導流槽", x: -2.35, y: -4.15, accept: ["gadget_top", "gadget_any"], required: false, rotatable: true, defaultAngle:  0.52, maxHeight: 1.35 },
-      { slotId: "gd_top_r", group: "gadgets", label: "右上導流槽", x:  2.35, y: -4.15, accept: ["gadget_top", "gadget_any"], required: false, rotatable: true, defaultAngle: -0.52, maxHeight: 1.35 },
-      { slotId: "gd_mid_l", group: "gadgets", label: "左中機關槽", x: -3.35, y:  1.35, accept: ["gadget_mid", "gadget_any"], required: false, rotatable: true, defaultAngle:  0.52, maxHeight: 1.05 },
-      { slotId: "gd_mid_r", group: "gadgets", label: "右中機關槽", x:  3.35, y:  1.35, accept: ["gadget_mid", "gadget_any"], required: false, rotatable: true, defaultAngle: -0.52, maxHeight: 1.05 },
-    ],
-    bottomHoles: [
-      { slotId: "bh_0", group: "bottomHoles", label: "底層洞 1", x: -3.35, y: 5.20, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
-      { slotId: "bh_1", group: "bottomHoles", label: "底層洞 2", x: -1.68, y: 5.43, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
-      { slotId: "bh_2", group: "bottomHoles", label: "底層黃金洞", x:  0.00, y: 5.60, accept: ["hole_bottom", "hole_gold"], required: true, maxHeight: 0.80 },
-      { slotId: "bh_3", group: "bottomHoles", label: "底層洞 4", x:  1.68, y: 5.43, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
-      { slotId: "bh_4", group: "bottomHoles", label: "底層洞 5", x:  3.35, y: 5.20, accept: ["hole_bottom"], required: true, maxHeight: 0.75 },
-    ],
+  /** 擺放種類：決定能放哪些道具、數量上下限與預設高度 */
+  const PLACEMENT_KINDS = Object.freeze({
+    mid:    { id: "mid",    label: "中段洞", accept: ["hole_mid", "hole_core"], min: 0, max: 8, maxHeight: 1.05, group: "midHoles" },
+    bottom: { id: "bottom", label: "結算洞", accept: ["hole_bottom", "hole_gold"], min: 3, max: 5, maxHeight: 0.78, group: "bottomHoles" },
+    gadget: { id: "gadget", label: "機關",   accept: ["gadget_top", "gadget_mid", "gadget_any"], min: 0, max: 6, maxHeight: 1.2, group: "gadgets" },
+  });
+  const MAX_PEGS = 40;
+
+  /** 道具屬於哪一種擺放 */
+  function kindOfItem(def) {
+    if (!def) return null;
+    if (def.kind === "gadget") return "gadget";
+    return def.tags.includes("hole_bottom") ? "bottom" : "mid";
+  }
+
+  /** 舊版 14 格插槽（只用來把舊存檔搬到加長盤面） */
+  const LEGACY_SLOTS = Object.freeze({
+    mh_0: { kind: "mid", x: -3.15, y: -1.85 }, mh_1: { kind: "mid", x: -1.55, y: -1.15 }, mh_2: { kind: "mid", x: 0.0, y: -2.25 },
+    mh_3: { kind: "mid", x: 1.55, y: -1.15 }, mh_4: { kind: "mid", x: 3.15, y: -1.85 },
+    gd_top_l: { kind: "gadget", x: -2.35, y: -4.15, angle: 0.52 }, gd_top_r: { kind: "gadget", x: 2.35, y: -4.15, angle: -0.52 },
+    gd_mid_l: { kind: "gadget", x: -3.35, y: 1.35, angle: 0.52 }, gd_mid_r: { kind: "gadget", x: 3.35, y: 1.35, angle: -0.52 },
+    bh_0: { kind: "bottom", x: -3.35, y: 5.2 }, bh_1: { kind: "bottom", x: -1.68, y: 5.43 }, bh_2: { kind: "bottom", x: 0.0, y: 5.6 },
+    bh_3: { kind: "bottom", x: 1.68, y: 5.43 }, bh_4: { kind: "bottom", x: 3.35, y: 5.2 },
   });
 
-  const ALL_SLOTS = Object.freeze([
-    ...BOARD_SLOTS.midHoles,
-    ...BOARD_SLOTS.gadgets,
-    ...BOARD_SLOTS.bottomHoles,
+  /** 加長後新增的中層預設位置（新存檔與舊存檔升級都會放上預設道具） */
+  const MIDDLE_TIER = Object.freeze([
+    { id: "lh_0", kind: "mid", x: -2.3, y: 0.1 },
+    { id: "lh_1", kind: "mid", x: 0.0, y: 0.75 },
+    { id: "lh_2", kind: "mid", x: 2.3, y: 0.1 },
+    { id: "gd_low_l", kind: "gadget", x: -3.6, y: -1.4, angle: 0.52 },
+    { id: "gd_low_r", kind: "gadget", x: 3.6, y: -1.4, angle: -0.52 },
   ]);
+  const MIDDLE_TIER_ITEMS = Object.freeze({
+    lh_0: "hole_mid_ammo", lh_1: "hole_mid_score", lh_2: "hole_mid_score",
+    gd_low_l: "gadget_crystal_ramp", gd_low_r: "gadget_crystal_ramp",
+  });
 
-  const SLOT_BY_ID = Object.freeze(
-    ALL_SLOTS.reduce((acc, s) => { acc[s.slotId] = s; return acc; }, {})
-  );
+  /** 舊插槽 loadout（slotId → itemId）＋角度 → 加長盤面的擺放清單 */
+  function placementsFromLegacy(loadout, slotAngles) {
+    const out = [];
+    for (const [id, pos] of Object.entries(LEGACY_SLOTS)) {
+      const itemId = loadout ? loadout[id] || null : null;
+      const angle = slotAngles && typeof slotAngles[id] === "number" ? slotAngles[id] : pos.angle || 0;
+      out.push({ id, kind: pos.kind, itemId, x: pos.x, y: toLongY(pos.y), angle });
+    }
+    for (const t of MIDDLE_TIER) {
+      out.push({ id: t.id, kind: t.kind, itemId: MIDDLE_TIER_ITEMS[t.id], x: t.x, y: t.y, angle: t.angle || 0 });
+    }
+    return out;
+  }
 
-  /** 結構層釘陣模板（type: "brass" 黃銅貝殼釘） */
-  const PEG_PRESETS = Object.freeze({
+  /** 釘陣模板（舊短盤面座標；載入時換算到加長盤面並補上中層釘林） */
+  const LEGACY_PEG_PRESETS = Object.freeze({
     classic_diamond: {
       id: "classic_diamond",
       name: "經典菱形釘陣",
@@ -116,32 +142,36 @@
   });
 
 
-  /**
-   * 空間協同鄰接拓樸表（定義哪些導流機關槽與分數洞相鄰可連成 3D 能量光線）
-   */
-  const SLOT_ADJACENCY = Object.freeze({
-    gd_top_l: ["mh_0", "mh_1", "mh_2"],
-    gd_top_r: ["mh_2", "mh_3", "mh_4"],
-    gd_mid_l: ["mh_0", "mh_1", "bh_0", "bh_1"],
-    gd_mid_r: ["mh_3", "mh_4", "bh_3", "bh_4"],
-    mh_0: ["gd_top_l", "gd_mid_l", "mh_1"],
-    mh_1: ["gd_top_l", "gd_mid_l", "mh_0", "mh_2"],
-    mh_2: ["gd_top_l", "gd_top_r", "mh_1", "mh_3"],
-    mh_3: ["gd_top_r", "gd_mid_r", "mh_2", "mh_4"],
-    mh_4: ["gd_top_r", "gd_mid_r", "mh_3"],
-    bh_0: ["gd_mid_l", "bh_1"],
-    bh_1: ["gd_mid_l", "bh_0", "bh_2"],
-    bh_2: ["bh_1", "bh_3", "gd_mid_l", "gd_mid_r"],
-    bh_3: ["gd_mid_r", "bh_2", "bh_4"],
-    bh_4: ["gd_mid_r", "bh_3"],
-  });
 
-  Pinball.SLOT_ADJACENCY = SLOT_ADJACENCY;
+  /** 中層釘林：避開模板本身的釘子與中層預設洞／機關，間距不足的自動略過 */
+  const MIDDLE_FOREST = [
+    [-1.15, -1.55], [1.15, -1.55], [0, -0.75],
+    [-1.15, 1.75], [1.15, 1.75], [-3.4, 1.75], [3.4, 1.75],
+    [-2.3, 2.35], [0, 2.35], [2.3, 2.35],
+  ];
+  const PEG_MIN_GAP = 0.95;
+
+  function buildLongPreset(legacy) {
+    const pegs = legacy.pegs.map((p) => ({ x: p.x, y: +toLongY(p.y).toFixed(2), r: p.r }));
+    for (const [x, y] of MIDDLE_FOREST) {
+      const clearPegs = pegs.every((p) => Math.hypot(p.x - x, p.y - y) >= PEG_MIN_GAP);
+      const clearTier = MIDDLE_TIER.every((t) => Math.hypot(t.x - x, t.y - y) >= (t.kind === "gadget" ? 1.5 : 1.25));
+      if (clearPegs && clearTier) pegs.push({ x, y, r: 0.16 });
+    }
+    return Object.freeze(Object.assign({}, legacy, { pegs: Object.freeze(pegs) }));
+  }
+
+  const PEG_PRESETS = Object.freeze(
+    Object.keys(LEGACY_PEG_PRESETS).reduce((acc, k) => { acc[k] = buildLongPreset(LEGACY_PEG_PRESETS[k]); return acc; }, {})
+  );
 
   Pinball.BOARD_BOUNDS = BOARD_BOUNDS;
   Pinball.ANGLE_STEPS = ANGLE_STEPS;
-  Pinball.BOARD_SLOTS = BOARD_SLOTS;
-  Pinball.ALL_SLOTS = ALL_SLOTS;
-  Pinball.SLOT_BY_ID = SLOT_BY_ID;
+  Pinball.PLACEMENT_KINDS = PLACEMENT_KINDS;
+  Pinball.MAX_PEGS = MAX_PEGS;
+  Pinball.kindOfItem = kindOfItem;
+  Pinball.LEGACY_SLOTS = LEGACY_SLOTS;
+  Pinball.MIDDLE_TIER_ITEMS = MIDDLE_TIER_ITEMS;
+  Pinball.placementsFromLegacy = placementsFromLegacy;
   Pinball.PEG_PRESETS = PEG_PRESETS;
 })(window);

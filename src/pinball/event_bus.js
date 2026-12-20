@@ -66,6 +66,7 @@
     GADGET_TRIGGERED: "gadget:triggered",
     HOLE_CAPTURED: "hole:captured",
     HOLE_SCORED: "hole:scored",
+    BALL_LOST: "ball:lost",
     CAPACITOR_BURST: "capacitor:burst",
     PORTAL_TELEPORTED: "portal:teleported",
     CANNON_FIRED: "cannon:fired",

@@ -1223,7 +1223,7 @@
                 ? `👑 ${rep.mvp.emoji}${rep.mvp.name} (${rep.mvp.sharePct}%)`
                 : "本關尚無落洞";
               document.getElementById("res-pb-kpis").innerHTML = `
-                <div class="pb-kpi-chip"><div class="k-lbl">總落洞球</div><div class="k-val">${rep.totalBallsScored}</div></div>
+                <div class="pb-kpi-chip"><div class="k-lbl">落洞/漏球</div><div class="k-val">${rep.totalBallsScored}/${rep.lostBalls || 0}</div></div>
                 <div class="pb-kpi-chip"><div class="k-lbl">單球最高</div><div class="k-val">${fmt(rep.bestSingleScore)}</div></div>
                 <div class="pb-kpi-chip"><div class="k-lbl">峰值倍率</div><div class="k-val">×${rep.maxMultSeen}</div></div>
                 <div class="pb-kpi-chip"><div class="k-lbl">協同/最高連擊</div><div class="k-val">${rep.synergyTriggers}/${rep.maxCombo}</div></div>
@@ -1560,12 +1560,13 @@
       function renderPinballEditSlot(slotId) {
         if (!engine || !engine.pinball) return;
         const PB = BubbleGame.Pinball;
-        const slot = PB.SLOT_BY_ID[slotId] || PB.ALL_SLOTS[0];
+        const pbState = engine.pinball.state;
+        const slot = pbState.getPlacementInfo(slotId) ||
+          pbState.getPlacementInfo((pbState.data.placements.find((p) => p.kind === "mid") || pbState.data.placements[0]).id);
         editingSlotId = slot.slotId;
         engine.pinball.setSelectedSlot(slot.slotId);
 
-        const pbState = engine.pinball.state;
-        const curItemId = pbState.data.loadout[slot.slotId];
+        const curItemId = slot.itemId;
         const curDef = curItemId ? PB.ITEM_CATALOG[curItemId] : null;
         document.getElementById("pb-edit-slot-title").textContent =
           `🔧 ${slot.label}（目前：${curDef ? `${curDef.emoji || ""} ${curDef.name}` : "空槽"}）`;
@@ -1611,7 +1612,7 @@
           canRotate
             ? "可點擊「🔄 傾角」切換 -30°／0°／+30° 導向，精準控球入洞！"
             : slot.required
-            ? "底層結算洞為必填插槽，可隨時切換不同功能洞"
+            ? `結算洞至少要 ${PB.PLACEMENT_KINDS.bottom.min} 個，可隨時切換不同功能洞`
             : "點選下方零件立即裝配，或點擊 3D 機台切換其他發光槽位";
 
         const choicesEl = document.getElementById("pb-edit-choices");
@@ -1675,7 +1676,8 @@
         glbFileInput.addEventListener("change", (e) => {
           const file = e.target.files && e.target.files[0];
           if (!file || !engine || !engine.pinball || !editingSlotId) return;
-          const itemId = engine.pinball.state.data.loadout[editingSlotId];
+          const pl = engine.pinball.state.getPlacement(editingSlotId);
+          const itemId = pl && pl.itemId;
           if (!itemId) return;
           engine.pinball.loadLocalGlbForItem(itemId, file)
             .then((res) => showToast(`📦 已套用 3D 模型「${res.fileName}」！`))

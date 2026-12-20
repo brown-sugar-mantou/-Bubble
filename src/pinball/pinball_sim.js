@@ -18,14 +18,13 @@
   const RIM_ACCEL = 2.6;
   // 球心越過洞半徑 × DROP_RATIO 就掉下去
   const DROP_RATIO = 0.8;
-  // 底部集球槽：落到底洞中心線以下時，槽底斜坡把球滾進該洞
-  const POCKET_ACCEL = 22;
-  const POCKET_FLOOR_RESTITUTION = 0.18;
+  // 回收槽：球心越過 gutterY 就滾進最下方的回收槽，算漏球（0 分）
+  const GUTTER_DURATION = 0.3;
   // 連續落洞：兩次落洞間隔在此秒數內就累積一層連擊
   const COMBO_WINDOW = 0.6;
   const COMBO_MAX_STACKS = 4;
   const MAX_BALL_MULT = 64;
-  // 安全網：彈珠在台面上存活超過此秒數仍未落洞，強制收進最近的底洞，避免結算永遠等不到結束
+  // 安全網：彈珠在台面上存活超過此秒數仍未落洞，直接送進回收槽，避免結算永遠等不到結束
   const MAX_BALL_LIFETIME = 30;
   // 局中重建盤面時，同一插槽、同一道具要保留的局內成長狀態
   const HOLE_RUN_FIELDS = ["runBonusScore", "runMult", "chargeCount", "chargeRatio", "storedScore", "preheatMult", "bingoLit", "shellOpenUntil", "ammoGrantedCount", "hitCount"];
@@ -88,7 +87,7 @@
 
       // 正在落洞動畫中的彈珠：改指向新洞；洞被換掉就放開讓它繼續落下
       for (const ball of this.balls) {
-        if (!ball.capturing) continue;
+        if (!ball.capturing || ball.capturing.hole.isGutter) continue;
         const nh = sameHole(ball.capturing.hole);
         if (nh) ball.capturing.hole = nh;
         else this._releaseBall(ball);
@@ -348,14 +347,11 @@
 
         this._checkGadgets(ball, dt);
         this._checkHoles(ball, dt);
-        if (!ball.capturing) this._rollIntoBottomPocket(ball, dt);
 
-        // 安全網：只在彈珠卡住超過 30 秒，或物理意外穿出台面時才直接收進最近的底洞
+        // 沒進任何洞、滾到最下方 → 回收槽（漏球）；卡住超過 30 秒也一樣收走
         const stale = this.time - (ball.spawnedAt || 0) > MAX_BALL_LIFETIME;
-        if (!ball.capturing && !ball.heldByCannon && (ball.y > b.bottom + 0.35 || stale)) {
-          const nearest = this._findNearestBottomHole(ball.x);
-          if (nearest) this._startCapture(ball, nearest);
-          else ball.removed = true;
+        if (!ball.capturing && !ball.heldByCannon && (ball.y > b.gutterY || stale)) {
+          this._startGutter(ball, stale);
         }
       }
 
@@ -627,28 +623,20 @@
       }
     }
 
-    /**
-     * 底部集球槽：底洞之間有隔板釘，彈珠落到所屬底洞中心線以下時，
-     * 槽底斜坡把它滾進這個洞（取代舊版「掉出台面直接判定落洞」）。
-     */
-    _rollIntoBottomPocket(ball, dt) {
+    /** 漏球：滾進回收槽的動畫用同一套落洞流程，hole 換成回收槽 */
+    _startGutter(ball, stale = false) {
       const b = this.board.bounds;
-      const floorY = b.bottom - ball.radius;
-      const pocket = this._findNearestBottomHole(ball.x);
-      if (!pocket) return;
-
-      if (ball.y > pocket.y && this._holeAccepts(ball, pocket)) {
-        const dx = pocket.x - ball.x;
-        const dy = pocket.y - ball.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        ball.vx += (dx / dist) * POCKET_ACCEL * dt;
-        ball.vy += (dy / dist) * POCKET_ACCEL * dt;
-        ball.vx *= 1 - Math.min(0.5, dt * 2.5);
-      }
-      if (ball.y > floorY) {
-        ball.y = floorY;
-        if (ball.vy > 0) ball.vy = -ball.vy * POCKET_FLOOR_RESTITUTION;
-      }
+      ball.capturing = {
+        hole: { slotId: "__gutter", isGutter: true, x: Math.max(b.left + 0.4, Math.min(b.right - 0.4, ball.x)), y: (b.gutterY + b.bottom) / 2 },
+        startX: ball.x,
+        startY: Math.min(ball.y, b.bottom),
+        elapsed: 0,
+        sink: 0,
+        duration: GUTTER_DURATION,
+      };
+      ball.vx = 0;
+      ball.vy = 0;
+      this.bus.emit(Pinball.EVENTS.BALL_LOST, { ball, stale });
     }
 
     _startCapture(ball, hole) {
@@ -693,6 +681,10 @@
     }
 
     _resolveHoleScore(ball, hole) {
+      if (hole.isGutter) {
+        ball.removed = true;
+        return;
+      }
       const holeSyn = (this.board.synergies && this.board.synergies.holeSynergy[hole.slotId]) || null;
 
       // 消耗 ⚡ 電弧預熱倍率
@@ -906,12 +898,6 @@
       }
 
       ball.removed = true;
-    }
-
-    _findNearestBottomHole(x) {
-      const bottoms = this.board.holes.filter((h) => h.group === "bottomHoles");
-      if (bottoms.length === 0) return null;
-      return bottoms.reduce((best, cur) => (Math.abs(cur.x - x) < Math.abs(best.x - x) ? cur : best));
     }
 
     getSnapshot() {

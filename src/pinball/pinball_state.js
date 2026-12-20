@@ -1,5 +1,5 @@
 // src/pinball/pinball_state.js
-// 層級 2：存檔管理（v4：3 組構築藍圖 A/B/C、機台外框皮膚、光柱特效風格、畫質分級與 v1-v3 自動遷移）
+// 層級 2：存檔管理（v5：洞／機關／釘子以座標自由擺放、3 組構築藍圖 A/B/C、外框皮膚、特效風格、畫質分級；v1-v4 自動遷移到加長盤面）
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
@@ -67,17 +67,54 @@
     };
     const baseAnglesC = { gd_top_l: 0.52, gd_top_r: -0.52, gd_mid_l: 0.52, gd_mid_r: -0.52 };
 
+    const bp = (name, loadout, angles) => ({
+      name,
+      placements: Pinball.placementsFromLegacy(loadout, angles),
+      pegs: clonePegs("classic_diamond"),
+      pegPresetId: "classic_diamond",
+    });
     return {
-      A: { name: "均衡協同", loadout: baseLoadoutA, slotAngles: baseAnglesA, pegPresetId: "classic_diamond" },
-      B: { name: "球海賓果", loadout: baseLoadoutB, slotAngles: baseAnglesB, pegPresetId: "classic_diamond" },
-      C: { name: "重砲電容", loadout: baseLoadoutC, slotAngles: baseAnglesC, pegPresetId: "classic_diamond" },
+      A: bp("均衡協同", baseLoadoutA, baseAnglesA),
+      B: bp("球海賓果", baseLoadoutB, baseAnglesB),
+      C: bp("重砲電容", baseLoadoutC, baseAnglesC),
     };
+  }
+
+  function clonePegs(presetId) {
+    const preset = Pinball.PEG_PRESETS[presetId] || Pinball.PEG_PRESETS.classic_diamond;
+    return preset.pegs.map((p) => ({ x: p.x, y: p.y, r: p.r }));
+  }
+
+  const num = (v, d) => (typeof v === "number" && isFinite(v) ? v : d);
+
+  /** 讀存檔時清理擺放清單：丟掉未知道具與壞資料，種類以道具為準 */
+  function cleanPlacements(list) {
+    if (!Array.isArray(list)) return null;
+    const seen = new Set();
+    const out = [];
+    for (const p of list) {
+      if (!p || typeof p.id !== "string" || seen.has(p.id)) continue;
+      const def = p.itemId ? Pinball.ITEM_CATALOG[p.itemId] : null;
+      const kind = def ? Pinball.kindOfItem(def) : (Pinball.PLACEMENT_KINDS[p.kind] ? p.kind : null);
+      if (!kind) continue;
+      seen.add(p.id);
+      out.push({ id: p.id, kind, itemId: def ? def.id : null, x: num(p.x, 0), y: num(p.y, 0), angle: num(p.angle, 0) });
+    }
+    return out;
+  }
+
+  function cleanPegs(list) {
+    if (!Array.isArray(list)) return null;
+    return list
+      .filter((p) => p && isFinite(p.x) && isFinite(p.y))
+      .slice(0, Pinball.MAX_PEGS)
+      .map((p) => ({ x: +p.x, y: +p.y, r: num(p.r, 0.16) }));
   }
 
   function createDefaultSave() {
     const blueprints = createDefaultBlueprints();
     return {
-      version: 4,
+      version: 5,
       coins: 120,
       themeSkin: "light",
       cabinetSkin: "default",
@@ -97,7 +134,8 @@
         feverDuration: 0,
       },
       ownedItems: {
-        hole_mid_score: { lv: 1, count: 3 },
+        hole_mid_score: { lv: 1, count: 5 },
+        hole_mid_ammo: { lv: 1, count: 1 },
         hole_mid_split: { lv: 1, count: 1 },
         hole_mid_cannon: { lv: 1, count: 1 },
         hole_bottom_basic: { lv: 1, count: 2 },
@@ -106,11 +144,11 @@
         hole_bottom_gold: { lv: 1, count: 1 },
         gadget_rainbow_arch: { lv: 1, count: 1 },
         gadget_coin_wheel: { lv: 1, count: 1 },
-        gadget_crystal_ramp: { lv: 1, count: 1 },
+        gadget_crystal_ramp: { lv: 1, count: 3 },
         gadget_soda_vortex: { lv: 1, count: 1 },
       },
-      loadout: cloneObj(blueprints.A.loadout),
-      slotAngles: cloneObj(blueprints.A.slotAngles),
+      placements: cloneObj(blueprints.A.placements),
+      pegs: cloneObj(blueprints.A.pegs),
     };
   }
 
@@ -129,7 +167,9 @@
         if (!raw) return def;
         const p = JSON.parse(raw);
         const ownedItems = Object.assign({}, p.ownedItems || {});
-        const loadout = Object.assign({}, def.loadout, p.loadout || {});
+        const legacyDefault = {};
+        for (const pl of def.placements) if (Pinball.LEGACY_SLOTS[pl.id]) legacyDefault[pl.id] = pl.itemId;
+        const loadout = Object.assign(legacyDefault, p.loadout || {});
         if ((p.version || 1) < 2) {
           if (!ownedItems.hole_mid_cannon) ownedItems.hole_mid_cannon = { lv: 1, count: 1 };
           if (!ownedItems.hole_bottom_capacitor) ownedItems.hole_bottom_capacitor = { lv: 1, count: 1 };
@@ -138,43 +178,75 @@
           if (!loadout.gd_mid_l) loadout.gd_mid_l = "gadget_crystal_ramp";
           if (!loadout.gd_top_r) loadout.gd_top_r = "gadget_coin_wheel";
         }
-        for (const itemId of Object.values(loadout)) {
+        for (const itemId of (p.version || 1) < 5 ? Object.values(loadout) : []) {
           if (!itemId || !Pinball.ITEM_CATALOG[itemId]) continue;
           const used = Object.values(loadout).filter((x) => x === itemId).length;
           if (!ownedItems[itemId]) ownedItems[itemId] = { lv: 1, count: used };
           else if (ownedItems[itemId].count < used) ownedItems[itemId].count = used;
         }
 
-        const slotAngles = Object.assign({}, def.slotAngles, p.slotAngles || {});
-        const pegPresetId = p.pegPresetId || def.pegPresetId;
+        const slotAngles = Object.assign({}, p.slotAngles || {});
+        const pegPresetId = Pinball.PEG_PRESETS[p.pegPresetId] ? p.pegPresetId : def.pegPresetId;
         const unlockedPegPresets = Array.isArray(p.unlockedPegPresets) ? p.unlockedPegPresets : def.unlockedPegPresets;
+        const isV5 = (p.version || 1) >= 5;
 
-        // 遷移或還原 3 組藍圖
+        // v5：擺放清單；v4 以前：把插槽 loadout 搬到加長盤面，並放上中層預設道具（贈送）
+        const legacyToBp = (src) => ({
+          placements: Pinball.placementsFromLegacy(src.loadout || {}, src.slotAngles || {}),
+          pegs: clonePegs(src.pegPresetId || "classic_diamond"),
+          pegPresetId: Pinball.PEG_PRESETS[src.pegPresetId] ? src.pegPresetId : "classic_diamond",
+        });
         const defBps = createDefaultBlueprints();
         const blueprints = {};
         for (const key of ["A", "B", "C"]) {
           const savedBp = p.blueprints && p.blueprints[key];
-          if (savedBp && savedBp.loadout) {
-            blueprints[key] = {
-              name: savedBp.name || defBps[key].name,
-              loadout: Object.assign({}, defBps[key].loadout, savedBp.loadout),
-              slotAngles: Object.assign({}, defBps[key].slotAngles, savedBp.slotAngles || {}),
-              pegPresetId: savedBp.pegPresetId || "classic_diamond",
-            };
-          } else {
-            blueprints[key] = cloneObj(defBps[key]);
+          let bp = null;
+          if (savedBp && isV5) {
+            const placements = cleanPlacements(savedBp.placements);
+            if (placements) {
+              bp = {
+                placements,
+                pegs: cleanPegs(savedBp.pegs) || clonePegs(savedBp.pegPresetId),
+                pegPresetId: Pinball.PEG_PRESETS[savedBp.pegPresetId] ? savedBp.pegPresetId : "classic_diamond",
+              };
+            }
+          } else if (savedBp && savedBp.loadout) {
+            bp = legacyToBp({ loadout: Object.assign({}, cloneObj(defBps[key].placements.reduce((m, x) => { m[x.id] = x.itemId; return m; }, {})), savedBp.loadout), slotAngles: savedBp.slotAngles, pegPresetId: savedBp.pegPresetId });
           }
+          blueprints[key] = bp ? Object.assign({ name: (savedBp && savedBp.name) || defBps[key].name }, bp) : cloneObj(defBps[key]);
         }
         const activeBlueprint = ["A", "B", "C"].includes(p.activeBlueprint) ? p.activeBlueprint : "A";
-        if (!p.blueprints) {
-          // 從 v1-v3 升級時，把玩家當前盤面保留到藍圖 A
-          blueprints.A.loadout = cloneObj(loadout);
-          blueprints.A.slotAngles = cloneObj(slotAngles);
-          blueprints.A.pegPresetId = pegPresetId;
+
+        let placements;
+        let pegs;
+        if (isV5) {
+          placements = cleanPlacements(p.placements) || cloneObj(blueprints[activeBlueprint].placements);
+          pegs = cleanPegs(p.pegs) || clonePegs(pegPresetId);
+        } else {
+          const cur = legacyToBp({ loadout, slotAngles, pegPresetId });
+          placements = cur.placements;
+          pegs = cur.pegs;
+          if (!p.blueprints) {
+            // 從 v1-v3 升級：玩家當前盤面保留到藍圖 A
+            blueprints.A.placements = cloneObj(placements);
+            blueprints.A.pegs = cloneObj(pegs);
+            blueprints.A.pegPresetId = pegPresetId;
+          }
+          // 中層 5 個預設道具直接贈送，升級後不會看到空位
+          for (const itemId of Object.values(Pinball.MIDDLE_TIER_ITEMS)) {
+            if (!ownedItems[itemId]) ownedItems[itemId] = { lv: 1, count: 0 };
+            ownedItems[itemId].count += 1;
+          }
+        }
+        for (const pl of placements) {
+          if (!pl.itemId) continue;
+          const used = placements.filter((x) => x.itemId === pl.itemId).length;
+          if (!ownedItems[pl.itemId]) ownedItems[pl.itemId] = { lv: 1, count: used };
+          else if (ownedItems[pl.itemId].count < used) ownedItems[pl.itemId].count = used;
         }
 
         return {
-          version: 4,
+          version: 5,
           coins: typeof p.coins === "number" ? p.coins : def.coins,
           themeSkin: p.themeSkin || def.themeSkin,
           cabinetSkin: (Pinball.CABINET_SKINS && Pinball.CABINET_SKINS[p.cabinetSkin]) ? p.cabinetSkin : "default",
@@ -192,8 +264,8 @@
           unlockedPegPresets,
           globalUpgrades: Object.assign({}, def.globalUpgrades, p.globalUpgrades || {}),
           ownedItems,
-          loadout,
-          slotAngles,
+          placements,
+          pegs,
         };
       } catch (e) {
         return def;
@@ -205,8 +277,8 @@
         // 同步寫回目前藍圖快照
         const bp = this.data.blueprints && this.data.blueprints[this.data.activeBlueprint];
         if (bp) {
-          bp.loadout = cloneObj(this.data.loadout);
-          bp.slotAngles = cloneObj(this.data.slotAngles);
+          bp.placements = cloneObj(this.data.placements);
+          bp.pegs = cloneObj(this.data.pegs);
           bp.pegPresetId = this.data.pegPresetId;
         }
         if (global.localStorage) global.localStorage.setItem(SAVE_KEY, JSON.stringify(this.data));
@@ -220,24 +292,22 @@
     }
 
     // --- 3 組構築藍圖切換與複製 ---
-    _sanitizeLoadout(rawLoadout) {
-      const out = {};
+    /** 套用藍圖前檢查庫存：超出擁有數量的道具改成空位；結算洞不足下限時補上基礎小屋 */
+    _sanitizePlacements(rawList) {
+      const out = cloneObj(rawList || []);
       const usedCount = {};
-      for (const slot of Pinball.ALL_SLOTS) {
-        const wanted = rawLoadout[slot.slotId];
-        if (!wanted) {
-          out[slot.slotId] = slot.required ? "hole_bottom_basic" : null;
-          continue;
-        }
-        const owned = this.data.ownedItems[wanted];
-        const maxC = owned ? owned.count : 0;
-        const used = usedCount[wanted] || 0;
-        if (used < maxC) {
-          out[slot.slotId] = wanted;
-          usedCount[wanted] = used + 1;
-        } else {
-          out[slot.slotId] = slot.required ? "hole_bottom_basic" : null;
-        }
+      for (const pl of out) {
+        if (!pl.itemId) continue;
+        const owned = this.data.ownedItems[pl.itemId];
+        const used = usedCount[pl.itemId] || 0;
+        if (owned && used < owned.count) usedCount[pl.itemId] = used + 1;
+        else pl.itemId = null;
+      }
+      const minBottom = Pinball.PLACEMENT_KINDS.bottom.min;
+      let filled = out.filter((pl) => pl.kind === "bottom" && pl.itemId).length;
+      for (const pl of out) {
+        if (filled >= minBottom) break;
+        if (pl.kind === "bottom" && !pl.itemId) { pl.itemId = "hole_bottom_basic"; filled++; }
       }
       return out;
     }
@@ -247,19 +317,15 @@
       // 先存當前藍圖
       const curBp = this.data.blueprints[this.data.activeBlueprint];
       if (curBp) {
-        curBp.loadout = cloneObj(this.data.loadout);
-        curBp.slotAngles = cloneObj(this.data.slotAngles);
+        curBp.placements = cloneObj(this.data.placements);
+        curBp.pegs = cloneObj(this.data.pegs);
         curBp.pegPresetId = this.data.pegPresetId;
       }
       this.data.activeBlueprint = bpId;
       const target = this.data.blueprints[bpId];
-      this.data.loadout = this._sanitizeLoadout(target.loadout);
-      this.data.slotAngles = cloneObj(target.slotAngles || {});
-      if (this.data.unlockedPegPresets.includes(target.pegPresetId)) {
-        this.data.pegPresetId = target.pegPresetId;
-      } else {
-        this.data.pegPresetId = "classic_diamond";
-      }
+      this.data.placements = this._sanitizePlacements(target.placements);
+      this.data.pegs = cloneObj(target.pegs || clonePegs(target.pegPresetId));
+      this.data.pegPresetId = this.data.unlockedPegPresets.includes(target.pegPresetId) ? target.pegPresetId : "classic_diamond";
       this.persist();
       if (this.bus) this.bus.emit(Pinball.EVENTS.BLUEPRINT_CHANGED, { blueprintId: bpId });
       this._notify(true);
@@ -270,8 +336,8 @@
       if (!["A", "B", "C"].includes(targetId)) return { ok: false, reason: "無效目標藍圖" };
       const dst = this.data.blueprints[targetId];
       if (!dst) return { ok: false, reason: "找不到目標藍圖" };
-      dst.loadout = cloneObj(this.data.loadout);
-      dst.slotAngles = cloneObj(this.data.slotAngles);
+      dst.placements = cloneObj(this.data.placements);
+      dst.pegs = cloneObj(this.data.pegs);
       dst.pegPresetId = this.data.pegPresetId;
       this.persist();
       return { ok: true, targetId };
@@ -373,7 +439,7 @@
     }
 
     getEquippedCount(itemId) {
-      return Object.values(this.data.loadout).filter((id) => id === itemId).length;
+      return this.data.placements.filter((pl) => pl.itemId === itemId).length;
     }
 
     getAvailableCount(itemId) {
@@ -382,50 +448,75 @@
       return Math.max(0, owned.count - this.getEquippedCount(itemId));
     }
 
-    getSlotAngle(slotId) {
-      const slot = Pinball.SLOT_BY_ID[slotId];
-      if (typeof this.data.slotAngles[slotId] === "number") return this.data.slotAngles[slotId];
-      return (slot && typeof slot.defaultAngle === "number") ? slot.defaultAngle : 0;
+    getPlacement(id) {
+      return this.data.placements.find((pl) => pl.id === id) || null;
     }
 
-    rotateSlot(slotId) {
-      const slot = Pinball.SLOT_BY_ID[slotId];
-      if (!slot || !slot.rotatable) return { ok: false, reason: "此插槽不支援旋轉" };
+    /** 給編輯介面用的擺放資訊（取代舊版固定插槽表） */
+    getPlacementInfo(id) {
+      const pl = this.getPlacement(id);
+      if (!pl) return null;
+      const kind = Pinball.PLACEMENT_KINDS[pl.kind];
+      const sameKind = this.data.placements.filter((x) => x.kind === pl.kind);
+      const def = pl.itemId ? Pinball.ITEM_CATALOG[pl.itemId] : null;
+      const filledBottom = this.data.placements.filter((x) => x.kind === "bottom" && x.itemId).length;
+      return {
+        slotId: pl.id,
+        kind: pl.kind,
+        label: `${kind.label} ${sameKind.indexOf(pl) + 1}`,
+        accept: kind.accept,
+        rotatable: pl.kind === "gadget",
+        required: pl.kind === "bottom" && Boolean(pl.itemId) && filledBottom <= kind.min,
+        itemId: pl.itemId,
+        def,
+        x: pl.x,
+        y: pl.y,
+        angle: pl.angle,
+      };
+    }
+
+    getSlotAngle(id) {
+      const pl = this.getPlacement(id);
+      return pl ? pl.angle || 0 : 0;
+    }
+
+    rotateSlot(id) {
+      const pl = this.getPlacement(id);
+      const def = pl && pl.itemId ? Pinball.ITEM_CATALOG[pl.itemId] : null;
+      if (!pl || pl.kind !== "gadget" || !def || !def.rotatable) return { ok: false, reason: "此機關不支援旋轉" };
       const steps = Pinball.ANGLE_STEPS || [-0.52, 0, 0.52];
-      const cur = this.getSlotAngle(slotId);
       let bestIdx = 0;
       let minDiff = Infinity;
       steps.forEach((a, i) => {
-        const d = Math.abs(a - cur);
+        const d = Math.abs(a - (pl.angle || 0));
         if (d < minDiff) { minDiff = d; bestIdx = i; }
       });
-      const nextAngle = steps[(bestIdx + 1) % steps.length];
-      this.data.slotAngles[slotId] = nextAngle;
+      pl.angle = steps[(bestIdx + 1) % steps.length];
       this.persist();
-      if (this.bus) this.bus.emit(Pinball.EVENTS.SLOT_ROTATED, { slotId, angle: nextAngle });
+      if (this.bus) this.bus.emit(Pinball.EVENTS.SLOT_ROTATED, { slotId: id, angle: pl.angle });
       this._notify(true);
-      return { ok: true, angle: nextAngle, deg: Math.round((nextAngle * 180) / Math.PI) };
+      return { ok: true, angle: pl.angle, deg: Math.round((pl.angle * 180) / Math.PI) };
     }
 
-    canEquip(slotId, itemId) {
-      const slot = Pinball.SLOT_BY_ID[slotId];
-      if (!slot) return { ok: false, reason: "無效的插槽" };
+    canEquip(id, itemId) {
+      const info = this.getPlacementInfo(id);
+      if (!info) return { ok: false, reason: "無效的位置" };
       if (itemId === null) {
-        if (slot.required) return { ok: false, reason: "底層結算洞不可卸空" };
+        if (info.required) return { ok: false, reason: `結算洞至少要保留 ${Pinball.PLACEMENT_KINDS.bottom.min} 個` };
         return { ok: true };
       }
       const def = Pinball.ITEM_CATALOG[itemId];
       if (!def) return { ok: false, reason: "無效零件" };
-      if (!def.tags.some((t) => slot.accept.includes(t))) return { ok: false, reason: "類型不符此插槽" };
-      if (this.data.loadout[slotId] === itemId) return { ok: true };
-      if (this.getAvailableCount(itemId) <= 0) return { ok: false, reason: "庫存不足，請先購買或卸下其他槽位" };
+      if (!def.tags.some((t) => info.accept.includes(t))) return { ok: false, reason: "類型不符此位置" };
+      if (info.itemId === itemId) return { ok: true };
+      if (this.getAvailableCount(itemId) <= 0) return { ok: false, reason: "庫存不足，請先購買或卸下其他位置" };
       return { ok: true };
     }
 
-    equipSlot(slotId, itemId) {
-      const check = this.canEquip(slotId, itemId);
+    equipSlot(id, itemId) {
+      const check = this.canEquip(id, itemId);
       if (!check.ok) return check;
-      this.data.loadout[slotId] = itemId;
+      this.getPlacement(id).itemId = itemId;
       this.persist();
       this._notify(true);
       return { ok: true };
@@ -503,7 +594,9 @@
         if (!this.spendCoins(preset.unlockCost)) return { ok: false, reason: "金幣不足" };
         this.data.unlockedPegPresets.push(presetId);
       }
+      // 套用模板會把目前的釘子換成模板配置（第二期起可再逐根調整）
       this.data.pegPresetId = presetId;
+      this.data.pegs = clonePegs(presetId);
       this.persist();
       this._notify(true);
       return { ok: true };
@@ -521,11 +614,13 @@
       const holes = [];
       const gadgets = [];
 
-      for (const slot of Pinball.ALL_SLOTS) {
-        const itemId = this.data.loadout[slot.slotId];
+      for (const pl of this.data.placements) {
+        const itemId = pl.itemId;
         if (!itemId) continue;
         const def = Pinball.ITEM_CATALOG[itemId];
         if (!def) continue;
+        const kind = Pinball.PLACEMENT_KINDS[pl.kind];
+        const label = this.getPlacementInfo(pl.id).label;
         const lv = (this.data.ownedItems[itemId] && this.data.ownedItems[itemId].lv) || 1;
         const hasLv5 = lv >= 5;
         const hasLv10 = lv >= 10;
@@ -543,16 +638,17 @@
           const feverGain = def.feverGain + (def.id === "hole_mid_score" && hasLv5 ? 3 : 0) + (def.id === "hole_bottom_fever" && hasLv5 ? 8 : 0);
 
           holes.push({
-            slotId: slot.slotId,
-            group: slot.group,
+            slotId: pl.id,
+            group: kind.group,
+            label,
             category: def.category,
             collider: def.collider || "hole",
             itemId: def.id,
             name: def.name,
             shortTag: def.shortTag || "",
             lv, hasLv5, hasLv10,
-            x: slot.x, y: slot.y,
-            maxHeight: slot.maxHeight || 1.0,
+            x: pl.x, y: pl.y,
+            maxHeight: kind.maxHeight,
             radius: def.baseRadius * radiusMult * extraR,
             magnetRange: def.magnetRange * Math.sqrt(magnetMult),
             magnetPull: def.magnetPull * magnetMult,
@@ -577,17 +673,18 @@
           const multBonus = (def.id === "gadget_rainbow_arch" && hasLv10 ? 0.8 : 0) + (def.id === "gadget_crystal_ramp" && hasLv5 ? 0.25 : 0);
           const rotorOmega = (def.rotorOmega || 0) * (def.id === "gadget_coin_wheel" && hasLv5 ? 1.35 : 1.0);
           gadgets.push({
-            slotId: slot.slotId,
-            group: slot.group,
+            slotId: pl.id,
+            group: kind.group,
+            label,
             category: def.category,
             collider: def.collider || "sensor",
             rotatable: Boolean(def.rotatable),
             itemId: def.id,
             name: def.name,
             lv, hasLv5, hasLv10,
-            x: slot.x, y: slot.y,
-            angle: def.rotatable ? this.getSlotAngle(slot.slotId) : 0,
-            maxHeight: slot.maxHeight || 1.2,
+            x: pl.x, y: pl.y,
+            angle: def.rotatable ? pl.angle || 0 : 0,
+            maxHeight: kind.maxHeight,
             triggerRadius: def.triggerRadius * rangeScale,
             segLen: def.segLen || 1.6,
             segHalfThick: def.segHalfThick || 0.14,
@@ -616,7 +713,6 @@
         }
       }
 
-      const pegPreset = Pinball.PEG_PRESETS[this.data.pegPresetId] || Pinball.PEG_PRESETS.classic_diamond;
       const standbyPets = (BubbleGame.PET_IDS || ["cat", "shiba", "rabbit", "hamster"]).filter((p) => p !== this.activePetId);
 
       return {
@@ -628,7 +724,8 @@
         quality: this.getEffectiveQuality(),
         standbyPetId: standbyPets[0] || "shiba",
         standbyPets,
-        pegs: pegPreset.pegs.map((p, idx) => ({ id: `peg_${idx}`, x: p.x, y: p.y, r: p.r, type: p.type || "brass" })),
+        pegs: this.data.pegs.map((p, idx) => ({ id: `peg_${idx}`, x: p.x, y: p.y, r: p.r, type: "brass" })),
+        placements: this.data.placements.map((pl) => ({ id: pl.id, kind: pl.kind, itemId: pl.itemId, x: pl.x, y: pl.y })),
         holes,
         gadgets,
         synergies,

@@ -1,5 +1,5 @@
 // src/pinball/pinball_synergy.js
-// 空間協同拓樸引擎（純資料運算）：掃描 14 格插槽鄰接關係，產生 6 組落洞空間協同與 3D 能量連線
+// 空間協同引擎（純資料運算）：機關與洞的實際距離在 LINK_RANGE 內就算相鄰，產生 6 組落洞空間協同與 3D 能量連線
 (function (global) {
   const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
   const Pinball = (BubbleGame.Pinball = BubbleGame.Pinball || {});
@@ -55,6 +55,9 @@
     },
   });
 
+  /** 機關與洞口中心距離在此範圍內就能產生協同連線（自由擺放後取代固定插槽鄰接表） */
+  const LINK_RANGE = 4.0;
+
   /**
    * 分析盤面並回傳 { links, activeRules, holeModifiers, gadgetLinks, hasBingoMatrix }
    */
@@ -64,7 +67,6 @@
     holes.forEach((h) => holeBySlot.set(h.slotId, h));
     gadgets.forEach((g) => gadgetBySlot.set(g.slotId, g));
 
-    const adj = Pinball.SLOT_ADJACENCY || {};
     const links = [];
     const seenPair = new Set();
     const activeRuleIds = new Set();
@@ -91,8 +93,8 @@
       if (seenPair.has(key)) return;
       seenPair.add(key);
       const def = SYNERGY_DEFS[ruleId];
-      const sA = Pinball.SLOT_BY_ID[fromSlotId];
-      const sB = Pinball.SLOT_BY_ID[toSlotId];
+      const sA = gadgetBySlot.get(fromSlotId) || holeBySlot.get(fromSlotId);
+      const sB = holeBySlot.get(toSlotId) || gadgetBySlot.get(toSlotId);
       if (!def || !sA || !sB) return;
       activeRuleIds.add(ruleId);
       links.push({
@@ -111,10 +113,8 @@
 
     // 掃描每個機關與相鄰分數洞的配對
     for (const gd of gadgets) {
-      const neighbors = adj[gd.slotId] || [];
-      for (const nbId of neighbors) {
-        const hole = holeBySlot.get(nbId);
-        if (!hole) continue;
+      for (const hole of holes) {
+        if (Math.hypot(hole.x - gd.x, hole.y - gd.y) > LINK_RANGE) continue;
 
         // 1. 🌈 稜鏡導流：彩虹倍率拱門 × 鄰近分數洞
         if (gd.itemId === "gadget_rainbow_arch") {
@@ -152,7 +152,7 @@
       }
     }
 
-    // 6. 👑 彩虹賓果矩陣：中段 5 洞裝備 >= 3 種不同類型洞
+    // 6. 👑 彩虹賓果矩陣：盤面上的中段洞裝備 >= 3 種不同類型洞
     const midHoles = holes.filter((h) => h.group === "midHoles");
     const uniqueMidTypes = new Set(midHoles.map((h) => h.itemId));
     const hasBingoMatrix = midHoles.length >= 3 && uniqueMidTypes.size >= 3;
@@ -172,5 +172,6 @@
   }
 
   Pinball.SYNERGY_DEFS = SYNERGY_DEFS;
+  Pinball.LINK_RANGE = LINK_RANGE;
   Pinball.Synergy = { analyzeBoard, SYNERGY_DEFS };
 })(window);
