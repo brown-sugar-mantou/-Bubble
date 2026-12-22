@@ -65,7 +65,7 @@ function tutPoll(dt){if(!TUT)return;
   // 精靈：魔杖尖端對準目標（靠左邊就翻面）；按鈕「好！」出現時改指那顆
   const g=$('tGo');if(g&&TUT.ok<=0)p=elP(g)||p;
   if(p){fy.style.display='block';const flip=p.x<80;fy.classList.toggle('flip',flip);
-    fy.style.left=Math.max(2,Math.min(innerWidth-62,flip?p.x-4:p.x-56))+'px';fy.style.top=Math.max(2,p.y-62)+'px';}
+    fy.style.left=Math.max(2,Math.min(innerWidth-86,flip?p.x+12:p.x-92))+'px';fy.style.top=Math.max(2,Math.min(innerHeight-86,p.y-36))+'px';}
   else fy.style.display='none';
   fy.classList.toggle('happy',TUT.ok>0);
   placeRing($('tRing'),TUT.ok>0?null:(g?null:p));placeRing($('tRing2'),st.ring2&&TUT.ok<=0?st.ring2():null);

@@ -9,7 +9,7 @@ function openWorkshop(i,cst){
 const objList=k=>k==='hole'?E.bp.holes:k==='peg'?E.bp.pegs:E.bp.parts;
 function usedOf(t){return (HT[t]?E.bp.holes:E.bp.parts).filter(h=>h.t===t).length;}
 function invBtn(t,d,dis,fn){const b=document.createElement('button');b.className='ghost';
-  b.innerHTML='<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+d+';border:2px solid #5a3f2a;margin-right:3px"></span>'+(HT[t]||PT[t]).name+' '+usedOf(t)+'/'+(P.owned[t]||0);
+  b.innerHTML=artImg(t,'pic s')+(HT[t]||PT[t]).name+' '+usedOf(t)+'/'+(P.owned[t]||0);
   b.disabled=dis;b.onclick=fn;return b;}
 function renderEd(){
   const tabs=$('edTabs');tabs.innerHTML='';

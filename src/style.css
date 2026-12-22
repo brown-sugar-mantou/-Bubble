@@ -57,15 +57,13 @@ button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
 .unl{background:#fff3cf;border-radius:10px;padding:6px 8px;margin:8px 0;font-weight:800;color:#8a4b12}
 #coach{position:fixed;left:50%;transform:translateX(-50%);width:min(340px,92vw);z-index:7;background:#3d2a1c;color:#fff8e6;border:3px solid #ffd36b;border-radius:14px;padding:8px 12px;font:700 14px "Noto Sans TC",system-ui,sans-serif;line-height:1.45;display:none;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #coach button{pointer-events:auto;display:block;margin:6px auto 0;min-height:36px;padding:6px 16px;font-size:14px}
-#fairy{position:fixed;z-index:8;width:58px;height:58px;display:none;pointer-events:none;transition:left .45s ease,top .45s ease;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
-#fairy svg{animation:fBob 1.2s ease-in-out infinite;display:block}
-#fairy.flip svg{transform:scaleX(-1)}
-#fairy.flip svg{animation:fBobF 1.2s ease-in-out infinite}
-#fairy .wing{transform-origin:31px 28px;animation:fWing .35s ease-in-out infinite alternate}
-#fairy.happy svg{animation:fHop .45s ease-in-out infinite}
+#fairy{position:fixed;z-index:8;width:84px;height:84px;display:none;pointer-events:none;transition:left .45s ease,top .45s ease;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+#fairy img{width:100%;height:100%;object-fit:contain;display:block;animation:fBob 1.2s ease-in-out infinite}
+#fairy .fc,#fairy.happy .fp{display:none}
+#fairy.flip .fp{animation-name:fBobF}
+#fairy.happy .fc{display:block;animation:fHop .45s ease-in-out infinite}
 @keyframes fBob{0%,100%{transform:translate(0,0)}50%{transform:translate(3px,4px)}}
 @keyframes fBobF{0%,100%{transform:scaleX(-1) translate(0,0)}50%{transform:scaleX(-1) translate(3px,4px)}}
-@keyframes fWing{from{transform:scaleY(1)}to{transform:scaleY(.7)}}
 @keyframes fHop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-10px) rotate(8deg)}}
 #tRing,#tRing2{position:fixed;z-index:6;display:none;pointer-events:none;border-radius:50%;border:3px solid #ffd36b;box-shadow:0 0 12px 3px rgba(255,211,107,.8);animation:rPulse 1s ease-in-out infinite}
 #tRing2{border-style:dashed;border-color:#8fe3ff;box-shadow:0 0 12px 3px rgba(143,227,255,.8)}
@@ -73,3 +71,15 @@ button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
 #coach small{display:block;color:#ffd36b;font-size:12px;letter-spacing:1px}
 .tutLock{pointer-events:none!important;opacity:.35!important}
 @keyframes tutPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,211,107,.95)}50%{box-shadow:0 0 0 7px rgba(255,211,107,0)}}
+/* 美術圖示 */
+.ic{display:inline-block;width:1.3em;height:1.3em;background:center/contain no-repeat;vertical-align:-.3em;overflow:hidden;text-indent:3em;white-space:nowrap;letter-spacing:0;font-style:normal;line-height:1}
+.ic.icB{width:1.7em;height:1.7em;vertical-align:-.45em}
+.grid button.boss small{white-space:nowrap;letter-spacing:0;font-size:10.5px}
+.grid button.boss>.icB{width:34px;height:34px;display:block;margin:0 auto}
+button:disabled .icB{filter:grayscale(.8);opacity:.7}
+.pic{width:44px;height:40px;object-fit:contain;flex:none}
+.pic.s{width:24px;height:22px;vertical-align:-6px;margin-right:4px}
+@media (min-aspect-ratio:3/4){#wrap{background:#c9b28a url(../assets/sliced/scene/bg_desktop.webp) center/cover}#cv{box-shadow:0 10px 40px rgba(40,20,5,.55)}}
+#sList .row{display:grid;grid-template-columns:44px 1fr auto;gap:5px 10px}
+#sList .row .pic,#sList .row .info,#sList .row button:nth-child(3):last-child{grid-row:1/span 2}
+#sList .row button{grid-column:3}

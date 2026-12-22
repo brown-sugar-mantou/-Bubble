@@ -57,7 +57,7 @@ function renderPearlShop(L){
   const h=document.createElement('div');h.style.cssText='font-weight:800;margin:14px 0 6px';h.textContent='🦪 珍珠商店・'+P.pearls;L.appendChild(h);
   if(!(P.bossKills||{})[100]){const m=document.createElement('p');m.className='muted';m.textContent='打倒第 100 關的海龍王後開放';L.appendChild(m);return;}
   for(const it of PEARL_SHOP){const row=document.createElement('div');row.className='row';
-    row.innerHTML='<span class="dot" style="background:#7b5cc4"></span><div class="info"><b>'+it.name+'</b><span class="muted">'+it.desc+'</span></div>';
+    row.innerHTML='<img class="pic" alt="" src="'+artUrl({dragon:'hole_dragon',vortex:'part_vortex',goldRing:'hole_goldframe'}[it.id]||'icon_pearl')+'"><div class="info"><b>'+it.name+'</b><span class="muted">'+it.desc+'</span></div>';
     const b=document.createElement('button');if(it.own()){b.textContent='已擁有';b.disabled=true;}else{b.textContent='🦪 '+it.price;b.disabled=P.pearls<it.price;b.onclick=()=>{P.pearls-=it.price;it.buy();persist();renderShop();};}
     row.appendChild(b);L.appendChild(row);}
 }
@@ -66,7 +66,7 @@ function renderShop(){
   const L=$('sList');L.innerHTML='';
   for(const t of HT_ORDER){const d=HT[t],fid=SHOP_FEAT[t],open=has(fid),lv=P.lv[t]||1,s=holeStats(t),own=P.owned[t]||0;
     const row=document.createElement('div');row.className='row';const f=FEAT.find(x=>x.id===fid);
-    row.innerHTML='<span class="dot" style="background:'+d.ring+'"></span><div class="info"><b>'+d.name+(d.maxLv>1&&own?' Lv'+lv:'')+'</b><span class="muted">'+(open||own?d.desc(s)+(own?'・有 '+own+' 個':''):'⭐ '+f.s+' 解鎖')+'</span></div>';
+    row.innerHTML=artImg(t,'pic')+'<div class="info"><b>'+d.name+(d.maxLv>1&&own?' Lv'+lv:'')+'</b><span class="muted">'+(open||own?d.desc(s)+(own?'・有 '+own+' 個':''):'⭐ '+f.s+' 解鎖')+'</span></div>';
     if(open){const buy=document.createElement('button');buy.textContent='買 🪙'+d.price;buy.disabled=P.coins<d.price;
       buy.onclick=()=>{P.coins-=d.price;P.owned[t]=own+1;persist();renderShop();};row.appendChild(buy);}
     if(own&&d.maxLv>1&&has('upgrade')){const up=document.createElement('button');up.className='sec';
@@ -78,7 +78,7 @@ function renderShop(){
   for(const t of PT_ORDER){const d=PT[t],f=FEAT.find(x=>x.id===SHOP_FEAT[t]),open=has(f.id),own=P.owned[t]||0;
     const row=document.createElement('div');row.className='row';
     const lv=P.lv[t]||1;
-    row.innerHTML='<span class="dot" style="background:'+d.col+';border-radius:'+(t==='flip'||t==='spinner'?'6px':'50%')+'"></span><div class="info"><b>'+d.name+(own?' Lv'+lv:'')+'</b><span class="muted">'+(open||own?d.desc(partStats(t))+(own?'・有 '+own+' 個':''):'⭐ '+f.s+' 解鎖')+'</span></div>';
+    row.innerHTML=artImg(t,'pic')+'<div class="info"><b>'+d.name+(own?' Lv'+lv:'')+'</b><span class="muted">'+(open||own?d.desc(partStats(t))+(own?'・有 '+own+' 個':''):'⭐ '+f.s+' 解鎖')+'</span></div>';
     if(open){const buy=document.createElement('button');buy.textContent='買 🪙'+d.price;buy.disabled=P.coins<d.price;
       buy.onclick=()=>{P.coins-=d.price;P.owned[t]=own+1;persist();renderShop();};row.appendChild(buy);}
     if(own&&has('pupgrade')){const up=document.createElement('button');up.className='sec';
