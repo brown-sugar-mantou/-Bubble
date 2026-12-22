@@ -14,7 +14,7 @@ function invBtn(t,d,dis,fn){const b=document.createElement('button');b.className
 function renderEd(){
   const tabs=$('edTabs');tabs.innerHTML='';
   for(let k=0;k<Math.max(3,bpSlots());k++){const b=document.createElement('button');b.textContent='藍圖 '+(k+1);b.className=k===E.i?'':'ghost';b.style.cssText='padding:4px 8px;min-height:34px;font-size:12px';
-    if(k>=bpSlots()){b.disabled=true;b.textContent='🔒 '+(k+1);}else b.onclick=()=>{if(k===E.i)return;if(E.dirty&&!confirm('還沒存檔，要切換嗎？'))return;openWorkshop(k);};tabs.appendChild(b);}
+    if(k>=bpSlots()){b.disabled=true;b.textContent='🔒 '+(k+1);}else b.onclick=()=>{if(k===E.i)return;ifSaved('切換藍圖',()=>openWorkshop(k));};tabs.appendChild(b);}
   $('edCount').textContent='洞 '+E.bp.holes.length+'/'+holeCap()+'・零件 '+E.bp.parts.length+'/'+partCap()+'・釘 '+E.bp.pegs.length+'/'+PEG_CAP+(has('pegs')?'':'（⭐'+FEAT.find(f=>f.id==='pegs').s+' 可編輯釘子）');
   // 從每日挑戰過來時，只對照每日那一關
   const sel=$('edTrait'),DY=!!(DAILY&&E.back);sel.innerHTML='';const top=Math.max(E.cst,Math.min(MAX_STAGE,maxStage()+1));
@@ -77,4 +77,6 @@ function stepEdit(dt){
   if(had&&!E.balls.length&&E.spawnLeft===0){E.trialOK=true;
     E.msg='試跑（'+TRAITS[E.trait].name+'）：20 顆落洞 '+E.hit+' 顆（'+E.hit*5+'%）'+(E.gem?'，寶石碰到 '+E.gem+' 次':'')+(E.dirty?'，可以存檔了':'');E.bad=false;E.good=true;renderEd();}
 }
+// 還沒存檔就要離開：先問一次（網頁內的視窗；有些環境不支援瀏覽器自己的確認視窗）
+function ifSaved(what,go){if(!E.dirty)return go();showOver('還沒存檔','改過的地方不會留下來，確定要'+what+'嗎？',[['繼續編輯',hideOver],['不存，'+what,()=>{hideOver();go();},'ghost']]);}
 function saveBp(){E.bp.last=P.bps[E.i].last||0;P.bps[E.i]=clone(E.bp);E.dirty=false;persist();E.msg='已存到藍圖 '+(E.i+1);E.good=true;E.bad=false;renderEd();}

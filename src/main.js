@@ -10,12 +10,13 @@ cv.addEventListener('pointerup',e=>{if(S.paused){aim=null;return;}const q=pt(e);
   if(downAt&&Math.hypot(q.x-CANNON.x,q.y-CANNON.y)<40&&Math.hypot(downAt.x-CANNON.x,downAt.y-CANNON.y)<40){swap();aim=null;return;}
   aim=q;fire();if(e.pointerType!=='mouse')aim=null;});
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&mode==='play')aim=null;});
-// 網址加 ?debug=1 才看得到測試按鈕
-const DEBUG=/[?&]debug=1(&|$)/.test(location.search);if(DEBUG)$('dbg').style.display='flex';
+// 網址加 ?debug=1 或 #debug 才看得到測試按鈕
+function syncDebug(){$('dbg').style.display=/[?&]debug=1(&|$)/.test(location.search)||location.hash==='#debug'?'flex':'none';}
+syncDebug();addEventListener('hashchange',syncDebug);
 $('hShop').onclick=()=>showPanel('shop');$('sBack').onclick=()=>showPanel('hub');$('pBack').onclick=()=>showPanel('hub');
 $('hWork').onclick=()=>openWorkshop(0);
 $('edTrial').onclick=startTrial;$('edTrait').onchange=e=>{E.cst=+e.target.value;E.trait=E.cst?traitOf(E.cst):'none';applyLayout(E.bp,E.trait);E.trialOK=false;msg(E.cst?'對照第 '+E.cst+' 關：'+TRAITS[E.trait].name+'（'+TRAITS[E.trait].desc+'）':'自由試跑（無特性、無條件）');renderEd();};$('edSave').onclick=saveBp;
-$('edCancel').onclick=()=>{if(E.dirty&&!confirm('還沒存檔，要離開嗎？'))return;const back=E.back;if(back)chooseBp(back.d?0:back.n,back.h,back.d);else showPanel('hub');};
+$('edCancel').onclick=()=>ifSaved('離開',()=>{const back=E.back;if(back)chooseBp(back.d?0:back.n,back.h,back.d);else showPanel('hub');});
 $('tCheat').onclick=()=>{P.coins+=500;P.bonusStars+=5;while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[0]));persist();renderHub();};
 $('tSkip').onclick=()=>{for(let n=1;n<=100;n++)if(!(P.stars[n]>=2))P.stars[n]=2;P.bossKills=P.bossKills||{};for(let n=10;n<=100;n+=10)P.bossKills[n]=1;P.coins+=30000;P.pearls=(P.pearls||0)+30;
   while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[0]));persist();renderHub();};
@@ -23,7 +24,7 @@ $('pauseBtn').onclick=()=>pauseGame();
 $('tSpd').onclick=()=>{const ks=Object.keys(SPEEDS),i=ks.indexOf(P.spd||'slow');P.spd=ks[(i+1)%ks.length];persist();renderHub();};
 $('tDay').onclick=()=>{P.dayOff=(P.dayOff||0)+1;persist();renderHub();};
 $('tTut').onclick=()=>{P.tut=0;persist();tutStart();};
-$('tReset').onclick=()=>{if(!confirm('確定要清除全部進度？'))return;P=defaultProg();normalize();persist();tutStart();};
+$('tReset').onclick=()=>showOver('清除全部進度？','清掉以後沒辦法復原，會從新手關重新開始。',[['不要清除',hideOver],['確定清除',()=>{hideOver();P=defaultProg();normalize();persist();tutStart();},'ghost']]);
 // ===== 主迴圈 =====
 let last=performance.now();
 function loop(t){const dt=Math.min(0.033,(t-last)/1000);last=t;syncPauseBtn();tick(dt);draw();tutPoll(dt);requestAnimationFrame(loop);}

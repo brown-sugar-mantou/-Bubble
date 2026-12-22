@@ -45,7 +45,8 @@ function tutStart(){TUT={i:0,t:0,ok:0,last:null};hideOver();curBp=0;stage=1;HARD
   FIRE_GATE=tutCanFire;AFTER_FIRE=()=>{if(TUT&&TUT_STEPS[TUT.i].aimAt)S.cur='red';};tutEnter();}
 function tutEnter(){TUT.t=0;TUT.ok=0;TUT.go=false;TUT.msg='';const st=TUT_STEPS[TUT.i];if(st.enter)st.enter();}
 function tutGo(){TUT.i++;if(TUT.i>=TUT_STEPS.length)return;tutEnter();}
-function tutFinish(){P.tut=1;persist();TUT=null;FIRE_GATE=AFTER_FIRE=null;['coach','fairy','tRing','tRing2'].forEach(id=>$(id).style.display='none');document.querySelectorAll('.tutLock').forEach(b=>b.classList.remove('tutLock'));}
+function tutFinish(){P.tut=1;persist();tutStop();}
+function tutStop(){TUT=null;FIRE_GATE=AFTER_FIRE=null;['coach','fairy','tRing','tRing2'].forEach(id=>$(id).style.display='none');document.querySelectorAll('.tutLock').forEach(b=>b.classList.remove('tutLock'));}
 // 第 1 步只准射精靈指的地方
 function tutCanFire(){if(!TUT)return true;const st=TUT_STEPS[TUT.i];if(TUT.ok>0)return false;if(!st.aimAt)return true;
   const a1=clampA(Math.atan2(aim.y-CANNON.y,aim.x-CANNON.x)),a2=clampA(Math.atan2(TUT.spot.y-CANNON.y,TUT.spot.x-CANNON.x));if(Math.abs(a1-a2)<0.12)return true;TUT.msg='方向偏了一點！讓瞄準線對著<b>發光圈圈</b>再放開喔～';TUT.msgT=2.2;return false;}

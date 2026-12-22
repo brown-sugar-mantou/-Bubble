@@ -98,4 +98,12 @@ run([
    await G(pg,()=>{const P=window.__proto.P;for(let i=1;i<=100;i++)P.stars[i]=2;P.bossKills={100:1};});await hub(pg);for(const s of ['.daily','.abyss','#hStages .ch button'])assert.ok(await seen(s),s);}],
  ['暫停時放開手指不會射出去',SMALL,async pg=>{await enter(pg);await G(pg,()=>window.__proto._start(1));await pg.mouse.move(195,500);await pg.mouse.down();await pg.mouse.move(200,300);await pg.keyboard.press('Escape');await pg.mouse.up();
    assert.equal(await G(pg,()=>window.__proto.S.fired),0);}],
+ // 遊戲連結的環境：沒有 confirm／alert，用帳號存檔
+ ['沒存檔要離開工坊，用網頁內視窗問',SMALL,async pg=>{await enter(pg);await G(pg,()=>{window.openWorkshop(0);window.__proto.E.dirty=true;});
+   await pg.click('#edCancel');assert.equal(await pg.textContent('#ovT'),'還沒存檔');await pg.click('#ovBtns button:has-text("繼續編輯")');assert.equal(await pg.isVisible('#ed'),true);
+   await pg.click('#edCancel');await pg.click('#ovBtns button:has-text("不存")');assert.equal(await pg.isVisible('#hub'),true);},{init:()=>{window.confirm=()=>false;window.alert=()=>{};}}],
+ ['清除進度',SMALL,async pg=>{await enter(pg);await G(pg,()=>{window.__proto.P.coins=50;});await pg.click('#tReset');await pg.click('#ovBtns button:has-text("確定清除")');assert.deepEqual(await G(pg,()=>[window.__proto.P.coins,window.__proto.TUT.i]),[0,0]);},{query:'#debug',init:()=>{window.confirm=()=>false;}}],
+ ['帳號存檔：讀回進度、之後存回去',SMALL,async pg=>{await pg.waitForFunction(()=>window.__proto.P.coins===321&&!window.__proto.TUT);assert.equal(await pg.isVisible('#hub'),true);assert.match(await pg.textContent('#hSave'),/你的帳號/);assert.equal(await pg.isVisible('#fairy'),false);
+   await pg.click('#tSpd');await pg.waitForFunction(()=>window.CLOUD.sets>=1);assert.deepEqual(await G(pg,()=>{const p=JSON.parse(window.CLOUD.json);return [p.coins,p.spd,p.stars[1]];}),[321,'slower',3]);},
+   {init:()=>{window.CLOUD={sets:0,json:JSON.stringify({v:2,t:9e12,tut:1,coins:321,stars:{1:3}})};window.claude={use:async n=>n==='user'?{id:async()=>'u1'}:{doc:()=>({get:async()=>({exists:true,data:()=>({json:window.CLOUD.json})}),set:async o=>{window.CLOUD.json=o.json;window.CLOUD.sets++;}})}};}}],
 ]);

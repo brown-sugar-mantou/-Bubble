@@ -1,6 +1,6 @@
 // 主選單、商店、選藍圖、彈出視窗
 function fixBp(k,n){const conds=stageConds(n),nb=autoFix(P.bps[k],conds),ok=conds.every(c=>checkCond(nb,c).ok);
-  if(!ok){alert('自動修正沒辦法完全符合條件，請到工坊手動調整。');return;}
+  if(!ok){showOver('沒辦法自動修正','這張藍圖沒辦法完全改到符合條件，請到工坊手動調整。',[['知道了',hideOver]]);return;}
   nb.last=0;P.bps[k]=nb;persist();chooseBp(DAILY?0:n,HARD,!!DAILY);}
 function condsHtml(bp,conds){return conds.map(c=>{const r=checkCond(bp,c);return '<span style="color:'+(r.ok?'#2f5a22':'#9b2f1c')+'">'+(r.ok?'✅':'❌')+' '+r.txt+'</span>';}).join('<br>');}
 // ===== 介面面板 =====
