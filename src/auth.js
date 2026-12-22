@@ -36,4 +36,4 @@ async function login(){if(!AUTH.fb||AUTH.busy)return;AUTH.busy=true;AUTH.err='';
   const old=ON_SAVED;ON_SAVED=()=>{old();authUI();if(AUTH.ready)later();};
   $('hGoogle').onclick=login;$('tOut').onclick=()=>AUTH.user?sync(async()=>{const s=syncOf();if(AUTH.ready&&s&&P.t!==s.t)await push(s.t);await AUTH.fb.logOut();}):login();
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});addEventListener('online',resync);
-  try{const fb=await import('../vendor/firebase/bridge.js');AUTH.fb=fb;fb.watch(u=>{AUTH.user=u;AUTH.ready=false;AUTH.ask=null;clearTimeout(AUTH.timer);authUI();if(u)sync(firstSync);});}catch(e){AUTH.on=false;}authUI();})();
+  try{const fb=await import('../vendor/firebase/bridge.js?v=6d657b81');AUTH.fb=fb;fb.watch(u=>{AUTH.user=u;AUTH.ready=false;AUTH.ask=null;clearTimeout(AUTH.timer);authUI();if(u)sync(firstSync);});}catch(e){AUTH.on=false;}authUI();})();

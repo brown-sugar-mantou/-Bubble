@@ -62,6 +62,7 @@ function chooseBp(n,h,d){
   if(DAILY){const R=DAILY_RULES[DAILY.rule],best=P.daily.best[DAILY.key];add('trait','<i class="tic">'+R.icon+'</i><div><b>'+R.name+'</b>'+R.desc+(best?'<br>今日最高 '+best.toLocaleString():'')+'</div>');}
   if(BD)add('trait','<i class="tic">'+BD.emo+'</i><div><b>'+BD.name+'　HP '+BD.hp+'</b>'+BD.moves.map(m=>MOVES[m].replace(/（.*）/,'')).join('、')+'<br>每 '+Math.round(BD.diveEvery)+' 秒衝下來：'+BD.harass.map(h=>HARASS[h].replace(/（.*）/,'')).join('、')+'</div>');
   else if(tr!=='none')add('trait','<i class="tic">'+T.icon+'</i><div><b>'+T.name+'</b>'+T.desc+'</div>');
+  while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[P.bps.length-1]));
   const pass=k=>conds.every(c=>checkCond(P.bps[k],c).ok);
   if(curBp>=bpSlots())curBp=0;let sel=curBp;if(!pass(sel))for(let k=0;k<bpSlots();k++)if(pass(k)){sel=k;break;}
   add('ttl','選機台');const row=add('bps',''),info=add('cond',''),act=add('act','');

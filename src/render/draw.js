@@ -195,4 +195,4 @@ function drawStarBar(sc,tg){if(tg===Infinity){ctx.font='800 14px '+FONT;ctx.text
     for(let j=0;j<=i;j++)sprite(st>i?'icon_star_on':'icon_star_off',Math.min(p,x+w-16)+(j-i/2)*10.5,43.5,11,11);});}
 // 藍圖縮圖：借用同一套畫法，畫到小畫布上
 function bpThumb(bp){const c=document.createElement('canvas'),k=.62;c.width=W*k;c.height=(H-300)*k;const o=[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK];ctx=c.getContext('2d');ctx.scale(k,k);ctx.translate(0,-300);const f=IM.floor_beach;if(f.complete&&f.naturalWidth)ctx.drawImage(f,0,0,W,H);
-  applyLayout(bp);drawTable([]);[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK]=o;return c;}
+  try{applyLayout(bp);drawTable([]);}finally{[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK]=o;}return c;}
