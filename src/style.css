@@ -71,10 +71,10 @@ button.wide{width:100%;margin-bottom:8px}
 .side:disabled .slot,#nav button:disabled .slot,#nav .soon .slot{filter:grayscale(.85) brightness(.75)}
 #hDaily{right:2px;top:140px}#hAbyss{right:2px;top:234px}#hHard{left:2px;top:140px}
 .node{position:absolute;width:56px;height:61px;margin:-33px 0 0 -28px;background:url(../assets/sliced/ui/kit/nOpen.webp) center/100% 100%!important;color:var(--lt)}
-.node>b{display:block;font:600 21px/48px Fredoka;text-shadow:0 -1px 0 #0008,0 1px 1px #fff4;height:50px}
+.node>b{position:absolute;left:0;right:0;top:0;height:73%;display:flex;align-items:center;justify-content:center;font:600 21px/1 Fredoka;text-shadow:0 -1px 0 #0008,0 1px 1px #fff4} /* 圓面中心在按鈕圖的 36.7% 高，不是正中間 */
 .node.lock{background-image:url(../assets/sliced/ui/kit/nLock.webp)!important}
 .node.cur{width:68px;height:74px;margin:-42px 0 0 -34px;background-image:url(../assets/sliced/ui/kit/nCur.webp)!important}
-.node.cur>b{font-size:26px;line-height:58px;height:60px}
+.node.cur>b{font-size:27px;height:70%}
 .node small{position:absolute;left:-14px;right:-14px;top:49px;font-size:14px;line-height:18px;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 3px #000}
 .node small .ic{margin:0 -1px;filter:drop-shadow(0 1px 1px #000a)}
 .node .st .ic:nth-child(2){transform:translateY(2px) scale(1.12)}
