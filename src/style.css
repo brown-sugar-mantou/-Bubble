@@ -25,6 +25,7 @@ button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
 .grid button.boss{background:#6b2f22}
 .grid button.boss.ghost{background:#e2c2b4;color:#6b2f22}
 .grid button{padding:6px 2px;font-size:14px;line-height:1.15}
+.grid button.card{padding:10px 12px;margin:0}
 .grid small{display:block;font-size:11px;letter-spacing:1px}
 .row{display:flex;align-items:center;gap:8px;background:#fff8e6;border:2px solid #e2d0aa;border-radius:12px;padding:8px 10px;margin-bottom:6px}
 .row .info{flex:1}

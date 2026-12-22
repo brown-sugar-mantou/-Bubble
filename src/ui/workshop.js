@@ -13,11 +13,12 @@ function invBtn(t,d,dis,fn){const b=document.createElement('button');b.className
   b.disabled=dis;b.onclick=fn;return b;}
 function renderEd(){
   const tabs=$('edTabs');tabs.innerHTML='';
-  for(let k=0;k<3;k++){const b=document.createElement('button');b.textContent='藍圖 '+(k+1);b.className=k===E.i?'':'ghost';b.style.cssText='padding:4px 8px;min-height:34px;font-size:12px';
+  for(let k=0;k<Math.max(3,bpSlots());k++){const b=document.createElement('button');b.textContent='藍圖 '+(k+1);b.className=k===E.i?'':'ghost';b.style.cssText='padding:4px 8px;min-height:34px;font-size:12px';
     if(k>=bpSlots()){b.disabled=true;b.textContent='🔒 '+(k+1);}else b.onclick=()=>{if(k===E.i)return;if(E.dirty&&!confirm('還沒存檔，要切換嗎？'))return;openWorkshop(k);};tabs.appendChild(b);}
-  $('edCount').textContent='洞 '+E.bp.holes.length+'/'+holeCap()+'・零件 '+E.bp.parts.length+'/'+partCap()+'・釘 '+E.bp.pegs.length+'/'+PEG_CAP+(has('pegs')?'':'（⭐8 可編輯釘子）');
-  const sel=$('edTrait');sel.innerHTML='';const top=Math.max(E.cst,Math.min(MAX_STAGE,maxStage()+1));
-  for(let k=0;k<=top;k++){const o=document.createElement('option');o.value=k;o.textContent=k?'第 '+k+' 關 '+(traitOf(k)==='none'?'':TRAITS[traitOf(k)].icon):'自由試跑';sel.appendChild(o);}
+  $('edCount').textContent='洞 '+E.bp.holes.length+'/'+holeCap()+'・零件 '+E.bp.parts.length+'/'+partCap()+'・釘 '+E.bp.pegs.length+'/'+PEG_CAP+(has('pegs')?'':'（⭐'+FEAT.find(f=>f.id==='pegs').s+' 可編輯釘子）');
+  // 從每日挑戰過來時，只對照每日那一關
+  const sel=$('edTrait'),DY=!!(DAILY&&E.back);sel.innerHTML='';const top=Math.max(E.cst,Math.min(MAX_STAGE,maxStage()+1));
+  for(let k=0;k<=top;k++){if(DY&&k&&k!==E.back.n)continue;const o=document.createElement('option');o.value=k;o.textContent=k?(DY?'每日挑戰 ':'第 '+k+' 關 ')+(traitOf(k)==='none'?'':TRAITS[traitOf(k)].icon):'自由試跑';sel.appendChild(o);}
   sel.value=E.cst;
   const conds=E.cst?stageConds(E.cst):[];
   $('edCond').innerHTML=E.cst?(TRAITS[E.trait].icon+' '+TRAITS[E.trait].name+(conds.length?'・':'')+conds.map(c=>{const r=checkCond(E.bp,c);return '<span style="color:'+(r.ok?'#2f5a22':'#9b2f1c')+'">'+(r.ok?'✅':'❌')+r.txt+'</span>';}).join('・')):'';

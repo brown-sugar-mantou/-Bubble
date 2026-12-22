@@ -7,7 +7,7 @@ function condsHtml(bp,conds){return conds.map(c=>{const r=checkCond(bp,c);return
 let curPanel=null;
 function showPanel(id){curPanel=id;for(const p of ['hub','shop','pick','ed'])$(p).style.display=p===id?'block':'none';
   if(id==='hub'||id==='shop'||id==='pick'){mode='menu';E=null;idleBoard();applyLayout(P.bps[0]);}
-  if(id==='hub'){renderHub();scrollHub();}
+  if(id==='hub'){hubOld=false;renderHub();$('hub').scrollTop=0;}
   if(id==='shop')renderShop();}
 function hidePanels(){curPanel=null;for(const p of ['hub','shop','pick','ed'])$(p).style.display='none';}
 // 主選單的兩張大卡：開放了放最上面，還沒開放的放最下面
@@ -23,8 +23,7 @@ function abyssCard(){const done=!!(P.bossKills||{})[100],h=document.createElemen
    else{b.disabled=true;b.innerHTML='🔒 打倒第 100 關的 🐉 海龍王後開放<br><small>一層比一層難，看你能潛多深</small>';}
    
   return [{open:done,els:[h,b]}];}
-// 打開主選單時，捲到目前打到的那一章
-function scrollHub(){const SB=hubHard?P.hstars:P.stars;let n=1;while(n<MAX_STAGE&&SB[n]>0)n++;const c=document.querySelector('#hStages [data-ch="'+chapterOf(n)+'"]'),H=$('hub');H.scrollTop=chapterOf(n)>1&&c?Math.max(0,c.offsetTop-$('hTop').offsetHeight-6):0;}
+let hubOld=false; // 打過的章有沒有點開
 function renderHub(){HARD=false;DAILY=null;$('tSpd').textContent='彈珠速度：'+SPD().name+'（點一下切換）';
   const ts=totalStars();$('hCoins').textContent='🪙 '+P.coins;$('hStars').textContent='⭐ '+ts;
   const nx=FEAT.find(f=>f.s>ts);
@@ -39,10 +38,13 @@ function renderHub(){HARD=false;DAILY=null;$('tSpd').textContent='彈珠速度�
   const h=hubHard,info=document.createElement('div');info.className='ch muted';info.style.fontWeight='500';
   info.textContent=h?'金色星 🌟 '+Object.values(P.hstars).reduce((a,b)=>a+b,0)+'（每 10 顆 → 🦪 +2）・目標 ×1.5、多 1 條藍圖條件、Boss HP ×1.5 且招式全開'
     :'過關（★）就開下一關；Boss 關要同章前 9 關湊滿 '+GATE+' 顆星。★★ 是目標的 '+STAR2+' 倍、★★★ 是 '+STAR3+' 倍';g.appendChild(info);
-  HARD=h;const SB=h?P.hstars:P.stars,on1=h?'🌟':'★',off=h?'':'☆';
+  // 打過的章先收起來，一打開就看得到目前這章（新手關要指第 1 關，所以全部打開）
+  const SB=h?P.hstars:P.stars;let cur=1;while(cur<MAX_STAGE&&SB[cur]>0)cur++;const old=TUT||hubOld?0:chapterOf(cur)-1;
+  if(old){const b=document.createElement('button');b.id='hOld';b.className='card';b.style.cssText='grid-column:1/-1;margin:0;font-size:14px';b.textContent='▸ 打過的第 1'+(old>1?'–'+old:'')+' 章（點開重玩、補星星）';b.onclick=()=>{hubOld=true;renderHub();};g.appendChild(b);}
+  HARD=h;const on1=h?'🌟':'★',off=h?'':'☆';
   for(let n=1;n<=MAX_STAGE;n++){const bs=isBoss(n),bd=bs?bossDef(n):null,st=SB[n]||0;
-    if(n%10===1){const c=document.createElement('div'),cb=bossDef(n+9);c.className='ch';c.textContent='第 '+chapterOf(n)+' 章・Boss：'+cb.emo+' '+cb.name;c.dataset.ch=chapterOf(n);g.appendChild(c);}
-    const b=document.createElement('button');
+    if(n%10===1){const c=document.createElement('div'),cb=bossDef(n+9);c.className='ch';c.textContent='第 '+chapterOf(n)+' 章・Boss：'+cb.emo+' '+cb.name;c.dataset.ch=chapterOf(n);if(chapterOf(n)<=old)c.style.display='none';g.appendChild(c);}
+    const b=document.createElement('button');if(chapterOf(n)<=old)b.style.display='none';
     if(stageOpen(n,h)){b.className=(st?'ghost':'')+(bs?' boss':'');b.innerHTML=(bs?bd.emo:n+(traitOf(n)==='none'?'':TRAITS[traitOf(n)].icon))+'<small>'+(bs?'BOSS ':'')+(st?on1.repeat(st)+off.repeat(3-st):'新')+'</small>';b.onclick=()=>chooseBp(n,h);}
     else{b.disabled=true;if(bs)b.className='boss';const gate=bs&&!gateOK(n,h);
       b.innerHTML=(bs?bd.emo:'🔒')+'<small>'+(gate?'🔒 '+on1+chStars(n,h)+'/'+GATE:bs?'🔒 BOSS':n)+'</small>';if(gate)b.title='同章前 9 關湊滿 '+GATE+' 顆星才能挑戰 Boss';}
@@ -108,7 +110,7 @@ function chooseBp(n,h,d){
     if(!okAll){const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;margin:-4px 0 10px';
       const af=document.createElement('button');af.style.cssText='flex:1';af.textContent='🪄 自動修正藍圖 '+(k+1);af.onclick=()=>fixBp(k,n);row.appendChild(af);
       const fx=document.createElement('button');fx.className='sec';fx.style.cssText='flex:1';fx.textContent=has('workshop')?'到工坊手動改':'工坊還沒解鎖';fx.disabled=!has('workshop');
-      fx.onclick=()=>{openWorkshop(k,n);E.back=n;};row.appendChild(fx);L.appendChild(row);}}
+      fx.onclick=()=>{openWorkshop(k,n);E.back={n,h:HARD,d:!!DAILY};renderEd();};row.appendChild(fx);L.appendChild(row);}}
   showPanel('pick');
 }
 function startStage(n){if(TUT)tutFinish();hideOver();hidePanels();stage=n;newGame();}

@@ -63,4 +63,39 @@ run([
    {init:()=>{for(const k of ['bubble_incremental_save_v3','bubble_incremental_save_v2','bubble_incremental_phase1_save_v1'])localStorage.setItem(k,'{"coins":77}');}}],
  ['殘缺的新存檔',SMALL,async pg=>{const r=await G(pg,()=>({c:window.__proto.P.coins,i:window.__proto.TUT.i,b:window.__proto.P.bps.length}));assert.deepEqual(r,{c:5,i:0,b:1});},{init:()=>localStorage.setItem('bubblePin.v1','{"coins":5}')}],
  ['內容壞掉的新存檔',SMALL,async pg=>{assert.equal(await G(pg,()=>window.__proto.TUT.i),0);await enter(pg);assert.equal((await btn(pg,1)).dis,false);},{init:()=>localStorage.setItem('bubblePin.v1','{"stars":null,"bps":[],"owned":null,"lv":null}')}],
+ // ---- 檢查員找到的情況 ----
+ ['新手關：試跑後又動到機台不會卡',SMALL,async pg=>{
+   const to=n=>pg.waitForFunction(n=>window.__proto.TUT.i>=n&&window.__proto.TUT.ok<=0,n,{timeout:40000});
+   const box=await pg.locator('#cv').boundingBox(),sc=box.height/720,drag=async(x,y,a,b)=>{await pg.mouse.move(box.x+x*sc,box.y+y*sc);await pg.mouse.down();await pg.mouse.move(box.x+a*sc,box.y+b*sc,{steps:6});await pg.mouse.up();};
+   const hole=()=>G(pg,()=>[window.__proto.E.bp.holes[0].x,window.__proto.E.bp.holes[0].y]);
+   await G(pg,()=>{window.__proto.TUT.i=4;window.tutEnter();});await pg.click('#ovBtns button:has-text("下一步")');await to(5);
+   await drag(...await hole(),...await G(pg,()=>window.__proto.TUT.dest));await to(6);await pg.click('#edTrial');await to(7);
+   const [x,y]=await hole();await drag(x,y,x-12,y-4);assert.equal(await G(pg,()=>window.__proto.E.trialOK),false);
+   await pg.click('#edTrial');await pg.waitForFunction(()=>window.__proto.E.trialOK,null,{timeout:40000});await pg.click('#edSave');await to(8);}],
+ ['新手關：暫停步驟連按 Esc 不會卡',SMALL,async pg=>{await G(pg,()=>{window.__proto.TUT.i=3;window.tutEnter();});
+   for(let i=0;i<3;i++){await pg.keyboard.press('Escape');await pg.waitForTimeout(i===1?450:150);}
+   await pg.waitForTimeout(1200);await pg.keyboard.press('Escape');await pg.waitForTimeout(1300);
+   for(let i=0;i<2;i++){await pg.keyboard.press('Escape');await pg.waitForTimeout(100);}
+   await pg.click('#ovBtns button:has-text("下一步")');await pg.waitForFunction(()=>window.__proto.TUT.i===5);}],
+ ['新手關：重來不會多拿金幣',SMALL,async pg=>{const gift=()=>G(pg,()=>{window.__proto.TUT.i=8;window.tutEnter();return window.__proto.P.coins;});
+   assert.equal(await gift(),300);await pg.click('#sList button:has-text("升級")');const c=await G(pg,()=>window.__proto.P.coins);await pg.reload();await pg.waitForFunction(()=>window.__proto);assert.equal(await gift(),c);
+   // 洞口已經在目標位置：要換一個目標
+   await G(pg,()=>{window.__proto.P.bps[0].holes[0]={t:'p100',x:180,y:604};window.openWorkshop(0);window.__proto.TUT.i=5;window.tutEnter();});
+   assert.ok(await G(pg,()=>Math.hypot(window.__proto.TUT.dest[0]-180,window.__proto.TUT.dest[1]-604))>40);}],
+ ['從每日和困難去工坊，回來還是原本那關',SMALL,async pg=>{await enter(pg);await G(pg,()=>{const P=window.__proto.P;for(let i=1;i<=40;i++)P.stars[i]=3;P.bossKills={100:1};while(P.bps.length<3)P.bps.push(JSON.parse(JSON.stringify(P.bps[0])));});await hub(pg);
+   for(const a of ['0,false,true','11,true'])  {await G(pg,a=>{const v=a==='11,true'?[11,true]:[0,false,true];window.__proto.chooseBp(...v);window.__proto.P.bps[0].pegs=[];if(window.__proto.DAILY)window.__proto.DAILY.rule='holes3';window.__proto.P.bps[0].holes=[1,2,3,4].map(i=>({t:'p100',x:i*70,y:604}));},a);
+     const title=await pg.textContent('#pTitle').then(t=>t.split('：')[0]);
+     await G(pg,a=>{const o=window.dailyOf;if(a!=='11,true')window.dailyOf=()=>Object.assign(o(),{rule:'holes3'});window.__proto.chooseBp(...(a==='11,true'?[11,true]:[0,false,true]));},a);
+     await pg.click('#pList button:has-text("到工坊手動改")');
+     if(a!=='11,true'){const o=await pg.$$eval('#edTrait option',a=>a.map(x=>x.textContent));assert.equal(o.length,2,'只列自由試跑和每日那關');assert.match(o[1],/每日挑戰/);assert.match(await pg.innerText('#edCond'),/洞最多 3/);}
+     await pg.click('#edCancel');assert.equal((await pg.textContent('#pTitle')).split('：')[0],title);await hub(pg);}}],
+ ['第 4 格藍圖工坊選得到',SMALL,async pg=>{await enter(pg);await G(pg,()=>{const P=window.__proto.P;P.bonusStars=200;P.pb.bp4=1;while(P.bps.length<4)P.bps.push(JSON.parse(JSON.stringify(P.bps[0])));window.openWorkshop(0);});
+   assert.match(await pg.innerText('#edCount'),/釘/);await pg.click('#edTabs button >> nth=3');assert.equal(await G(pg,()=>window.__proto.E.i),3);}],
+ ['新開的模式一打開主選單就看得到',SMALL,async pg=>{await enter(pg);
+   const seen=s=>G(pg,s=>{const b=document.querySelector(s).getBoundingClientRect(),t=document.getElementById('hTop').getBoundingClientRect().bottom;return b.top>=t-2&&b.bottom<=innerHeight;},s);
+   await G(pg,()=>{const P=window.__proto.P;for(let i=1;i<=35;i++)P.stars[i]=2;});await hub(pg);assert.ok(await seen('.daily'),'每日');assert.ok(await seen('[data-ch="4"]'),'目前這章');
+   assert.equal(await pg.locator('#hStages > button:not(.card) >> nth=0').isVisible(),false,'打過的章先收起來');await pg.click('#hOld');assert.equal(await pg.locator('#hStages > button:not(.card) >> nth=0').isVisible(),true);
+   await G(pg,()=>{const P=window.__proto.P;for(let i=1;i<=100;i++)P.stars[i]=2;P.bossKills={100:1};});await hub(pg);for(const s of ['.daily','.abyss','#hStages .ch button'])assert.ok(await seen(s),s);}],
+ ['暫停時放開手指不會射出去',SMALL,async pg=>{await enter(pg);await G(pg,()=>window.__proto._start(1));await pg.mouse.move(195,500);await pg.mouse.down();await pg.mouse.move(200,300);await pg.keyboard.press('Escape');await pg.mouse.up();
+   assert.equal(await G(pg,()=>window.__proto.S.fired),0);}],
 ]);

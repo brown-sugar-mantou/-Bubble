@@ -10,7 +10,7 @@ function serve(){return new Promise(r=>{const s=http.createServer((q,a)=>{const 
 async function run(scenes,width=3){
   const s=await serve(),base='http://127.0.0.1:'+s.address().port+'/',b=await chromium.launch(),only=process.argv[2];let bad=0,q=scenes.filter(x=>!only||x[0].includes(only));const total=q.length;q=q.slice();
   await Promise.all([...Array(width)].map(async()=>{for(let x;(x=q.shift());){const [name,dev,fn,o={}]=x,ctx=await b.newContext(dev),pg=await ctx.newPage(),errs=[],t0=Date.now();
-    pg.setDefaultTimeout(15000);pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept());
+    pg.setDefaultTimeout(+process.env.T||15000);pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept());
     pg.on('response',r=>{if(r.status()>=400)errs.push(r.status()+' '+r.url());});
     try{if(o.init)await pg.addInitScript(o.init);await pg.goto(base+(o.query||''));await pg.waitForFunction(()=>window.__proto);await fn(pg);if(errs.length)throw new Error('頁面錯誤：'+errs.join('；'));console.log('ok  ',name,((Date.now()-t0)/1000).toFixed(0)+'s');}
     catch(e){bad++;console.log('FAIL',name,String(e.message).split('\n').slice(0,3).join(' ')+(errs.length?' ['+errs.join('；')+']':''));if(process.env.SHOT)await pg.screenshot({path:process.env.SHOT+'/fail_'+bad+'.png'}).catch(()=>{});}

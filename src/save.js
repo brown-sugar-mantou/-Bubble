@@ -9,11 +9,23 @@ let P=defaultProg(),localOK=false;
 // 舊版遊戲的存檔不搬移，直接清掉
 const OLD_SAVE_KEYS=['bubble_incremental_save_v3','bubble_incremental_save_v2','bubble_incremental_phase1_save_v1'];
 function clearOldSaves(){for(const k of OLD_SAVE_KEYS)try{localStorage.removeItem(k);}catch(e){}}
-// 存檔內容缺欄位或型別不對時，用預設值補，其他欄位照留
-function repair(o){const d=defaultProg(),kind=v=>Array.isArray(v)?'array':v===null?'null':typeof v;if(kind(o)!=='object')return d;
-  const out=Object.assign({},d,o);for(const k in d)if(kind(out[k])!==kind(d[k]))out[k]=d[k];
-  out.owned=Object.assign({},d.owned,out.owned);
-  out.bps=out.bps.filter(b=>b&&Array.isArray(b.holes)&&b.holes.length&&b.holes.every(h=>h&&HT[h.t])&&Array.isArray(b.pegs)&&(!b.parts||Array.isArray(b.parts)&&b.parts.every(q=>q&&PT[q.t])));
+// 讀存檔時逐項檢查：缺的、壞的用預設值補，好的照留（壞掉的存檔不能讓遊戲打不開）
+function repair(o){const d=defaultProg(),isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v),own=(m,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(m,k);if(!isO(o))return d;
+  const num=(v,def,lo=0,hi=1e12)=>{if(v===null||v===''||typeof v==='boolean'||typeof v==='object')return def;v=Math.floor(Number(v));return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):def;};
+  // 編號→數字的表（星數、Boss、每日最高分）：編號要是正整數，數字夾在範圍內
+  const nums=(m,hi)=>{const r={};if(isO(m))for(const k in m)if(/^[1-9]\d*$/.test(k)){const v=num(m[k],0,0,hi);if(v>0)r[k]=v;}return r;};
+  const named=(m,def,keys,lo)=>{const r=Object.assign({},def);if(isO(m))for(const k of keys)if(k in m)r[k]=num(m[k],def[k]||lo,lo,999);return r;};
+  const at=(x,T)=>isO(x)&&Number.isFinite(x.x)&&Number.isFinite(x.y)&&x.x>0&&x.x<W&&x.y>0&&x.y<H&&(!T||own(T,x.t));
+  const out=Object.assign({},d,o);
+  for(const k of ['coins','bonusStars','pearls','t'])out[k]=num(o[k],0,0,1e15);out.dayOff=num(o.dayOff,0,0,9999);out.v=num(o.v,1,1,9);
+  out.stars=nums(o.stars,3);out.hstars=nums(o.hstars,3);out.bossKills=nums(o.bossKills,1);
+  out.owned=named(o.owned,d.owned,HT_ALL.concat(PT_ALL),0);out.lv=named(o.lv,d.lv,HT_ALL.concat(PT_ALL),1);
+  out.tut=o.tut==null?null:num(o.tut,0,0,1);if(!own(SPEEDS,o.spd))delete out.spd;
+  out.pb={};if(isO(o.pb))for(const k in o.pb)if(o.pb[k])out.pb[k]=1;
+  const ab=isO(o.abyss)?o.abyss:{},dy=isO(o.daily)?o.daily:{};out.abyss={best:num(ab.best,100,100),cp:num(ab.cp,101,101)};
+  out.daily={last:num(dy.last,0),done:num(dy.done,0),streak:num(dy.streak,0),best:nums(dy.best,1e12)};if(dy.clears)out.daily.clears=num(dy.clears,0);
+  out.bps=(Array.isArray(o.bps)?o.bps:[]).filter(isO).map(b=>{const L=(v,T)=>(Array.isArray(v)?v:[]).filter(x=>at(x,T));
+    return Object.assign({},b,{holes:L(b.holes,HT),pegs:L(b.pegs),parts:L(b.parts,PT).map(q=>Object.assign({},q,{a:Number.isFinite(q.a)?q.a:0})),last:num(b.last,0)});}).filter(b=>b.holes.length);
   if(!out.bps.length)out.bps=d.bps;return out;}
 clearOldSaves();
 try{const raw=localStorage.getItem(SAVE_KEY);localOK=true;if(raw)P=repair(JSON.parse(raw));}catch(e){}

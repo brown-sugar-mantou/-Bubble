@@ -19,18 +19,19 @@ const TUT_STEPS=[
   ok:b=>b.id==='pauseBtn'||b.textContent==='繼續',enter:()=>{TUT.sawPause=false;}},
  {n:4,txt:'射擊學會了！接下來去改造你的彈珠台，按「<b>下一步</b>」。',target:()=>elP(findBtn(b=>b.textContent==='下一步：機台工坊')),done:()=>false,
   ok:b=>b.textContent==='下一步：機台工坊',
-  enter:()=>{S.state='end';S.marbles=[];S.spawnQ=[];S.proj=[];showOver('新手關：射擊完成！','你學會了：射泡泡、消 3 顆變彈珠、彈珠落洞得分、暫停。',[['下一步：機台工坊',()=>{hideOver();openWorkshop(0);tutGo();}]]);}},
+  enter:()=>{S.paused=false;S.state='end';S.marbles=[];S.spawnQ=[];S.proj=[];showOver('新手關：射擊完成！','你學會了：射泡泡、消 3 顆變彈珠、彈珠落洞得分、暫停。',[['下一步：機台工坊',()=>{hideOver();openWorkshop(0);tutGo();}]]);}},
  {n:5,txt:'這是<b>機台工坊</b>！用手指按住我指的<b>洞口</b>，拖到<b>發光圈圈</b>裡再放開。',
   target:()=>{const h=E&&E.bp.holes[0];if(!h)return null;const d=TUT.dest;return Math.hypot(h.x-d[0],h.y-d[1])<26?cvP(d[0],d[1],HR+10):cvP(h.x,h.y,HR+8);},
   ring2:()=>cvP(TUT.dest[0],TUT.dest[1],HR+10),
-  enter:()=>{TUT.dest=TUT_DEST.find(d=>!validAt('hole',0,d[0],d[1],HR,E.bp))||TUT_DEST[0];},
+  enter:()=>{const h=E.bp.holes[0];TUT.dest=TUT_DEST.find(d=>Math.hypot(h.x-d[0],h.y-d[1])>40&&!validAt('hole',0,d[0],d[1],HR,E.bp))||TUT_DEST[0];},
   done:()=>{const h=E&&E.bp.holes[0];return h&&E.dirty&&Math.hypot(h.x-TUT.dest[0],h.y-TUT.dest[1])<26&&!E.drag;},
   nudge:()=>{const h=E&&E.bp.holes[0];return E&&E.dirty&&!E.drag&&h&&Math.hypot(h.x-TUT.dest[0],h.y-TUT.dest[1])>=26?'差一點！把洞口拖進<b>發光圈圈</b>裡喔～':'';}},
  {n:5,txt:'改過機台要先<b>試跑</b>，確認彈珠掉得進洞。按「<b>試跑 20 顆</b>」。',target:()=>elP($('edTrial')),done:()=>E&&E.trialOK,ok:b=>b.id==='edTrial'},
- {n:5,txt:'試跑過了！按「<b>存檔</b>」把這張藍圖存起來。',target:()=>elP($('edSave')),done:()=>E&&!E.dirty,ok:b=>b.id==='edSave'},
+ {n:5,txt:'試跑過了！按「<b>存檔</b>」把這張藍圖存起來。',target:()=>elP($(E&&E.trialOK?'edSave':'edTrial')),done:()=>E&&!E.dirty,ok:b=>b.id===(E&&E.trialOK?'edSave':'edTrial'),
+  nudge:()=>E&&!E.trialOK?'機台又改過了，要再按一次「<b>試跑 20 顆</b>」，跑完才能存檔。':''},
  {n:6,txt:'送你 <b>🪙 300</b>！按「<b>升級</b>」把 100 分洞升到 Lv2，洞口分數會變高。',
   target:()=>elP(findBtn(b=>b.textContent.startsWith('升級'))),done:()=>(P.lv.p100||1)>=2,ok:b=>b.textContent.startsWith('升級'),
-  enter:()=>{P.coins+=300;persist();showPanel('shop');}},
+  enter:()=>{if((P.lv.p100||1)<2)P.coins=Math.max(P.coins,300);persist();showPanel('shop');}},
  {n:7,txt:'都學會了！跟著我：按「返回」→ 選<b>第 1 關</b> → 選藍圖開始。分數越高星星越多：★、★★、★★★！',done:()=>false,
   target:()=>curPanel==='shop'?elP($('sBack')):curPanel==='hub'?elP(findBtn(b=>b.parentNode&&b.parentNode.id==='hStages'&&/^1(?!\d)/.test(b.textContent))):curPanel==='pick'?elP(document.querySelector('#pList .card')):null,
   ok:b=>b.id==='sBack'||(curPanel==='hub'&&b.parentNode&&b.parentNode.id==='hStages'&&/^1(?!\d)/.test(b.textContent))||b.classList.contains('card')},
@@ -52,7 +53,7 @@ function placeRing(el,p){if(!p){el.style.display='none';return;}el.style.display
 function tutPoll(dt){if(!TUT)return;
   const st=TUT_STEPS[TUT.i],c=$('coach'),fy=$('fairy');TUT.t+=dt;if(S.paused)TUT.sawPause=true;if(TUT.msgT>0)TUT.msgT-=dt;
   // 做對了：先說「做得好！」0.9 秒，期間全部鎖住，再進下一步
-  if(TUT.ok>0){TUT.ok-=dt;if(TUT.ok<=0){tutGo();return;}}
+  if(TUT.ok>0){if(!S.paused)TUT.ok-=dt;if(TUT.ok<=0){tutGo();return;}}
   else if(st.done()&&TUT.t>0.4){if(st.watch&&!TUT.go){TUT.wait=true;}else{TUT.ok=0.9;TUT.wait=false;}}
   let p=st.target?st.target():null;if(p)TUT.last=p;else p=TUT.last;
   const nd=st.nudge?st.nudge():'';
