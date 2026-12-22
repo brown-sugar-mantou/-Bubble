@@ -47,6 +47,9 @@ button.wide{width:100%;margin-bottom:8px}
 #home .h1b,#home .h2b,#home .h3b{animation:fBob 3s ease-in-out infinite}#home .h2b{animation-delay:-1s}#home .h3b{animation-delay:-2s}
 .gnd{width:180px;height:42px;border-radius:50%;background:radial-gradient(#1a0d05aa,#1a0d0500 70%)}.g1{left:12px;bottom:21.6%}.g2{left:178px;bottom:21.8%}
 #home #hGo{left:62px;bottom:8%}
+#home.g #hGo{bottom:12.5%}#home.g .hc{bottom:27%}#home.g .hp{bottom:27.3%}#home.g .g1{bottom:25%}#home.g .g2{bottom:25.2%}
+#home #hGoogle{left:64px;bottom:5.5%;width:232px;height:44px;border-radius:22px;background:#fff!important;border:1px solid #747775;color:#1f1f1f;text-shadow:none;align-items:center;justify-content:center;gap:10px;font-size:15px}
+#home #hGoogle:disabled{opacity:.6}#home #hWho{left:0;right:0;bottom:2%;text-align:center;font-size:13px;color:var(--lt);text-shadow:0 1px 3px #000}
 /* 關卡地圖 */
 #hub{background:#2f7f88;isolation:isolate}
 #hScroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch}

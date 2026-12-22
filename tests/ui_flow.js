@@ -26,6 +26,13 @@ async function tutorial(pg){
 const finish=(pg,k)=>G(pg,k=>{const S=window.__proto.S;S.score=Math.round(S.target*k)+5;S.shots=0;},k).then(()=>pg.waitForSelector('#over',{state:'visible'}));
 const btn=(pg,n)=>G(pg,n=>{const b=[...document.querySelectorAll('#hStages > .node')][n-1];return {dis:b.disabled,txt:b.innerText.replace(/\s+/g,'')};},n);
 const hub=pg=>G(pg,()=>window.__proto.showPanel('hub'));
+const until=async f=>{for(let i=0;i<100;i++){if(f())return;await new Promise(r=>setTimeout(r,100));}throw new Error('等不到：'+f);};
+const login=async pg=>{await pg.waitForFunction(()=>AUTH.fb&&!AUTH.busy);await pg.click('#hGoogle');};
+// 假的 Firebase：cloud＝雲端原有的進度，stars／coins＝這台的進度
+async function fake(pg,cloud,stars,coins,tut=1){const C={doc:cloud?{json:JSON.stringify(Object.assign({v:2,t:1000},cloud)),t:1000}:null,sets:0,uid:'u1',fail:false};
+  await pg.exposeFunction('fbLoad',()=>{if(C.fail)throw new Error('offline');return C.doc;});await pg.exposeFunction('fbSave',(json,t,base)=>{if(C.fail)throw new Error('offline');if(C.doc&&C.doc.t!==base)return C.doc;C.doc={json,t};C.sets++;return null;});await pg.exposeFunction('fbUid',()=>C.uid);
+  await pg.route('**/vendor/firebase/bridge.js',r=>r.fulfill({contentType:'text/javascript',body:`let cb,u=localStorage.fakeU?{uid:localStorage.fakeU,name:'小明'}:null;export const watch=f=>{cb=f;setTimeout(()=>f(u));};export const signIn=async()=>{localStorage.fakeU=await fbUid();u={uid:localStorage.fakeU,name:'小明'};cb(u);};export const logOut=async()=>{delete localStorage.fakeU;cb(null);};export const load=()=>fbLoad();export const save=(uid,j,t,b)=>fbSave(j,t,b);`}));
+  await G(pg,([s,c,k])=>{const P=window.__proto.P;P.stars=s;P.coins=c;P.tut=k;if(k)persist();},[stars,coins,tut]);await pg.reload();await pg.waitForFunction(()=>window.__proto);return C;}
 run([
  ['新手關（手機）',PHONE,tutorial],
  ['新手關（電腦）',DESK,tutorial],
@@ -131,4 +138,18 @@ run([
  ['工坊面板不會蓋到桌面',SMALL,async pg=>{await enter(pg);await G(pg,()=>{const P=window.__proto.P;P.bonusStars=300;for(const k of [...HT_ALL,...PT_ALL])P.owned[k]=1;for(let i=1;i<=69;i++)P.stars[i]=2;window.openWorkshop(0,68);});
    const r=await G(pg,()=>{const b=document.getElementById('ed').getBoundingClientRect(),c=document.getElementById('edCancel').getBoundingClientRect();return {b:b.bottom,c:c.bottom,z:cvP(0,ZONE.top).y};});assert.ok(r.b<=r.z+1&&r.c<=r.b,JSON.stringify(r));
    await pg.click('#edInv button >> nth=-1',{trial:true}).catch(()=>{});assert.ok(await G(pg,()=>{const v=document.getElementById('edInv');v.scrollLeft=999;return v.scrollLeft>0;}),'背包可以左右滑');}],
+ // ---- Google 登入（假的 Firebase，雲端資料放在測試這邊）----
+ ['Google：第一次登入把這台的進度存上去，之後自動存',SMALL,async pg=>{const C=await fake(pg,null,{1:3},500);await login(pg);await until(()=>C.doc&&C.sets===1);assert.equal(JSON.parse(C.doc.json).coins,500);assert.match(await pg.textContent('#hWho'),/小明.*已登入/);
+   await G(pg,()=>{window.__proto.P.coins=777;persist();});await until(()=>C.sets===2);assert.equal(JSON.parse(C.doc.json).coins,777);await pg.reload();await pg.waitForFunction(()=>AUTH.ready);assert.equal(await pg.isVisible('#over'),false,'同一份進度不要再問');assert.equal(C.sets,2);},{home:true}],
+ ['Google：新裝置登入就接回進度',SMALL,async pg=>{const C=await fake(pg,{stars:{1:3,2:2},coins:888,tut:1},{},0,0);await login(pg);await pg.waitForFunction(()=>window.__proto.P.coins===888&&AUTH.ready);await pg.click('#hGo');assert.equal(await pg.isVisible('#hub'),true);assert.equal(await G(pg,()=>window.__proto.TUT),null);assert.equal(C.sets,0);},{home:true}],
+ ['Google：兩邊都有進度要先問',SMALL,async pg=>{const C=await fake(pg,{stars:{1:3,2:2},coins:888,tut:1},{1:1},50);await login(pg);await pg.waitForSelector('#over',{state:'visible'});assert.equal(await pg.textContent('#ovT'),'要用哪一份進度？');assert.equal(C.sets,0,'還沒選之前不能寫');assert.equal(await G(pg,()=>window.__proto.P.coins),50);
+   await pg.click('#ovBtns button:has-text("用這台的")');await until(()=>C.sets===1);assert.equal(JSON.parse(C.doc.json).coins,50);
+   // 別台裝置後來又存了一次：這台再存就要問，不能蓋掉
+   C.doc={json:JSON.stringify({v:2,tut:1,coins:999,stars:{1:3},t:9e12}),t:9e12};await G(pg,()=>{window.__proto.P.coins=60;persist();});await pg.waitForSelector('#over',{state:'visible'});assert.equal(JSON.parse(C.doc.json).coins,999);
+   await pg.click('#ovBtns button:has-text("用雲端的")');assert.equal(await G(pg,()=>window.__proto.P.coins),999);},{home:true}],
+ ['Google：登出後換帳號，不會把別人的進度存進去',SMALL,async pg=>{const C=await fake(pg,null,{1:3},500);await login(pg);await until(()=>C.sets===1);await pg.click('#hGo');await pg.click('#hSet');await pg.click('#tOut');await pg.waitForFunction(()=>!AUTH.user);C.uid='u2';C.doc=null;await pg.click('#tOut');await pg.waitForSelector('#over',{state:'visible'});assert.equal(await pg.textContent('#ovT'),'這個帳號還沒有進度');assert.equal(C.doc,null);
+   await pg.click('#ovBtns button:has-text("從頭開始")');await until(()=>C.doc);assert.equal(JSON.parse(C.doc.json).coins,0);},{home:true}],
+ ['Google：存不上去時照樣能玩',SMALL,async pg=>{const C=await fake(pg,null,{1:3},500);C.fail=true;await login(pg);await pg.waitForFunction(()=>/暫時存不到雲端/.test(document.getElementById('hWho').textContent+AUTH.err));await pg.click('#hGo');assert.equal(await pg.isVisible('#hub'),true);C.fail=false;await G(pg,()=>resync());await until(()=>C.sets===1);},{home:true}],
+ ['Google：真的 Firebase 程式載得起來',SMALL,async pg=>{await pg.waitForFunction(()=>AUTH.on&&AUTH.fb&&!document.getElementById('hGoogle').disabled);assert.equal(await pg.isVisible('#hGoogle'),true);},{home:true}],
+ ['Google：claude.ai 的連結不顯示登入',SMALL,async pg=>{await pg.waitForTimeout(300);assert.equal(await pg.isVisible('#hGoogle'),false);assert.equal(await G(pg,()=>AUTH.on),false);},{home:true,init:()=>{window.claude={};}}],
 ]);

@@ -1,0 +1,8 @@
+    // Jia Bubble：每個人只能讀寫自己的存檔
+    match /jiaBubble/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['json', 't'])
+        && request.resource.data.json is string && request.resource.data.json.size() < 200000
+        && request.resource.data.t is number;
+    }
