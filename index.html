@@ -18,23 +18,26 @@
 <div id="ui">
   <!-- 主選單 -->
   <div id="hub" class="panel full">
-    <h1>泡泡彈珠合體</h1>
-    <div class="bar" style="margin:6px 0"><span class="chip" id="hCoins"></span><span class="chip" id="hStars"></span></div>
+    <div id="hTop">
+      <h1>泡泡彈珠合體</h1>
+      <div class="bar" style="margin:6px 0"><span class="chip" id="hCoins"></span><span class="chip" id="hStars"></span></div>
+      <div class="bar">
+        <button class="sec" id="hWork" style="flex:1"></button>
+        <button class="sec" id="hShop" style="flex:1">商店</button>
+      </div>
+    </div>
     <div class="next" id="hNext"></div>
     <h3>選關卡</h3>
     <div class="grid" id="hStages"></div>
-    <div class="bar" style="margin-top:14px">
-      <button class="sec" id="hWork" style="flex:1"></button>
-      <button class="sec" id="hShop" style="flex:1">商店</button>
-    </div>
     <h3>已解鎖</h3>
     <div class="muted" id="hFeat"></div>
-    <h3>測試用</h3>
-    <div class="bar">
+    <h3>⚙️ 設定</h3>
+    <div class="bar"><button class="ghost" id="tSpd"></button></div>
+    <div class="bar" id="dbg" style="display:none;margin-top:10px">
+      <b style="width:100%;text-align:center">測試用</b>
       <button class="ghost" id="tCheat">+500 金幣、+5 星</button>
       <button class="ghost" id="tSkip">測試：直接打完 100 關（+30 珍珠）</button>
       <button class="ghost" id="tDay">測試：換到明天</button>
-      <button class="ghost" id="tSpd">彈珠速度：慢一點</button>
       <button class="ghost" id="tTut">重看新手關</button>
       <button class="ghost" id="tReset">重置進度</button>
     </div>

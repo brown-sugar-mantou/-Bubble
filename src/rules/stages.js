@@ -20,7 +20,7 @@ function traitOf0(n){if(n>100)return isBoss(n)?'none':TRAIT_LATE[hashN(n)%TRAIT_
 const TRAIT_LATE=['flicker','heavy','windR','smallHole','highOnly','windL','springFest','bigHole'];
 let TR='none',FL={t:0},GUST=0;
 // ===== 100 關＋Boss =====
-const MAX_STAGE=100,OPEN_STAGE=20;const openMax=()=>P&&(P.bossKills||{})[100]?100:OPEN_STAGE; // 原型測試版只開放 1–20 關
+const MAX_STAGE=100;
 const isBoss=n=>n%10===0;
 const chapterOf=n=>Math.ceil(n/10);
 const BOSSES=[['寄居蟹','🦀','#e07a5f'],['章魚','🐙','#c77dba'],['河豚','🐡','#e8b84a'],['魷魚','🦑','#e89a9a'],['龍蝦','🦞','#d9553e'],

@@ -10,6 +10,8 @@ cv.addEventListener('pointerup',e=>{const q=pt(e);if(mode==='edit'){edUp();retur
   if(downAt&&Math.hypot(q.x-CANNON.x,q.y-CANNON.y)<40&&Math.hypot(downAt.x-CANNON.x,downAt.y-CANNON.y)<40){swap();aim=null;return;}
   aim=q;fire();if(e.pointerType!=='mouse')aim=null;});
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&mode==='play')aim=null;});
+// 網址加 ?debug=1 才看得到測試按鈕
+const DEBUG=/[?&]debug=1(&|$)/.test(location.search);if(DEBUG)$('dbg').style.display='flex';
 $('hShop').onclick=()=>showPanel('shop');$('sBack').onclick=()=>showPanel('hub');$('pBack').onclick=()=>showPanel('hub');
 $('hWork').onclick=()=>openWorkshop(0);
 $('edTrial').onclick=startTrial;$('edTrait').onchange=e=>{E.cst=+e.target.value;E.trait=E.cst?traitOf(E.cst):'none';applyLayout(E.bp,E.trait);E.trialOK=false;msg(E.cst?'對照第 '+E.cst+' 關：'+TRAITS[E.trait].name+'（'+TRAITS[E.trait].desc+'）':'自由試跑（無特性、無條件）');renderEd();};$('edSave').onclick=saveBp;
@@ -28,4 +30,4 @@ function loop(t){const dt=Math.min(0.033,(t-last)/1000);last=t;syncPauseBtn();ti
 idleBoard();applyLayout(P.bps[0]);resize();showPanel('hub');
 if(!P.tut)tutStart();
 requestAnimationFrame(loop);
-window.__proto={simRun,_startD:()=>{curBp=0;startStage(DAILY.ref);},get DAILY(){return DAILY},dailyOf,_start:(n,h)=>{curBp=0;HARD=!!h&&n<=100;startStage(n);},_end:w=>end("測試","",w),get P(){return P},get S(){return S},get mode(){return mode},get E(){return E},get TUT(){return TUT},_skipTut:()=>{if(TUT)tutFinish();P.tut=1;persist();hideOver();showPanel("hub");},_shoot:()=>{SIM={jit:0};botAim();SIM=null;fire();aim=null;},_shootAt:(x,y)=>{aim={x,y};fire();aim=null;},chooseBp,openWorkshop,autoFix,stageConds,checkCond,setHard:h=>{HARD=h;},defaultBp};
+window.__proto={simRun,_startD:()=>{curBp=0;startStage(DAILY.ref);},get DAILY(){return DAILY},dailyOf,_start:(n,h)=>{curBp=0;HARD=!!h&&n<=100;startStage(n);},_end:w=>end("測試","",w),get P(){return P},get S(){return S},get mode(){return mode},get E(){return E},get TUT(){return TUT},_skipTut:()=>{if(TUT)tutFinish();P.tut=1;persist();hideOver();showPanel("hub");},_shoot:()=>{SIM={jit:0};botAim();SIM=null;fire();aim=null;},_shootAt:(x,y)=>{aim={x,y};fire();aim=null;},chooseBp,openWorkshop,showPanel,autoFix,stageConds,checkCond,setHard:h=>{HARD=h;},defaultBp};

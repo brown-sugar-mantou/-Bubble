@@ -7,49 +7,48 @@ function condsHtml(bp,conds){return conds.map(c=>{const r=checkCond(bp,c);return
 let curPanel=null;
 function showPanel(id){curPanel=id;for(const p of ['hub','shop','pick','ed'])$(p).style.display=p===id?'block':'none';
   if(id==='hub'||id==='shop'||id==='pick'){mode='menu';E=null;idleBoard();applyLayout(P.bps[0]);}
-  if(id==='hub')renderHub();
+  if(id==='hub'){renderHub();scrollHub();}
   if(id==='shop')renderShop();}
 function hidePanels(){curPanel=null;for(const p of ['hub','shop','pick','ed'])$(p).style.display='none';}
+// 主選單的兩張大卡：開放了放最上面，還沒開放的放最下面
+function dailyCard(){const open=maxStage()>=30,dd=dailyOf(),R=DAILY_RULES[dd.rule],h=document.createElement('div');h.className='ch';h.textContent='📅 每日挑戰（第 30 關之後）';
+   const b=document.createElement('button');b.className='card daily';b.style.gridColumn='1 / -1';
+   if(open){const done=P.daily.done===dd.key;b.innerHTML='<b>'+dd.label+'：'+R.icon+' '+R.name+(done?'　✅ 今天完成了':'')+'</b><br><small>'+R.desc+'・連續 '+(P.daily.last===dd.key||P.daily.last===dayKey(-1)?P.daily.streak:0)+' 天・今日最高 '+(P.daily.best[dd.key]||0)+'</small>';b.onclick=()=>chooseBp(0,false,true);}
+   else{b.disabled=true;b.innerHTML='🔒 打完第 30 關後開放<br><small>每天一條特殊規則，第一次過關送 🦪；連續 7 天加送</small>';}
+   
+  return [{open,els:[h,b]}];}
+function abyssCard(){const done=!!(P.bossKills||{})[100],h=document.createElement('div');h.className='ch';h.textContent='🌊 無盡深淵（100 關之後）';
+   const b=document.createElement('button');b.className='card abyss';b.style.gridColumn='1 / -1';
+   if(done){b.innerHTML='<b>從第 '+P.abyss.cp+' 層出發</b><br><small>最深紀錄：'+(P.abyss.best>100?'第 '+P.abyss.best+' 層':'還沒有')+'・🦪 珍珠 '+P.pearls+'・計分類等級上限 Lv'+(2+kills())+'</small>';b.onclick=()=>chooseBp(P.abyss.cp);}
+   else{b.disabled=true;b.innerHTML='🔒 打倒第 100 關的 🐉 海龍王後開放<br><small>一層比一層難，看你能潛多深</small>';}
+   
+  return [{open:done,els:[h,b]}];}
+// 打開主選單時，捲到目前打到的那一章
+function scrollHub(){const SB=hubHard?P.hstars:P.stars;let n=1;while(n<MAX_STAGE&&SB[n]>0)n++;const c=document.querySelector('#hStages [data-ch="'+chapterOf(n)+'"]'),H=$('hub');H.scrollTop=chapterOf(n)>1&&c?Math.max(0,c.offsetTop-$('hTop').offsetHeight-6):0;}
 function renderHub(){HARD=false;DAILY=null;$('tSpd').textContent='彈珠速度：'+SPD().name+'（點一下切換）';
   const ts=totalStars();$('hCoins').textContent='🪙 '+P.coins;$('hStars').textContent='⭐ '+ts;
   const nx=FEAT.find(f=>f.s>ts);
   if(nx){const prev=[...FEAT].reverse().find(f=>f.s<=ts),base=prev?prev.s:0;
     $('hNext').innerHTML='下一個解鎖：<b>⭐ '+nx.s+'</b> → '+nx.txt+'<div class="prog"><i style="width:'+Math.round((ts-base)/(nx.s-base)*100)+'%"></i></div>';}
   else $('hNext').textContent='全部功能都解鎖了！';
-  const g=$('hStages');g.innerHTML='';const ms=maxStage();const beat100=!!(P.bossKills||{})[100];if(!beat100)hubHard=false;
+  const g=$('hStages');g.innerHTML='';const beat100=!!(P.bossKills||{})[100];if(!beat100)hubHard=false;
   if(beat100){const sw=document.createElement('div');sw.className='ch';sw.style.display='flex';sw.style.gap='8px';
     for(const [lab,v] of [['一般模式',false],['🔥 困難模式',true]]){const b=document.createElement('button');b.textContent=lab;b.className=hubHard===v?'':'ghost';b.style.flex='1';b.onclick=()=>{hubHard=v;renderHub();};sw.appendChild(b);}
     g.appendChild(sw);}
-  if(hubHard){const tot=Object.values(P.hstars).reduce((a,b)=>a+b,0),h0=document.createElement('div');h0.className='ch muted';h0.style.fontWeight='500';
-    h0.textContent='金色星 🌟 '+tot+'（每 10 顆 → 🦪 +2）・目標 ×1.5、多 1 條藍圖條件、Boss HP ×1.5 且招式全開';g.appendChild(h0);
-    HARD=true;
-    for(let n=1;n<=100;n++){if(n%10===1){const h=document.createElement('div');h.className='ch';h.textContent='第 '+chapterOf(n)+' 章・Boss：'+bossDef(n+9).emo+' '+bossDef(n+9).name;g.appendChild(h);}
-      const b=document.createElement('button'),st=P.hstars[n]||0,bs=isBoss(n);b.className=(st?'ghost':'')+(bs?' boss':'');
-      b.innerHTML=(bs?bossDef(n).emo:n+(traitOf(n)==='none'?'':TRAITS[traitOf(n)].icon))+'<small>'+(bs?'BOSS ':'')+(st?'🌟'.repeat(st):'新')+'</small>';b.onclick=()=>chooseBp(n,true);
-      if(!gateOK(n,true)){b.disabled=true;b.innerHTML=bossDef(n).emo+'<small>🔒 🌟'+chStars(n,true)+'/'+GATE+'</small>';}g.appendChild(b);}
-    HARD=false;}
-  else{
-  const shown=openMax(); // 測試版：1–20 關全部直接開放，不用照順序解鎖
-  for(let n=1;n<=shown;n++){
-    if(n%10===1){const h=document.createElement('div');h.className='ch';const bd=bossDef(n+9);h.textContent='第 '+chapterOf(n)+' 章・Boss：'+bd.emo+' '+bd.name;g.appendChild(h);}
-    const b=document.createElement('button');const st=P.stars[n]||0,bs=isBoss(n);
-    if(n>shown){b.disabled=true;b.innerHTML=(bs?bossDef(n).emo:'🔒')+'<small>'+n+'</small>';}
-    else{b.className=(st?'ghost':'')+(bs?' boss':'');b.innerHTML=(bs?bossDef(n).emo:n+(traitOf(n)==='none'?'':TRAITS[traitOf(n)].icon))+'<small>'+(bs?'BOSS ':'')+(st?'★'.repeat(st)+'☆'.repeat(3-st):'新')+'</small>';b.onclick=()=>chooseBp(n);
-      if(!gateOK(n)){b.disabled=true;b.className='boss';b.innerHTML=bossDef(n).emo+'<small>🔒 ★'+chStars(n)+'/'+GATE+'</small>';b.title='同章前 9 關湊滿 '+GATE+' 顆星才能挑戰 Boss';}}
+  const cards=dailyCard().concat(abyssCard());cards.filter(c=>c.open).forEach(c=>c.els.forEach(e=>g.appendChild(e)));
+  const h=hubHard,info=document.createElement('div');info.className='ch muted';info.style.fontWeight='500';
+  info.textContent=h?'金色星 🌟 '+Object.values(P.hstars).reduce((a,b)=>a+b,0)+'（每 10 顆 → 🦪 +2）・目標 ×1.5、多 1 條藍圖條件、Boss HP ×1.5 且招式全開'
+    :'過關（★）就開下一關；Boss 關要同章前 9 關湊滿 '+GATE+' 顆星。★★ 是目標的 '+STAR2+' 倍、★★★ 是 '+STAR3+' 倍';g.appendChild(info);
+  HARD=h;const SB=h?P.hstars:P.stars,on1=h?'🌟':'★',off=h?'':'☆';
+  for(let n=1;n<=MAX_STAGE;n++){const bs=isBoss(n),bd=bs?bossDef(n):null,st=SB[n]||0;
+    if(n%10===1){const c=document.createElement('div'),cb=bossDef(n+9);c.className='ch';c.textContent='第 '+chapterOf(n)+' 章・Boss：'+cb.emo+' '+cb.name;c.dataset.ch=chapterOf(n);g.appendChild(c);}
+    const b=document.createElement('button');
+    if(stageOpen(n,h)){b.className=(st?'ghost':'')+(bs?' boss':'');b.innerHTML=(bs?bd.emo:n+(traitOf(n)==='none'?'':TRAITS[traitOf(n)].icon))+'<small>'+(bs?'BOSS ':'')+(st?on1.repeat(st)+off.repeat(3-st):'新')+'</small>';b.onclick=()=>chooseBp(n,h);}
+    else{b.disabled=true;if(bs)b.className='boss';const gate=bs&&!gateOK(n,h);
+      b.innerHTML=(bs?bd.emo:'🔒')+'<small>'+(gate?'🔒 '+on1+chStars(n,h)+'/'+GATE:bs?'🔒 BOSS':n)+'</small>';if(gate)b.title='同章前 9 關湊滿 '+GATE+' 顆星才能挑戰 Boss';}
     g.appendChild(b);}
-  if(ms>=OPEN_STAGE){const h=document.createElement('div');h.className='ch';h.textContent='🏆 測試版 1–20 關全破！第 21–100 關之後開放';g.appendChild(h);}
-  else{const h=document.createElement('div');h.className='ch muted';h.style.fontWeight='500';h.textContent='測試版：第 1–20 關全部開放；Boss 關要同章前 9 關湊滿 15 顆星。分數越高星越多：★ 過關、★★ 1.6 倍、★★★ 2.5 倍';g.appendChild(h);}
-  }
-  {const open=maxStage()>=30,dd=dailyOf(),R=DAILY_RULES[dd.rule],h=document.createElement('div');h.className='ch';h.textContent='📅 每日挑戰（第 30 關之後）';g.appendChild(h);
-   const b=document.createElement('button');b.className='card daily';b.style.gridColumn='1 / -1';
-   if(open){const done=P.daily.done===dd.key;b.innerHTML='<b>'+dd.label+'：'+R.icon+' '+R.name+(done?'　✅ 今天完成了':'')+'</b><br><small>'+R.desc+'・連續 '+(P.daily.last===dd.key||P.daily.last===dayKey(-1)?P.daily.streak:0)+' 天・今日最高 '+(P.daily.best[dd.key]||0)+'</small>';b.onclick=()=>chooseBp(0,false,true);}
-   else{b.disabled=true;b.innerHTML='🔒 打完第 30 關後開放<br><small>每天一條特殊規則，第一次過關送 🦪；連續 7 天加送</small>';}
-   g.appendChild(b);}
-  {const done=!!(P.bossKills||{})[100],h=document.createElement('div');h.className='ch';h.textContent='🌊 無盡深淵（100 關之後）';g.appendChild(h);
-   const b=document.createElement('button');b.className='card abyss';b.style.gridColumn='1 / -1';
-   if(done){b.innerHTML='<b>從第 '+P.abyss.cp+' 層出發</b><br><small>最深紀錄：'+(P.abyss.best>100?'第 '+P.abyss.best+' 層':'還沒有')+'・🦪 珍珠 '+P.pearls+'・計分類等級上限 Lv'+(2+kills())+'</small>';b.onclick=()=>chooseBp(P.abyss.cp);}
-   else{b.disabled=true;b.innerHTML='🔒 打倒第 100 關的 🐉 海龍王後開放<br><small>測試版可用下方「測試：直接打完 100 關」</small>';}
-   g.appendChild(b);}
+  HARD=false;
+  cards.filter(c=>!c.open).forEach(c=>c.els.forEach(e=>g.appendChild(e)));
   const w=$('hWork');w.disabled=!has('workshop');w.textContent=has('workshop')?'機台工坊':'機台工坊（⭐2 解鎖）';
   const on=FEAT.filter(f=>has(f.id));$('hFeat').textContent=on.length?on.map(f=>f.txt).join('、'):'還沒有。過關拿星星就會陸續解鎖。';
   ON_SAVED();

@@ -6,7 +6,17 @@ function defaultProg(){return {v:2,t:0,tut:0,coins:0,bonusStars:0,stars:{},owned
 const SAVE_KEY='bubblePin.v1';
 let ON_SAVED=null; // 存檔後通知畫面（main.js 設定）
 let P=defaultProg(),localOK=false;
-try{const raw=localStorage.getItem(SAVE_KEY);localOK=true;if(raw)P=Object.assign(defaultProg(),JSON.parse(raw));}catch(e){}
+// 舊版遊戲的存檔不搬移，直接清掉
+const OLD_SAVE_KEYS=['bubble_incremental_save_v3','bubble_incremental_save_v2','bubble_incremental_phase1_save_v1'];
+function clearOldSaves(){for(const k of OLD_SAVE_KEYS)try{localStorage.removeItem(k);}catch(e){}}
+// 存檔內容缺欄位或型別不對時，用預設值補，其他欄位照留
+function repair(o){const d=defaultProg(),kind=v=>Array.isArray(v)?'array':v===null?'null':typeof v;if(kind(o)!=='object')return d;
+  const out=Object.assign({},d,o);for(const k in d)if(kind(out[k])!==kind(d[k]))out[k]=d[k];
+  out.owned=Object.assign({},d.owned,out.owned);
+  out.bps=out.bps.filter(b=>b&&Array.isArray(b.holes)&&b.holes.length&&b.holes.every(h=>h&&HT[h.t])&&Array.isArray(b.pegs)&&(!b.parts||Array.isArray(b.parts)&&b.parts.every(q=>q&&PT[q.t])));
+  if(!out.bps.length)out.bps=d.bps;return out;}
+clearOldSaves();
+try{const raw=localStorage.getItem(SAVE_KEY);localOK=true;if(raw)P=repair(JSON.parse(raw));}catch(e){}
 function persist(){P.t=Date.now();
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(P));localOK=true;}catch(e){localOK=false;}
   if(ON_SAVED)ON_SAVED();}

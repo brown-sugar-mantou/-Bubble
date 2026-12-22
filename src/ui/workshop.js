@@ -16,7 +16,7 @@ function renderEd(){
   for(let k=0;k<3;k++){const b=document.createElement('button');b.textContent='藍圖 '+(k+1);b.className=k===E.i?'':'ghost';b.style.cssText='padding:4px 8px;min-height:34px;font-size:12px';
     if(k>=bpSlots()){b.disabled=true;b.textContent='🔒 '+(k+1);}else b.onclick=()=>{if(k===E.i)return;if(E.dirty&&!confirm('還沒存檔，要切換嗎？'))return;openWorkshop(k);};tabs.appendChild(b);}
   $('edCount').textContent='洞 '+E.bp.holes.length+'/'+holeCap()+'・零件 '+E.bp.parts.length+'/'+partCap()+'・釘 '+E.bp.pegs.length+'/'+PEG_CAP+(has('pegs')?'':'（⭐8 可編輯釘子）');
-  const sel=$('edTrait');sel.innerHTML='';const top=OPEN_STAGE;
+  const sel=$('edTrait');sel.innerHTML='';const top=Math.max(E.cst,Math.min(MAX_STAGE,maxStage()+1));
   for(let k=0;k<=top;k++){const o=document.createElement('option');o.value=k;o.textContent=k?'第 '+k+' 關 '+(traitOf(k)==='none'?'':TRAITS[traitOf(k)].icon):'自由試跑';sel.appendChild(o);}
   sel.value=E.cst;
   const conds=E.cst?stageConds(E.cst):[];

@@ -63,3 +63,5 @@ const chStars=(n,h)=>{let t=0;const SB=h?P.hstars:P.stars;for(let k=n-9;k<n;k++)
 const GATE=15;const gateOK=(n,h)=>n>100||!isBoss(n)||chStars(n,h)>=GATE; // Boss 關：同章前 9 關要有 15 顆星
 const maxStage=()=>{let m=0;for(const k in P.stars)if(P.stars[k]>0)m=Math.max(m,+k);return m;};
 function holeStats(t){const d=HT[t],lv=Math.min(P.lv[t]||1,lvCap(d)),s=d.stat(lv);s.label=d.label(s);s.ring=d.ring;s.t=t;return s;}
+// 照順序解鎖：前一關拿到星星才開；Boss 關還要同章前 9 關湊滿 GATE 顆星
+const stageOpen=(n,h)=>(n===1||((h?P.hstars:P.stars)[n-1]||0)>0)&&gateOK(n,h);

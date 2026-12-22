@@ -24,11 +24,11 @@ function finish(){
   const body=(p?p+'<br>':'')+(B?'Boss HP '+B.hp+'／'+B.max+'・分數 '+S.score:'分數 '+S.score+' ／ 目標 '+S.target+(dBest?'（今日最高）':''))+'<br>彈珠 '+S.made+' 顆・落洞 '+S.landed+'・漏球 '+S.lost+'<br><b>獲得 🪙 '+coins+'</b>'+(replay?'（重玩減半）':'')+(firstKill?'（首次打倒獎勵 +'+(200+B.c*50)+'）':'')+(B?'<br><span class="muted">Boss 星數：打倒 ★・'+BL[0]+' 分 ★★・'+BL[1]+' 分 ★★★</span>':DY?'':'<br><span class="muted">★ '+S.target+'・★★ '+Math.round(S.target*STAR2)+'・★★★ '+Math.round(S.target*STAR3)+'</span>')+(st>prevBest&&prevBest?'（星星刷新）':'');
   const stTxt=DY?'':S.win?(HARD?'🌟'.repeat(st)+'☆'.repeat(3-st):'★'.repeat(st)+'☆'.repeat(3-st)):'';
   const unl=newly.length?'<div class="unl">🔓 新解鎖：'+newly.map(f=>f.txt).join('、')+'</div>':'';
-  const fin=AB||HARD||DY?abTxt:S.win&&stage===OPEN_STAGE?'<div class="unl">🏆 恭喜打完測試版第 1–20 關！</div>':'';
+  const fin=AB||HARD||DY?abTxt:S.win&&stage===MAX_STAGE?'<div class="unl">🏆 100 關全破！困難模式、無盡深淵、珍珠商店開放了</div>':'';
   const btns=[];
   if(DY)btns.push(['再挑戰一次',()=>chooseBp(0,false,true),S.win?'ghost':'']);
   else if(AB){if(S.win)btns.push(['下一層',()=>chooseBp(stage+1)]);else btns.push(['從第 '+P.abyss.cp+' 層重來',()=>chooseBp(P.abyss.cp)]);}
-  else{const h=HARD;if(S.win&&stage<(h?100:openMax())){if(gateOK(stage+1,h))btns.push(['下一關',()=>chooseBp(stage+1,h)]);else btns.push(['Boss 要 '+GATE+' 顆星（現在 '+chStars(stage+1,h)+'）',()=>{hideOver();showPanel('hub');},'sec']);}
+  else{const h=HARD;if(S.win&&stage<MAX_STAGE){if(stageOpen(stage+1,h))btns.push(['下一關',()=>chooseBp(stage+1,h)]);else btns.push(['Boss 要 '+GATE+' 顆星（現在 '+chStars(stage+1,h)+'）',()=>{hideOver();showPanel('hub');},'sec']);}
   btns.push([S.win?'重玩':'再試一次',()=>chooseBp(stage,h),S.win?'ghost':'']);}
   btns.push(['主選單',()=>{hideOver();showPanel('hub');},'sec']);
   showOver(t,body,btns,stTxt,unl+fin);
