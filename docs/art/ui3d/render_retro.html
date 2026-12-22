@@ -1,0 +1,62 @@
+<script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type=module>
+import * as T from 'three';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';import {TTFLoader} from 'three/addons/loaders/TTFLoader.js';import {Font} from 'three/addons/loaders/FontLoader.js';
+const R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;
+const env=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.03).texture;const font=new Font(await new TTFLoader().loadAsync('f.ttf'));
+const M=(c,o={})=>new T.MeshPhysicalMaterial({color:c,roughness:.32,metalness:0,clearcoat:.55,clearcoatRoughness:.1,envMapIntensity:.2,...o});
+const gold=M('#d9a441',{metalness:1,roughness:.24,clearcoat:.3,envMapIntensity:.95}),rose=M('#c98a5a',{metalness:1,roughness:.3,envMapIntensity:.85});
+const ivory=M('#fff3dc',{roughness:.28,sheen:.5}),teal=M('#07616f'),tealD=M('#0a3f4b'),coral=M('#cf2a18',{roughness:.25}),stone=M('#8c8a86',{roughness:.7,clearcoat:.15}),amber=M('#f7a21b',{roughness:.22});
+// 細木紋貼圖（深胡桃木）
+function wood(a,b){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');g.fillStyle=a;g.fillRect(0,0,1024,512);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+ for(let i=0;i<900;i++){const y=r()*512,w=.4+r()*2;g.strokeStyle=r()<.5?b:'rgba(255,205,140,.10)';g.globalAlpha=.08+r()*.25;g.lineWidth=w;g.beginPath();g.moveTo(0,y);for(let x=0;x<=1024;x+=64)g.lineTo(x,y+Math.sin(x/170+y/60)*6+Math.sin(x/420+i%5)*5);g.stroke();}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.repeat.set(1/400,1/200);return t;}
+const walnut=M('#ffffff',{map:wood('#5e2f14','#260f05'),roughness:.38,clearcoat:.25,clearcoatRoughness:.3,envMapIntensity:.14});
+function rr(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);return s;}
+const ex=(s,d,b,m,z=0)=>{const e=new T.Mesh(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b*.9,bevelOffset:-b*.9,bevelSegments:10,curveSegments:40}),m);e.position.z=z;return e;};
+const ring=(w,h,r,t,d,b,m,z)=>{const s=rr(w,h,r);s.holes.push(new T.Path(rr(w-2*t,h-2*t,Math.max(1,r-t)).getPoints(40)));return ex(s,d,b,m,z);};
+function shot(name,w,h,fn,k=3,tilt=.18){const S=new T.Scene();S.environment=env;S.environmentRotation.set(-.6,.9,0);const L=new T.DirectionalLight('#fff1d8',1.9);L.position.set(-260,420,520);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-w,right:w,top:h,bottom:-h,near:1,far:2000});L.shadow.radius=6;L.shadow.normalBias=1;const L2=new T.DirectionalLight('#7fd4e6',.7);L2.position.set(300,-200,200);S.add(L,L2);
+ const G=new T.Group();fn(G);G.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});G.rotation.x=-tilt;S.add(G);const C=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,1,3000);C.position.z=1200;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.setPixelRatio(1);R.setSize(w*k,h*k);R.setClearColor(0,0);R.render(S,C);out[name]=R.domElement.toDataURL('image/png');}
+const out=window.out={};
+
+const chrome=M('#dfe3e6',{metalness:1,roughness:.16,envMapIntensity:1.15,clearcoat:.4}),brass=M('#d8a03a',{metalness:1,roughness:.2,envMapIntensity:1.05}),dark=M('#120a05',{roughness:.9,clearcoat:0,side:T.BackSide,envMapIntensity:.05}),red=M('#b81d12',{roughness:.22}),cream=M('#f5e6c4'),blue=M('#1f62a8'),grn=M('#1d7a55'),blk=M('#1b1a1c',{roughness:.3});
+const lathe=(p,m,z=0)=>{const g=new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),96);g.rotateX(Math.PI/2);const o=new T.Mesh(g,m);o.position.z=z;return o;}; // 軸朝鏡頭
+const arc=(cx,cz,r,a0,a1,n=10)=>Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return [Math.max(0,cx+Math.cos(a)*r),cz+Math.sin(a)*r];});
+// 圓頭銅釘：釘身＋半圓釘頭
+shot('nail',32,36,G=>{const g=new T.Group();g.add(lathe([[2.3,0],[2.1,15]],chrome),lathe([[4.6,0],[4.4,1],[2.8,1.6]],brass),lathe([[2.4,14],[6.5,14.2],[7,15],...arc(0,15,6.8,0,Math.PI/2,14).map(([r,z])=>[r,15+(z-15)*.72])],brass));g.position.y=-7.5;G.add(g);},8,.78);
+// 洞口：車床金屬圈＋琺瑯色環
+const wall=(()=>{const c=document.createElement('canvas');c.width=8;c.height=128;const g=c.getContext('2d'),q=g.createLinearGradient(0,0,0,128);q.addColorStop(0,'#000');q.addColorStop(.35,'#0c0502');q.addColorStop(1,'#6b3a18');g.fillStyle=q;g.fillRect(0,0,8,128);const x=new T.CanvasTexture(c);x.colorSpace=T.SRGBColorSpace;return x;})();
+const H=(n,met,en,deco)=>shot(n,50,39,G=>{G.add(lathe([[23.6,0],...arc(23,.4,1.5,0,Math.PI,10)],met),lathe([[22,.6],[21.6,1.5],[19.8,1.8],[18.6,1.2]],en),lathe([...arc(18,.9,1.1,0,Math.PI,10),[16.8,-1]],met));
+  const s=new T.Mesh(new T.CircleGeometry(17,80),new T.MeshBasicMaterial({map:wall,toneMapped:false}));s.position.z=-.5;s.scale.y=1;G.add(s);if(deco)deco(G);},8,.68);
+const screws=(G,m,n=4,o=0)=>{for(let i=0;i<n;i++){const a=o+i*Math.PI*2/n,s=new T.Mesh(new T.SphereGeometry(.95,20,14),m);s.position.set(Math.cos(a)*20.3,Math.sin(a)*20.3,1.7);G.add(s);}};
+H('hole_p100',chrome,cream,G=>screws(G,chrome));H('hole_p300',brass,red,G=>screws(G,brass,8));H('hole_ammo',chrome,blue,G=>screws(G,chrome));H('hole_double',brass,grn,G=>screws(G,brass));H('hole_bomb',chrome,blk,G=>screws(G,red,8));
+// 彈簧發射管：鍍鉻管口、外露彈簧、紅漆握把
+const up=(p,m)=>new T.Mesh(new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),80),m);
+shot('launcher_barrel',35,59,G=>{const g=new T.Group();g.add(up([[8.2,14],[10.6,15],[11.6,18],[11.6,23],[10.8,25.2],[8.6,25.6],[7.9,24]],chrome),up([[7.9,25],[7.5,10],[0,10]],M('#0b0705',{side:T.DoubleSide,roughness:.9,clearcoat:0,envMapIntensity:.05})),up([[5.6,-13],[5.6,15]],M('#5b5f63',{metalness:1,roughness:.35,envMapIntensity:.7})),
+  up([[0,-27],[7,-27],[10.5,-25],[12,-20],[11.6,-14],[9.6,-11.5],[0,-11.5]],red),up([[9.4,-12.6],[11,-12],[11,-9.6],[9.4,-9],[0,-9]],brass),up([[11.3,-21.5],[12.7,-20.6],[12.7,-18.6],[11.4,-17.8]],brass));
+  class C extends T.Curve{getPoint(t){const a=t*Math.PI*2*6.5;return new T.Vector3(Math.cos(a)*8.2,-9+t*23.5,Math.sin(a)*8.2);}}g.add(new T.Mesh(new T.TubeGeometry(new C(),420,1.15,12),chrome));g.rotation.x=.42;G.add(g);},8,0);
+shot('launcher_base',60,60,G=>{G.add(lathe([[28.6,0],[29,2],...arc(26.6,3,2.4,0,Math.PI,10)],chrome),lathe([[24.4,3],[23,5],[17,8],[9,9.6],[0,10]],red),lathe([[15.6,8.2],[15.4,9.8],[14.2,10],[13.6,9]],brass));for(let i=0;i<8;i++){const a=i*Math.PI/4+.39,s=new T.Mesh(new T.SphereGeometry(1.7,20,14),brass);s.position.set(Math.cos(a)*20.2,Math.sin(a)*20.2,6.6);G.add(s);}},8,.12);
+// ---- 桌面：亮光漆木板＋手繪漆面 ----
+const rnd=(s=>()=>(s=s*16807%2147483647)/2147483647)(11);
+{const c=document.createElement('canvas');c.width=1080;c.height=2160;const g=c.getContext('2d');g.scale(3,3);
+ const grain=(al,ys=1)=>{for(let i=0;i<1500;i++){const x=rnd()*360;g.globalAlpha=al*(.3+rnd());g.strokeStyle=rnd()<.62?'#7a3f12':'#ffe3a8';g.lineWidth=.2+rnd()*.7;g.beginPath();const y0=rnd()*600-60,l=120+rnd()*600;for(let y=y0;y<=y0+l;y+=20){const px=x+Math.sin(y/95+x/38)*2.6+Math.sin(y/260+x/90)*5;y===y0?g.moveTo(px,y):g.lineTo(px,y);}g.stroke();}g.globalAlpha=1;};
+ [['#dda256',0],['#d3944a',90],['#e2aa60',180],['#d69a50',270]].forEach(([f,x])=>{g.fillStyle=f;g.fillRect(x,0,90,720);});grain(.2);
+ for(const x of [90,180,270]){g.fillStyle='rgba(70,32,8,.5)';g.fillRect(x-.4,0,.8,720);g.fillStyle='rgba(255,230,180,.35)';g.fillRect(x+.5,0,.5,720);}
+ // 上半：墨綠漆＋放射光芒，下緣是圓弧
+ const dome=(k)=>{g.beginPath();g.moveTo(0,0);g.lineTo(360,0);g.lineTo(360,318+k);g.quadraticCurveTo(180,392+k,0,318+k);g.closePath();};
+ for(const [k,f] of [[14,'#8f1d12'],[10,'#f3e0b2'],[6,'#c8921f']]){dome(k);g.fillStyle=f;g.fill();}
+ g.save();dome(0);g.clip();g.fillStyle='#17503f';g.fillRect(0,0,360,400);g.fillStyle='#22664f';for(let i=0;i<24;i++){const a=i*Math.PI/12;g.beginPath();g.moveTo(180,362);g.arc(180,362,520,a,a+Math.PI/24);g.fill();}
+ const v=g.createRadialGradient(180,340,40,180,300,330);v.addColorStop(0,'rgba(255,236,170,.26)');v.addColorStop(.6,'rgba(255,236,170,0)');v.addColorStop(1,'rgba(0,18,12,.42)');g.fillStyle=v;g.fillRect(0,0,360,400);g.restore();
+ // 下半：手繪圖案（淡，不搶洞口和釘子）
+ const star=(x,y,r,f,s)=>{g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.42:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}g.closePath();g.fillStyle=f;g.fill();if(s){g.lineWidth=1.4;g.strokeStyle=s;g.stroke();}};
+ g.globalAlpha=.85;for(const [r,f] of [[124,'#8f1d12'],[120,'#f3e0b2'],[116,'#b32a1b'],[93,'#c8921f'],[90,'#f1dfb4']]){g.beginPath();g.arc(180,742,r,Math.PI,0);g.fillStyle=f;g.fill();}
+ for(let i=0;i<7;i++){const a=Math.PI+Math.PI*(i+1)/8;star(180+Math.cos(a)*104.5,742+Math.sin(a)*104.5,6,'#f0c24a');}
+ g.lineWidth=2.4;for(const s of [1,-1]){const X=x=>s>0?x:360-x;g.strokeStyle='#8f1d12';g.beginPath();g.moveTo(X(12),372);g.lineTo(X(12),640);g.quadraticCurveTo(X(12),700,X(56),706);g.stroke();g.lineWidth=1;g.strokeStyle='#1d5c49';g.beginPath();g.moveTo(X(16.5),376);g.lineTo(X(16.5),638);g.quadraticCurveTo(X(17),694,X(58),700);g.stroke();g.lineWidth=2.4;star(X(30),668,8,'#b32a1b','#f3e0b2');}
+ g.globalAlpha=1;g.globalCompositeOperation='multiply';grain(.07);g.globalCompositeOperation='source-over';
+ // 亮光漆反光
+ const s=g.createLinearGradient(0,300,360,640);s.addColorStop(.2,'rgba(255,250,230,0)');s.addColorStop(.36,'rgba(255,250,230,.13)');s.addColorStop(.44,'rgba(255,250,230,.03)');s.addColorStop(.5,'rgba(255,250,230,.1)');s.addColorStop(.6,'rgba(255,250,230,0)');g.fillStyle=s;g.fillRect(0,0,360,720);out.floor_beach=c.toDataURL();}
+{const c=document.createElement('canvas');c.width=c.height=8;out.top_lagoon=c.toDataURL();}
+// 外框：紅漆木＋銅條，整張 3D 算圖
+shot('frame_cabinet',702,1247,G=>{const lac=M('#8e1a10',{roughness:.26,clearcoat:.9,map:wood('#ffffff','#c9786a')});const b=ring(690,1235,14,92,18,8,lac,0);G.add(b,ring(690,1235,14,9,4,3,brass,26),ring(522,1067,6,11,8,5,brass,24),ring(618,1163,10,5,3,2,brass,24));
+  for(const x of [-1,1])for(const y of [-1,1]){const p=ex(rr(112,112,10),4,4,brass,30);p.position.x=x*286;p.position.y=y*559;G.add(p);const s=new T.Mesh(new T.SphereGeometry(20,40,24),chrome);s.scale.z=.55;s.position.set(x*286,y*559,40);G.add(s);}},1,0);
+document.title='ok';
+</script>
