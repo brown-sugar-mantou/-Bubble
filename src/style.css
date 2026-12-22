@@ -39,6 +39,7 @@ button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
 #ed .tools{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 #ed .tools button{padding:5px 8px;font-size:12.5px;min-height:36px}
 #edMsg{min-height:36px;margin-top:6px;font-size:13px;font-weight:700;padding:5px 8px;border-radius:8px;background:#fff8e6}
+#edMsg:empty{background:none}
 #edMsg.bad{background:#ffe0d6;color:#9b2f1c}
 #edMsg.good{background:#e2f1d8;color:#2f5a22}
 .card{display:block;width:100%;text-align:left;background:#fff8e6;color:var(--ink);border:3px solid #d9c49c;margin-bottom:8px;padding:10px 12px}

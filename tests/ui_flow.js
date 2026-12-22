@@ -86,7 +86,7 @@ run([
    for(const a of ['0,false,true','11,true'])  {await G(pg,a=>{const v=a==='11,true'?[11,true]:[0,false,true];window.__proto.chooseBp(...v);window.__proto.P.bps[0].pegs=[];if(window.__proto.DAILY)window.__proto.DAILY.rule='holes3';window.__proto.P.bps[0].holes=[1,2,3,4].map(i=>({t:'p100',x:i*70,y:604}));},a);
      const title=await pg.textContent('#pTitle').then(t=>t.split('：')[0]);
      await G(pg,a=>{const o=window.dailyOf;if(a!=='11,true')window.dailyOf=()=>Object.assign(o(),{rule:'holes3'});window.__proto.chooseBp(...(a==='11,true'?[11,true]:[0,false,true]));},a);
-     await pg.click('#pList button:has-text("到工坊手動改")');
+     await pg.click('#pList button:has-text("去工坊改")');
      if(a!=='11,true'){const o=await pg.$$eval('#edTrait option',a=>a.map(x=>x.textContent));assert.equal(o.length,2,'只列自由試跑和每日那關');assert.match(o[1],/每日挑戰/);assert.match(await pg.innerText('#edCond'),/洞最多 3/);}
      await pg.click('#edCancel');assert.equal((await pg.textContent('#pTitle')).split('：')[0],title);await hub(pg);}}],
  ['第 4 格藍圖工坊選得到',SMALL,async pg=>{await enter(pg);await G(pg,()=>{const P=window.__proto.P;P.bonusStars=200;P.pb.bp4=1;while(P.bps.length<4)P.bps.push(JSON.parse(JSON.stringify(P.bps[0])));window.openWorkshop(0);});
@@ -103,7 +103,7 @@ run([
    await pg.click('#edCancel');assert.equal(await pg.textContent('#ovT'),'還沒存檔');await pg.click('#ovBtns button:has-text("繼續編輯")');assert.equal(await pg.isVisible('#ed'),true);
    await pg.click('#edCancel');await pg.click('#ovBtns button:has-text("不存")');assert.equal(await pg.isVisible('#hub'),true);},{init:()=>{window.confirm=()=>false;window.alert=()=>{};}}],
  ['清除進度',SMALL,async pg=>{await enter(pg);await G(pg,()=>{window.__proto.P.coins=50;});await pg.click('#tReset');await pg.click('#ovBtns button:has-text("確定清除")');assert.deepEqual(await G(pg,()=>[window.__proto.P.coins,window.__proto.TUT.i]),[0,0]);},{query:'#debug',init:()=>{window.confirm=()=>false;}}],
- ['帳號存檔：讀回進度、之後存回去',SMALL,async pg=>{await pg.waitForFunction(()=>window.__proto.P.coins===321&&!window.__proto.TUT);assert.equal(await pg.isVisible('#hub'),true);assert.match(await pg.textContent('#hSave'),/你的帳號/);assert.equal(await pg.isVisible('#fairy'),false);
+ ['帳號存檔：讀回進度、之後存回去',SMALL,async pg=>{await pg.waitForFunction(()=>window.__proto.P.coins===321&&!window.__proto.TUT);assert.equal(await pg.isVisible('#hub'),true);assert.equal(await pg.textContent('#hSave'),'');assert.equal(await pg.isVisible('#fairy'),false);
    await pg.click('#tSpd');await pg.waitForFunction(()=>window.CLOUD.sets>=1);assert.deepEqual(await G(pg,()=>{const p=JSON.parse(window.CLOUD.json);return [p.coins,p.spd,p.stars[1]];}),[321,'slower',3]);},
    {init:()=>{window.CLOUD={sets:0,json:JSON.stringify({v:2,t:9e12,tut:1,coins:321,stars:{1:3}})};window.claude={use:async n=>n==='user'?{id:async()=>'u1'}:{doc:()=>({get:async()=>({exists:true,data:()=>({json:window.CLOUD.json})}),set:async o=>{window.CLOUD.json=o.json;window.CLOUD.sets++;}})}};}}],
 ]);

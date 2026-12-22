@@ -3,7 +3,7 @@
 let E=null;
 function openWorkshop(i,cst){
   i=Math.min(i||0,bpSlots()-1);if(cst==null)cst=E?E.cst:0;const tr=cst?traitOf(cst):'none';
-  E={i,cst,back:E?E.back:null,bp:clone(P.bps[i]),trait:tr,tool:'move',drag:null,balls:[],spawnLeft:0,spawnT:0,hit:0,miss:0,trialOK:false,dirty:false,msg:'拖曳物件換位置。改過之後，存檔前要先試跑一次。',bad:false};
+  E={i,cst,back:E?E.back:null,bp:clone(P.bps[i]),trait:tr,tool:'move',drag:null,balls:[],spawnLeft:0,spawnT:0,hit:0,miss:0,trialOK:false,dirty:false,msg:'拖曳換位置',bad:false};
   mode='edit';idleBoard();applyLayout(E.bp,E.trait);showPanel('ed');renderEd();
 }
 const objList=k=>k==='hole'?E.bp.holes:k==='peg'?E.bp.pegs:E.bp.parts;
@@ -39,8 +39,8 @@ function changed(){E.dirty=true;E.trialOK=false;applyLayout(E.bp,E.trait);render
 function addObj(kind,t){
   const r=kind==='hole'?HR:PT[t].r;
   for(let y=ZONE.bottom-r;y>=ZONE.top+r;y-=6)for(let x=r+10;x<=W-r-10;x+=6){
-    const xx=(y/6|0)%2?W-x:x;if(!validAt(kind,-1,xx,y,r)){objList(kind).push(kind==='hole'?{t,x:xx,y}:{t,x:xx,y,a:t==='flip'?0.52:0});changed();msg('放好了！可以拖曳換位置');return;}}
-  msg('沒有空位，先移除一些釘子或物件',true);
+    const xx=(y/6|0)%2?W-x:x;if(!validAt(kind,-1,xx,y,r)){objList(kind).push(kind==='hole'?{t,x:xx,y}:{t,x:xx,y,a:t==='flip'?0.52:0});changed();msg('');return;}}
+  msg('沒有空位',true);
 }
 function hitTest(q){
   let i=E.bp.parts.findIndex(o=>Math.hypot(q.x-o.x,q.y-o.y)<PT[o.t].r+6);if(i>=0)return ['part',i];
@@ -53,30 +53,30 @@ function edDown(q){
   const hit=hitTest(q);
   if(E.tool==='del'){if(!hit)return;const [k,i]=hit;
     if(k==='hole'&&E.bp.holes.length<=1)return msg('至少要留 1 個洞口',true);
-    objList(k).splice(i,1);changed();msg('移除了'+NAMEK[k]+(k==='peg'?'':'（放回背包）'));return;}
+    objList(k).splice(i,1);changed();msg('');return;}
   if(E.tool==='rot'){if(!hit||hit[0]!=='part'||E.bp.parts[hit[1]].t!=='flip')return msg('點導流板才能旋轉',true);
     const o=E.bp.parts[hit[1]],st=Math.PI/12,lim=Math.PI*5/12;o.a=Math.round((o.a||0)/st)*st+st;if(o.a>lim+0.01)o.a=-lim;
     changed();msg('導流板角度 '+Math.round(o.a*180/Math.PI)+'°');return;}
   if(E.tool==='peg'&&!hit){
     if(E.bp.pegs.length>=PEG_CAP)return msg('釘子最多 '+PEG_CAP+' 根',true);
     const x=Math.round(q.x),y=Math.round(q.y),why=validAt('peg',-1,x,y,PEG_R);if(why)return msg('這裡不能放：'+why,true);
-    E.bp.pegs.push({x,y});changed();msg('加了一根釘子');return;}
+    E.bp.pegs.push({x,y});changed();msg('');return;}
   if(hit){const o=objList(hit[0])[hit[1]];E.drag={kind:hit[0],idx:hit[1],ox:o.x,oy:o.y};}
 }
 function edMove(q){if(!E.drag)return;const o=objList(E.drag.kind)[E.drag.idx];o.x=Math.round(q.x);o.y=Math.round(q.y);
   E.drag.why=validAt(E.drag.kind,E.drag.idx,o.x,o.y,objR(E.drag.kind,o));applyLayout(E.bp,E.trait);}
 function edUp(){if(!E.drag)return;const d=E.drag,o=objList(d.kind)[d.idx];E.drag=null;
   if(o.x===d.ox&&o.y===d.oy)return;
-  const why=validAt(d.kind,d.idx,o.x,o.y,objR(d.kind,o));if(why){o.x=d.ox;o.y=d.oy;applyLayout(E.bp,E.trait);msg('放不下：'+why+'，已退回原位',true);return;}
-  changed();msg('位置更新了。存檔前要先試跑一次。');}
-function startTrial(){applyLayout(E.bp,E.trait);E.balls=[];E.hit=0;E.miss=0;E.gem=0;E.spawnLeft=20;E.spawnT=0;msg('試跑中…（'+TRAITS[E.trait].name+'）');renderEd();}
+  const why=validAt(d.kind,d.idx,o.x,o.y,objR(d.kind,o));if(why){o.x=d.ox;o.y=d.oy;applyLayout(E.bp,E.trait);msg('放不下：'+why,true);return;}
+  changed();msg('');}
+function startTrial(){applyLayout(E.bp,E.trait);E.balls=[];E.hit=0;E.miss=0;E.gem=0;E.spawnLeft=20;E.spawnT=0;msg('');renderEd();}
 function stepEdit(dt){
   if(E.spawnLeft>0){E.spawnT-=dt;if(E.spawnT<=0){E.spawnT=0.15;E.spawnLeft--;E.balls.push({x:30+Math.random()*300,y:ZONE.top-20,vx:(Math.random()-.5)*60,vy:20});}}
   const had=E.balls.length;
   stepMarbles(E.balls,dt,()=>{E.hit++;},()=>{E.miss++;},q=>{if(q.t==='gem')E.gem=(E.gem||0)+1;});
   if(had&&!E.balls.length&&E.spawnLeft===0){E.trialOK=true;
-    E.msg='試跑（'+TRAITS[E.trait].name+'）：20 顆落洞 '+E.hit+' 顆（'+E.hit*5+'%）'+(E.gem?'，寶石碰到 '+E.gem+' 次':'')+(E.dirty?'，可以存檔了':'');E.bad=false;E.good=true;renderEd();}
+    E.msg='20 顆進洞 '+E.hit+' 顆'+(E.gem?'・寶石 '+E.gem+' 次':'');E.bad=false;E.good=true;renderEd();}
 }
 // 還沒存檔就要離開：先問一次（網頁內的視窗；有些環境不支援瀏覽器自己的確認視窗）
-function ifSaved(what,go){if(!E.dirty)return go();showOver('還沒存檔','改過的地方不會留下來，確定要'+what+'嗎？',[['繼續編輯',hideOver],['不存，'+what,()=>{hideOver();go();},'ghost']]);}
-function saveBp(){E.bp.last=P.bps[E.i].last||0;P.bps[E.i]=clone(E.bp);E.dirty=false;persist();E.msg='已存到藍圖 '+(E.i+1);E.good=true;E.bad=false;renderEd();}
+function ifSaved(what,go){if(!E.dirty)return go();showOver('還沒存檔','改過的地方不會留下來。',[['繼續編輯',hideOver],['不存，'+what,()=>{hideOver();go();},'ghost']]);}
+function saveBp(){E.bp.last=P.bps[E.i].last||0;P.bps[E.i]=clone(E.bp);E.dirty=false;persist();E.msg='已存檔';E.good=true;E.bad=false;renderEd();}

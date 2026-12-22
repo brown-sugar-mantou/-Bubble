@@ -130,7 +130,7 @@ function draw(){
   if(S.state==='idle'){frame();return;}
   if(playing&&!S.shot)bub(S.bombNext?'bomb':S.cur,CANNON.x,CANNON.y+10,0.8);
   S.queue.forEach((q,i)=>bub(q,CANNON.x+50+i*22,CANNON.y+24-(i?0:4),i?0.5:0.68));
-  ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('點砲台',CANNON.x-58,CANNON.y+14);ctx.fillText('交換',CANNON.x-58,CANNON.y+27);
+  ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('點我交換',CANNON.x-58,CANNON.y+20);
   if(S.trait&&S.trait!=='none'){const T=TRAITS[S.trait],tx=T.icon+' '+T.name;ctx.font='800 12px system-ui';const tw=ctx.measureText(tx).width+16;
     ctx.fillStyle='rgba(246,235,210,.92)';ctx.beginPath();ctx.roundRect(W-8-tw,DEAD-24,tw,20,10);ctx.fill();ctx.fillStyle='#3d2a1c';ctx.textAlign='center';ctx.fillText(tx,W-8-tw/2,DEAD-10);}
   if(TR==='windL'||TR==='windR'){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;const dir=TR==='windL'?-1:1,ph=(performance.now()/1000*120)%W;
@@ -140,7 +140,7 @@ function draw(){
   ctx.fillStyle='rgba(246,235,210,.96)';ctx.fillRect(0,0,W,64);ctx.fillStyle='#6b4a30';ctx.fillRect(0,62,W,3);
   ctx.textAlign='left';ctx.fillStyle='#3d2a1c';ctx.font='900 15px system-ui';
   ctx.fillText(DAILY?'📅 每日挑戰':(HARD?'🔥':'')+(stage>100?'深淵 '+stage+' 層':'第 '+stage+' 關'),12,24);
-  ctx.fillStyle=S.shots<=5?'#c9553e':'#3d2a1c';ctx.fillText('🫧 泡泡 '+S.shots,130,24);
+  ctx.fillStyle=S.shots<=5?'#c9553e':'#3d2a1c';ctx.fillText('🫧 '+S.shots,130,24);
   ctx.fillStyle='#3d2a1c';ctx.fillText('彈珠',248,24);
   for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(292+i*15,19,5.5,0,7);ctx.fillStyle=i<S.carry?'#c9553e':'rgba(61,42,28,.2)';ctx.fill();}
   if(S.boss){const B=S.boss,pr=B.hp/B.max;ctx.fillStyle='rgba(61,42,28,.15)';ctx.beginPath();ctx.roundRect(12,36,W-24,18,9);ctx.fill();
@@ -149,15 +149,15 @@ function draw(){
   else{
   drawStarBar(S.score,S.target);}
   if(S.dbl>0){ctx.textAlign='left';ctx.font='900 13px system-ui';ctx.fillStyle='#2f8f86';ctx.fillText('×2 剩 '+S.dbl+' 顆',50,78);}
-  if((S.combo||0)>=2){ctx.textAlign='right';ctx.font='900 13px system-ui';ctx.fillStyle='#e07a1f';ctx.fillText('🔥 連擊 '+S.combo+'（×'+(1+0.1*Math.min(10,S.combo-1)).toFixed(1)+'）',W-12,72);}
+  if((S.combo||0)>=2){ctx.textAlign='right';ctx.font='900 13px system-ui';ctx.fillStyle='#e07a1f';ctx.fillText('🔥 連擊 '+S.combo+'',W-12,72);}
   if(S.banner&&S.banner.t<2.4){const a=Math.min(1,(2.4-S.banner.t)/0.5);ctx.globalAlpha=a;ctx.fillStyle='rgba(61,42,28,.85)';ctx.beginPath();ctx.roundRect(30,440,W-60,66,14);ctx.fill();
     ctx.fillStyle='#ffe27a';ctx.font='900 18px system-ui';ctx.textAlign='center';ctx.fillText(S.banner.txt,W/2,468);ctx.fillStyle='#f6ebd2';ctx.font='600 13px system-ui';ctx.fillText(S.banner.sub,W/2,492);ctx.globalAlpha=1;}
   frame();
 }
 // 分數條：滿格 = 3 星；1 星（過關線）在 50%、2 星在 75%
-function drawStarBar(sc,tg){if(tg===Infinity){ctx.font='800 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('🎓 新手關・分數 '+sc,W/2,49);return;}const x0=12,w=W-24,full=tg*STAR3,pr=Math.min(1,sc/full),st=starsFor(sc,tg);
+function drawStarBar(sc,tg){if(tg===Infinity){ctx.font='800 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('分數 '+sc,W/2,49);return;}const x0=12,w=W-24,full=tg*STAR3,pr=Math.min(1,sc/full),st=starsFor(sc,tg);
   ctx.fillStyle='rgba(61,42,28,.15)';ctx.beginPath();ctx.roundRect(x0,38,w,17,8.5);ctx.fill();
   ctx.fillStyle=st>=1&&crabOK()?'#7bb36a':'#e0a03c';ctx.beginPath();ctx.roundRect(x0,38,Math.max(18,w*pr),17,8.5);ctx.fill();
   [1,STAR2,STAR3].forEach((k,i)=>{const x=x0+w*k/STAR3-(i===2?9:0);ctx.fillStyle='rgba(61,42,28,.45)';if(i<2)ctx.fillRect(x-1,38,2,17);
     ctx.font='900 10px system-ui';ctx.textAlign='center';ctx.fillStyle=st>i?'#e0a01c':'rgba(61,42,28,.45)';ctx.fillText('★'.repeat(i+1),Math.min(x,W-24),35);});
-  ctx.font='800 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('分數 '+sc+'・過關 '+tg+(S.crabNeed?'・🦀 '+S.rescued+'／'+S.crabNeed:''),W/2,49);}
+  ctx.font='800 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText(sc+' ／ '+tg+(S.crabNeed?'・🦀 '+S.rescued+'／'+S.crabNeed:''),W/2,49);}

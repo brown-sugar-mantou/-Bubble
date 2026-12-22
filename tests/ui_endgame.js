@@ -33,7 +33,7 @@ run([
    const play=async win=>{await pg.click('.daily');await G(pg,()=>window.__proto._startD());if(win)await score(pg,1);else await done(pg,false);await menu(pg);return get(pg,'[P.daily.streak,P.pearls]');};
    const [,p0]=await play(false);assert.deepEqual(await play(true),[1,p0+1]);assert.deepEqual(await play(true),[1,p0+1],'同一天只領一次');
    let pr=p0+1;for(let d=2;d<=7;d++){await pg.click('#tDay');pr+=d===7?4:1;assert.deepEqual(await play(true),[d,pr]);}
-   await pg.click('#tDay');await pg.click('#tDay');assert.match(await pg.innerText('.daily'),/連續 0 天/);assert.equal((await play(true))[0],1);},Q],
+   await pg.click('#tDay');await pg.click('#tDay');assert.doesNotMatch(await pg.innerText('.daily'),/連續/);assert.equal((await play(true))[0],1);},Q],
  ['各章機關',SMALL,async pg=>{await all(pg);
    for(const [n,re] of [[11,/^stone$/],[21,/\|ice/],[31,/^crab$/],[41,/\|chain/],[51,/\|cham/],[61,/\|fog/],[71,/\|grow/],[81,/\|cd/]]){
      let ok=false;for(let k=0;k<4&&!ok;k++){await G(pg,n=>window.__proto._start(n),n);ok=(await G(pg,()=>[...window.__proto.S.grid.values()])).some(v=>re.test(v));}assert.ok(ok,'第 '+n+' 關沒有機關 '+re);

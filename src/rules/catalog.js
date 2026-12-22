@@ -1,13 +1,13 @@
 // 零件、洞口、星星解鎖、上限和升級價
 // ===== 零件 =====
 const PT={
-  bumper:{name:'彈簧墊',r:13,price:120,col:'#ef8a9a',maxLv:5,stat:lv=>({kick:420+50*(lv-1)}),desc:s=>'碰到的彈珠會被大力彈開（彈力 '+s.kick+'）'},
-  flip:{name:'導流板',r:26,len:52,price:150,col:'#b07a4a',maxLv:3,stat:lv=>({slide:0.5+0.2*(lv-1)}),desc:s=>'斜板把彈珠導向一邊，可以旋轉'+(s.slide>0.5?'（更滑順，彈珠不減速）':'')},
+  bumper:{name:'彈簧墊',r:13,price:120,col:'#ef8a9a',maxLv:5,stat:lv=>({kick:420+50*(lv-1)}),desc:s=>'大力彈開彈珠（彈力 '+s.kick+'）'},
+  flip:{name:'導流板',r:26,len:52,price:150,col:'#b07a4a',maxLv:3,stat:lv=>({slide:0.5+0.2*(lv-1)}),desc:s=>'把彈珠導向一邊，可以旋轉'},
   magnet:{name:'磁鐵',r:11,price:220,col:'#c94b4b',maxLv:5,stat:lv=>({rad:55+10*(lv-1),pull:700+150*(lv-1)}),desc:s=>'把半徑 '+s.rad+' 內的彈珠吸過來'},
-  gem:{name:'計分寶石',r:11,price:260,col:'#4fb8c4',maxLv:5,grow:1,stat:lv=>({pts:50+25*(lv-1)}),desc:s=>'彈珠穿過 +'+s.pts+' 分（不會擋路，每顆彈珠一次）'},
-  spinner:{name:'旋轉風車',r:24,len:46,price:300,col:'#e0a03c',maxLv:3,stat:lv=>({w:2.4+0.8*(lv-1)}),desc:s=>'一直轉動的木條，把彈珠甩出去（轉速 '+s.w.toFixed(1)+'）'},
+  gem:{name:'計分寶石',r:11,price:260,col:'#4fb8c4',maxLv:5,grow:1,stat:lv=>({pts:50+25*(lv-1)}),desc:s=>'彈珠穿過 +'+s.pts+' 分'},
+  spinner:{name:'旋轉風車',r:24,len:46,price:300,col:'#e0a03c',maxLv:3,stat:lv=>({w:2.4+0.8*(lv-1)}),desc:s=>'把彈珠甩出去（轉速 '+s.w.toFixed(1)+'）'},
 };
-PT.vortex={name:'漩渦',r:13,price:0,col:'#7b5cc4',maxLv:1,stat:lv=>({rad:110,pull:900}),desc:s=>'珍珠道具：把半徑 '+s.rad+' 內的彈珠推向最近的洞（不會擋路）'};
+PT.vortex={name:'漩渦',r:13,price:0,col:'#7b5cc4',maxLv:1,stat:lv=>({rad:110,pull:900}),desc:s=>'把半徑 '+s.rad+' 內的彈珠推向最近的洞'};
 const PT_ORDER=['bumper','flip','magnet','gem','spinner'],PT_ALL=PT_ORDER.concat(['vortex']);
 function partStats(t){const d=PT[t];return d.stat(Math.min(P.lv[t]||1,lvCap(d)));}
 // 等級上限：計分類（100/300 分洞、寶石）= 2 + 打倒的 Boss 數；其他道具固定上限
@@ -24,12 +24,12 @@ const HT={
   time:{name:'加倍洞',ring:'#7ec4bc',price:170,maxLv:5,stat:lv=>({pts:60,n:2+Math.ceil(lv/2)}),label:s=>'×2 '+s.n+' 顆',desc:s=>'進洞後，接下來 '+s.n+' 顆彈珠進洞分數 ×2（每關最多 3 次）'},
   bomb:{name:'炸彈洞',  ring:'#e07a5f',price:260,maxLv:1,stat:lv=>({pts:60}),label:s=>'炸彈',desc:s=>'進洞後下一發變炸彈'},
 };
-HT.dragon={name:'龍宮寶箱',ring:'#e8b830',price:0,maxLv:1,stat:lv=>({pts:1000}),label:s=>'寶箱 1000',desc:s=>'珍珠道具：進洞 +1000 分，下一顆彈珠變金色（×2）'};
+HT.dragon={name:'龍宮寶箱',ring:'#e8b830',price:0,maxLv:1,stat:lv=>({pts:1000}),label:s=>'寶箱 1000',desc:s=>'進洞 +1000 分，下一顆彈珠變金色（×2）'};
 const HT_ORDER=['p100','p300','ammo','time','bomb'],HT_ALL=HT_ORDER.concat(['dragon']);
 // ===== 星星解鎖 =====
 const FEAT=[
-  {s:0,  id:'workshop',txt:'機台工坊開放（新手關完成）'},
-  {s:0,  id:'upgrade', txt:'商店：洞口升級（新手關完成）'},
+  {s:0,  id:'workshop',txt:'機台工坊'},
+  {s:0,  id:'upgrade', txt:'商店：洞口升級'},
   {s:6,  id:'cap3',    txt:'洞口上限 3 個',cap:3},
   {s:6,  id:'shop_p300',txt:'商店：300 分洞'},
   {s:10, id:'shop_bumper',txt:'商店：彈簧墊、零件上限 2 個',pcap:2},

@@ -8,7 +8,7 @@
   if(snap.exists){const d=snap.data(),c=d&&d.json?JSON.parse(d.json):null;
     if(c&&(c.t||0)>(P.t||0)){P=repair(c);normalize();try{localStorage.setItem(SAVE_KEY,JSON.stringify(P));}catch(e){}
       if(TUT&&P.tut){tutStop();hideOver();showPanel('hub');}else if(curPanel==='hub')renderHub();}}
-  const note=()=>{$('hSave').textContent=failed?'進度暫時存不到帳號，先存在這台裝置':'進度已存到你的帳號';};
+  const note=()=>{$('hSave').textContent=failed?'進度暫時存不到帳號，先存在這台裝置':'';};
   const old=ON_SAVED;ON_SAVED=()=>{old();if(P.t!==lastT){lastT=P.t;const json=JSON.stringify(P);writing=writing.then(()=>doc.set({json})).then(()=>{failed=false;},()=>{failed=true;}).then(note);}note();};
   let lastT=P.t;note();
 }catch(e){}})();

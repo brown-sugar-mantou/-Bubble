@@ -15,8 +15,8 @@ function dayKey(off){const d=new Date(Date.now()+((P.dayOff||0)+(off||0))*864e5)
 function dailyOf(){const k=dayKey(),h=hashN(k);const ms=Math.max(30,Math.min(100,maxStage()));const ref=isBoss(ms)?ms-1:ms;
   return {key:k,rule:DR_KEYS[h%DR_KEYS.length],trait:TRAIT_LATE[(h>>>8)%TRAIT_LATE.length],ref,label:(Math.floor(k/100)%100)+'/'+(k%100)};}
 const PEARL_SHOP=[
-  {id:'dragon',name:'終極洞「龍宮寶箱」',desc:'進洞 +1000 分，下一顆彈珠變金色（×2）。每個藍圖最多放 1 個',price:6,own:()=>P.owned.dragon>0,buy:()=>{P.owned.dragon=1;}},
-  {id:'vortex',name:'傳說零件「漩渦」',desc:'半徑 110 內的彈珠會被推向最近的洞，不會擋路。每個藍圖最多放 1 個',price:8,own:()=>P.owned.vortex>0,buy:()=>{P.owned.vortex=1;}},
-  {id:'bp4',name:'藍圖第 4 格',desc:'多一台專用機台，給困難模式或深淵用',price:10,own:()=>!!P.pb.bp4,buy:()=>{P.pb.bp4=1;while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[P.bps.length-1]));}},
-  {id:'goldRing',name:'外觀：金色洞框',desc:'所有洞口多一圈金色外框（純外觀，不影響數值）',price:3,own:()=>!!P.pb.goldRing,buy:()=>{P.pb.goldRing=1;}},
+  {id:'dragon',name:'龍宮寶箱',desc:'進洞 +1000 分，下一顆彈珠變金色（×2）',price:6,own:()=>P.owned.dragon>0,buy:()=>{P.owned.dragon=1;}},
+  {id:'vortex',name:'漩渦',desc:'半徑 110 內的彈珠會被推向最近的洞',price:8,own:()=>P.owned.vortex>0,buy:()=>{P.owned.vortex=1;}},
+  {id:'bp4',name:'藍圖第 4 格',desc:'多存一台機台',price:10,own:()=>!!P.pb.bp4,buy:()=>{P.pb.bp4=1;while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[P.bps.length-1]));}},
+  {id:'goldRing',name:'金色洞框',desc:'純外觀',price:3,own:()=>!!P.pb.goldRing,buy:()=>{P.pb.goldRing=1;}},
 ];
