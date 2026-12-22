@@ -1,0 +1,31 @@
+// 輸入、按鈕、主迴圈、啟動
+ON_SAVED=()=>{$('hSave').textContent=localOK?'進度存在這台裝置的瀏覽器':'這個瀏覽器不讓網頁存檔，關掉後進度會不見';};
+// ===== 操作 =====
+function pt(e){return {x:(e.clientX-ox)/sc,y:(e.clientY-oy)/sc};}
+cv.addEventListener('pointerdown',e=>{if(S.paused)return;cv.setPointerCapture(e.pointerId);const q=pt(e);downAt=q;
+  if(mode==='edit'){edDown(q);return;} if(mode==='play')aim=q;});
+cv.addEventListener('pointermove',e=>{const q=pt(e);if(mode==='edit'){if(e.buttons||e.pointerType!=='mouse')edMove(q);return;}
+  if(mode==='play'&&(e.buttons||e.pointerType==='mouse'))aim=q;});
+cv.addEventListener('pointerup',e=>{const q=pt(e);if(mode==='edit'){edUp();return;}if(mode!=='play')return;
+  if(downAt&&Math.hypot(q.x-CANNON.x,q.y-CANNON.y)<40&&Math.hypot(downAt.x-CANNON.x,downAt.y-CANNON.y)<40){swap();aim=null;return;}
+  aim=q;fire();if(e.pointerType!=='mouse')aim=null;});
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&mode==='play')aim=null;});
+$('hShop').onclick=()=>showPanel('shop');$('sBack').onclick=()=>showPanel('hub');$('pBack').onclick=()=>showPanel('hub');
+$('hWork').onclick=()=>openWorkshop(0);
+$('edTrial').onclick=startTrial;$('edTrait').onchange=e=>{E.cst=+e.target.value;E.trait=E.cst?traitOf(E.cst):'none';applyLayout(E.bp,E.trait);E.trialOK=false;msg(E.cst?'對照第 '+E.cst+' 關：'+TRAITS[E.trait].name+'（'+TRAITS[E.trait].desc+'）':'自由試跑（無特性、無條件）');renderEd();};$('edSave').onclick=saveBp;
+$('edCancel').onclick=()=>{if(E.dirty&&!confirm('還沒存檔，要離開嗎？'))return;const back=E.back;if(back)chooseBp(back);else showPanel('hub');};
+$('tCheat').onclick=()=>{P.coins+=500;P.bonusStars+=5;while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[0]));persist();renderHub();};
+$('tSkip').onclick=()=>{for(let n=1;n<=100;n++)if(!(P.stars[n]>=2))P.stars[n]=2;P.bossKills=P.bossKills||{};for(let n=10;n<=100;n+=10)P.bossKills[n]=1;P.coins+=30000;P.pearls=(P.pearls||0)+30;
+  while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[0]));persist();renderHub();};
+$('pauseBtn').onclick=()=>pauseGame();
+$('tSpd').onclick=()=>{const ks=Object.keys(SPEEDS),i=ks.indexOf(P.spd||'slow');P.spd=ks[(i+1)%ks.length];persist();renderHub();};
+$('tDay').onclick=()=>{P.dayOff=(P.dayOff||0)+1;persist();renderHub();};
+$('tTut').onclick=()=>{P.tut=0;persist();tutStart();};
+$('tReset').onclick=()=>{if(!confirm('確定要清除全部進度？'))return;P=defaultProg();normalize();persist();tutStart();};
+// ===== 主迴圈 =====
+let last=performance.now();
+function loop(t){const dt=Math.min(0.033,(t-last)/1000);last=t;syncPauseBtn();tick(dt);draw();tutPoll(dt);requestAnimationFrame(loop);}
+idleBoard();applyLayout(P.bps[0]);resize();showPanel('hub');
+if(!P.tut)tutStart();
+requestAnimationFrame(loop);
+window.__proto={simRun,_startD:()=>{curBp=0;startStage(DAILY.ref);},get DAILY(){return DAILY},dailyOf,_start:(n,h)=>{curBp=0;HARD=!!h&&n<=100;startStage(n);},_end:w=>end("測試","",w),get P(){return P},get S(){return S},get mode(){return mode},get E(){return E},get TUT(){return TUT},_skipTut:()=>{if(TUT)tutFinish();P.tut=1;persist();hideOver();showPanel("hub");},_shoot:()=>{SIM={jit:0};botAim();SIM=null;fire();aim=null;},_shootAt:(x,y)=>{aim={x,y};fire();aim=null;},chooseBp,openWorkshop,autoFix,stageConds,checkCond,setHard:h=>{HARD=h;},defaultBp};
