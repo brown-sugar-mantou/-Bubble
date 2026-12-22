@@ -29,7 +29,7 @@ function stepMarbles(list,dt,onHole,onLost,onPart){
         if(hb&&hd>1){const f=q.s.pull*sp.g*(1-d/q.s.rad)*h/hd;m.vx+=(hb.x-m.x)*f;m.vy+=(hb.y-m.y)*f;}}}
       else if(q.t==='gem'){m.gems=m.gems||0;const bit=1<<q.id;if(!(m.gems&bit)&&Math.hypot(m.x-q.x,m.y-q.y)<q.r+MR){m.gems|=bit;q.flash=0.3;if(onPart)onPart(q,m);}}
     }
-    if(S.tut&&m.y>ZONE.top&&HOLES.length){const hb=HOLES.reduce((a,b)=>Math.abs(b.x-m.x)<Math.abs(a.x-m.x)?b:a);m.vx+=(hb.x-m.x)*6*h;m.vx*=1-1.5*h;}
+    if(S.tut&&m.y>PIN_TOP&&HOLES.length){const hb=HOLES.reduce((a,b)=>Math.abs(b.x-m.x)<Math.abs(a.x-m.x)?b:a);m.vx+=(hb.x-m.x)*6*h;m.vx*=1-1.5*h;}
     bounce(m,CANNON.x,CANNON.y+6,30);
     if(S.boss&&list===S.marbles){bossMarble(m,h);if(m.done)continue;}
     for(const ho of HOLES){

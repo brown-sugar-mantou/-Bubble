@@ -35,10 +35,12 @@ button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
 .next{background:#fff3cf;border:2px dashed #e0a03c;border-radius:12px;padding:8px 10px;margin-top:10px;font-size:14px}
 .prog{height:8px;background:rgba(61,42,28,.15);border-radius:4px;margin-top:5px;overflow:hidden}
 .prog i{display:block;height:100%;background:#e0a03c}
-#ed{height:366px;background:rgba(246,235,210,.97);border-bottom:3px solid var(--wood);padding:8px 10px}
+#ed{height:346px;background:rgba(246,235,210,.97);border-bottom:3px solid var(--wood);padding:8px 10px}
 #ed .tools{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 #ed .tools button{padding:5px 8px;font-size:12.5px;min-height:36px}
-#edMsg{min-height:36px;margin-top:6px;font-size:13px;font-weight:700;padding:5px 8px;border-radius:8px;background:#fff8e6}
+#ed #edInv{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;padding-bottom:4px}
+#edInv button{flex:none}
+#edMsg{min-height:30px;margin-top:6px;font-size:13px;font-weight:700;padding:5px 8px;border-radius:8px;background:#fff8e6}
 #edMsg:empty{background:none}
 #edMsg.bad{background:#ffe0d6;color:#9b2f1c}
 #edMsg.good{background:#e2f1d8;color:#2f5a22}

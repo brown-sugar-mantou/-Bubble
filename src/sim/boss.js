@@ -20,7 +20,7 @@ function bossStep(dt){
   if(B.guardT>0)B.guardT-=dt;
   if(B.gustT>0){B.gustT-=dt;if(B.gustT<=0)GUST=0;}
   const moveTo=(tx,ty,sp)=>{const dx=tx-B.x,dy=ty-B.y,d=Math.hypot(dx,dy);if(d<=sp*dt){B.x=tx;B.y=ty;return true;}B.x+=dx/d*sp*dt;B.y+=dy/d*sp*dt;return false;};
-  const randPt=()=>({x:50+Math.random()*260,y:ZONE.top+30+Math.random()*(ZONE.bottom-ZONE.top-90)});
+  const randPt=()=>({x:50+Math.random()*260,y:PIN_TOP+30+Math.random()*(ZONE.bottom-PIN_TOP-90)});
   if(B.phase==='top'){
     B.y=topY;B.x+=B.dir*B.patrol*dt;if(B.x>290){B.x=290;B.dir=-1;}if(B.x<70){B.x=70;B.dir=1;}
     B.t-=dt;if(B.t<=0){B.t=B.every;const mv=B.moves[Math.random()*B.moves.length|0];B.last=mv;

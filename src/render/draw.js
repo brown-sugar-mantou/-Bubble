@@ -59,9 +59,9 @@ function drawHole(ho,bad){
   ctx.fillStyle=grad(ctx,x-r,0,x+r,0,'#5b3a1e','#a87443','#8a5b31');ctx.fillRect(x-r,y-r,r*2,r*2);  // 看得到的內壁
   oval(x,y+9,r*.97,r*e*.98,ho.t==='dragon'?'#5a3208':'#2a1709');oval(x,y+13,r*.86,r*e*.8,ho.t==='dragon'?'rgba(255,216,74,.7)':'#0d0603');
   for(const k of SINK)if(k.h===ho){const t=k.q;ctx.globalAlpha=1-t*t;sprite(k.gold?'ball_gold':'ball_soda',k.x+(x-k.x)*Math.min(1,t*2),k.y+(y+t*15-k.y)*Math.min(1,t*2),MR*2.4*(1-t*.45),MR*2.4*(1-t*.45));ctx.globalAlpha=1;}
-  ctx.restore();
-  // 分數牌立在洞的後面
-  const cy=y-r*e-18;ctx.font='900 12.5px system-ui';ctx.textAlign='center';const tw=ctx.measureText(ho.label).width+14;
+  ctx.restore();}
+// 分數牌：最後才畫，才不會被釘子蓋住
+function drawSign(ho){const x=ho.x,cy=ho.y-ho.r*.66-18;ctx.font='900 12.5px system-ui';ctx.textAlign='center';const tw=ctx.measureText(ho.label).width+14;
   shade(x+3,cy+13,tw/2+4,5,.4);box(x-tw/2,cy-8,tw,21,7,'#6b4524');box(x-tw/2,cy-11,tw,20,7,'#fbf1da');ctx.strokeStyle=ho.ring;ctx.lineWidth=2.4;ctx.stroke();ctx.fillStyle='#3d2a1c';ctx.fillText(ho.label,x,cy+3.5);
 }
 // 掉進洞的彈珠：物理上已經拿掉了，這裡只負責把「滾進洞裡」畫完
@@ -106,7 +106,7 @@ function drawTable(list,dg){
   const dim=(p,fn)=>{if(p.off)ctx.globalAlpha=.22;fn();ctx.globalAlpha=1;};
   for(const p of PEGS)dim(p,()=>shade(p.x+9,p.y+7,17,6.5,.5,.42));PARTS.forEach(shadePart);list.forEach(shadeBall);
   const L=[];PEGS.forEach((p,i)=>L.push([p.y,()=>dim(p,()=>drawPeg(p,bad('peg',i)))]));PARTS.forEach((q,i)=>L.push([q.y,()=>drawPart(q,bad('part',i))]));list.forEach(m=>L.push([m.y,()=>drawBall(m)]));
-  L.sort((a,b)=>a[0]-b[0]);for(const o of L)o[1]();}
+  L.sort((a,b)=>a[0]-b[0]);for(const o of L)o[1]();HOLES.forEach(drawSign);}
 function drawBoss(){
   const B=S.boss,y=B.y,a=B.hp>0?1:0.35,down=B.phase!=='top'&&B.phase!=='warn',sc2=down?0.66:1;
   if(B.phase==='warn'&&Math.floor(B.warnT*8)%2===0){ctx.strokeStyle='#c9553e';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(B.tx,B.ty,34,0,7);ctx.stroke();ctx.setLineDash([]);

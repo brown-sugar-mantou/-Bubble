@@ -32,10 +32,22 @@ const objR=(k,o)=>k==='hole'?HR:k==='peg'?PEG_R:PT[o.t].r;
 // 規則檢查：範圍、重疊、擋住砲台
 function validAt(kind,idx,x,y,r,bp){const OL=k=>{const b=bp||E.bp;return k==='hole'?b.holes:k==='peg'?b.pegs:b.parts;};
   if(x<r+6||x>W-r-6)return '太靠牆了';
-  if(y<ZONE.top+r||y>(kind==='hole'?ZONE.bottom-r+8:ZONE.bottom-30))return '超出彈珠台範圍';
+  if(y<ZONE.top+r||y>ZONE.bottom-r+8)return '超出彈珠台範圍';
   if(Math.hypot(x-CANNON.x,y-(CANNON.y+6))<30+r+8)return '會擋住砲台';
   for(const K of ['hole','part','peg']){const L=OL(K);for(let k=0;k<L.length;k++){if(K===kind&&k===idx)continue;const o=L[k];
     const gap=K==='hole'||kind==='hole'?(K===kind?12:10):K==='peg'&&kind==='peg'?8:4;
     if(Math.hypot(x-o.x,y-o.y)<r+objR(K,o)+gap)return '離'+NAMEK[K]+'太近';}}
   return null;
 }
+// 離 (x,y) 最近、放得下的位置；free=true 表示先不管釘子（等一下讓釘子讓開）
+function nearSpot(kind,idx,x,y,r,bp,max,free){const b=free?Object.assign({},bp,{pegs:[]}):bp;
+  if(!validAt(kind,idx,x,y,r,b))return {x,y};
+  for(let d=3;d<=max;d+=3)for(let k=0,n=Math.max(8,Math.round(d*1.6));k<n;k++){const a=k/n*Math.PI*2,p=Math.round(x+Math.cos(a)*d),q=Math.round(y+Math.sin(a)*d);if(!validAt(kind,idx,p,q,r,b))return {x:p,y:q};}
+  return null;}
+const SNAP=40; // 放不下時最多靠過去多遠
+// 自由擺放：放在手指放開的地方，稍微擠到就靠到旁邊；零件和洞口蓋到釘子時，釘子自己讓到最近的空位。放不下回傳 false，藍圖不變
+function settle(kind,idx,x,y,bp){const L=kind==='hole'?bp.holes:kind==='peg'?bp.pegs:bp.parts,o=L[idx],r=objR(kind,o),s=nearSpot(kind,idx,x,y,r,bp,SNAP,kind!=='peg');if(!s)return false;
+  const t=clone(bp),T=kind==='hole'?t.holes:kind==='peg'?t.pegs:t.parts;T[idx].x=s.x;T[idx].y=s.y;
+  if(kind!=='peg'){const hit=t.pegs.map((p,i)=>i).filter(i=>Math.hypot(t.pegs[i].x-s.x,t.pegs[i].y-s.y)<r+PEG_R+(kind==='hole'?10:4)),mv=hit.map(i=>t.pegs[i]);t.pegs=t.pegs.filter((p,i)=>!hit.includes(i));
+    for(const p of mv){const q=nearSpot('peg',-1,p.x,p.y,PEG_R,t,400,false);if(!q)return false;t.pegs.push(Object.assign({},p,q));}}
+  bp.holes=t.holes;bp.parts=t.parts;bp.pegs=t.pegs;return true;}

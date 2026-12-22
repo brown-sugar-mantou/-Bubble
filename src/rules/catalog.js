@@ -34,7 +34,7 @@ const FEAT=[
   {s:6,  id:'shop_p300',txt:'商店：300 分洞'},
   {s:10, id:'shop_bumper',txt:'商店：彈簧墊、零件上限 2 個',pcap:2},
   {s:14, id:'shop_ammo',txt:'商店：加泡泡洞'},
-  {s:18, id:'pegs',    txt:'工坊：增減、移動釘子'},
+  {s:18, id:'pegs',    txt:'工坊：增減釘子'},
   {s:22, id:'shop_flip',txt:'商店：導流板（可旋轉）'},
   {s:26, id:'cap4',    txt:'洞口上限 4 個',cap:4},
   {s:30, id:'shop_time',txt:'商店：加倍洞'},

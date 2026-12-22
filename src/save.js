@@ -37,7 +37,7 @@ function normalize(){
   if(P&&P.owned&&(P.owned.p100||0)<2)P.owned.p100=2; // 開局就有 2 個 100 分洞
   P.abyss=Object.assign({best:100,cp:101},P.abyss||{});P.pearls=P.pearls||0;P.hstars=P.hstars||{};P.pb=P.pb||{};P.daily=Object.assign({last:0,done:0,streak:0,best:{}},P.daily||{});P.owned.dragon=P.owned.dragon||0;P.owned.vortex=P.owned.vortex||0;
   // v1→v2：彈珠台上緣從 334 移到 360，舊藍圖整體等比往下壓
-  if((P.v||1)<2){const f=y=>Math.round(ZONE.top+(y-334)*(ZONE.bottom-ZONE.top)/(650-334));
+  if((P.v||1)<2){const f=y=>Math.round(PIN_TOP+(y-334)*(ZONE.bottom-PIN_TOP)/(650-334));
     P.bps.forEach(b=>{for(const L of [b.pegs,b.parts||[],b.holes])L.forEach(o=>{o.y=f(o.y);});});P.v=2;}
   P.owned=Object.assign({bumper:0,flip:0,magnet:0,gem:0,spinner:0},P.owned);P.bps.forEach(b=>{if(!b.parts)b.parts=[];});while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[0]));}
 normalize();
