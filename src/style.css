@@ -99,7 +99,10 @@ button.wide{width:100%;margin-bottom:8px}
 #shop{background:#2b160b url(../assets/sliced/ui/kit/bar.webp) center/900px 185%;padding:14px 8px 0}
 #shop .bar{margin:4px 0 0}#shop .chip{min-width:110px;font-size:14px}
 #sBody{height:calc(var(--fh,720px) - 200px);margin-top:8px;border:0 solid transparent;border-image:url(../assets/sliced/ui/kit/panel.webp) 130 fill/43px stretch;padding:24px 22px}
-#sList{height:100%;overflow-y:auto;touch-action:pan-y;border-radius:12px;scrollbar-width:none}
+#sTabs{display:flex;gap:8px;margin-bottom:6px}#sTabs button{flex:1;min-height:42px;font-size:16px}
+.skins{display:flex;gap:12px;margin-top:6px}.skin{flex:1;text-align:center}.skin canvas{width:100%;border-radius:12px;box-shadow:0 0 0 2px #a5804f,0 4px 6px #0005}.skin.on canvas{box-shadow:0 0 0 3px var(--gold),0 0 0 5.5px #a96d22,0 6px 9px #0006}
+#sList .skin b{margin:14px 0 6px}#sList .skin button{width:100%}#sList .skins+p{text-align:center;margin-top:12px}
+#sList{height:calc(100% - 50px);overflow-y:auto;touch-action:pan-y;border-radius:12px;scrollbar-width:none}
 #sList .row{display:grid;grid-template-columns:50px 1fr auto;align-items:center;gap:2px 8px;padding:7px 2px;border-bottom:1.5px solid #b89a6a66}
 #sList .row>.slot,#sList .row .info,#sList .row button:nth-child(3):last-child{grid-row:1/span 2}
 #sList .row button{grid-column:3;font-size:13px;min-height:38px;padding:6px 12px 9px;border-image-width:0 18px}

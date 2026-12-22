@@ -14,6 +14,8 @@ function partStats(t){const d=PT[t];return d.stat(Math.min(P.lv[t]||1,lvCap(d)))
 const kills=()=>Object.keys(P.bossKills||{}).length;
 const lvCap=d=>d.grow?2+kills():d.maxLv;
 // 升級價格（kind: 'hole'|'part'；lv=目前等級）
+// 彈珠台風格：只換外觀，不影響玩法
+const SKINS={retro:{name:'傳統彈珠台',price:0},sea:{name:'海洋沙灘',price:1500}};
 function upCost(kind,t,lv){const d=kind==='hole'?HT[t]:PT[t];if(d.grow)return Math.round((t==='p300'?420:t==='p100'?225:180)*Math.exp(0.316*(lv-1))/5)*5;return Math.round((kind==='hole'?80:100)*Math.pow(1.7,lv-1));}
 
 // ===== 洞口種類 =====

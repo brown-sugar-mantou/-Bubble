@@ -5,8 +5,16 @@ const HOLE_ART={time:'double'}; // 洞口代號和圖檔名不同的
 const ART={bubbles:['bubble_red','bubble_blue','bubble_yellow','bubble_bomb','bubble_rainbow','bubble_stone','gim_ice','gim_chain','gim_cham','gim_grow','gim_countdown','gim_fog','gim_crab'],
   pinball:['peg_shell','ball_soda','ball_gold','floor_beach','hole_p100','hole_p300','hole_ammo','hole_double','hole_bomb','hole_dragon','hole_goldframe','part_bumper','part_magnet','part_gem','part_vortex','part_flip','part_spinner'],
   'ui/launcher':['launcher_base','launcher_barrel'],'ui/icons':['icon_shots','icon_star_on','icon_star_off'],scene:['frame_cabinet','top_lagoon'],boss:BOSS_ART};
-const artUrl=n=>'assets/sliced/'+(n.startsWith('icon')||n.startsWith('fairy')?'ui/icons':Object.keys(ART).find(k=>ART[k].includes(n)))+'/'+n+'.webp';
-const IM={};for(const k in ART)for(const n of ART[k]){const i=new Image();i.src=artUrl(n);IM[n]=i;}
+// 會跟著風格換的圖：海洋版在原本的資料夾，傳統版在 retro/，檔名相同
+const SKIN_ART=ART.pinball.filter(n=>n!=='ball_gold'&&n!=='hole_goldframe').concat(ART['ui/launcher'],'frame_cabinet','top_lagoon');let skin='retro';
+const artUrl=n=>skin==='retro'&&SKIN_ART.includes(n)?'assets/sliced/retro/'+n+'.webp':'assets/sliced/'+(n.startsWith('icon')||n.startsWith('fairy')?'ui/icons':Object.keys(ART).find(k=>ART[k].includes(n)))+'/'+n+'.webp';
+const IM={},newIm=n=>{const i=new Image();i.src=artUrl(n);return i;};for(const k in ART)for(const n of ART[k])if(!SKIN_ART.includes(n))IM[n]=newIm(n);
+const SKIN_IM={}; // 每種風格第一次用到才下載
+function setSkin(s){skin=s;if(!SKIN_IM[s]){SKIN_IM[s]={};for(const n of SKIN_ART)SKIN_IM[s][n]=newIm(n);}Object.assign(IM,SKIN_IM[s]);FIT.clear();PEGIM=null;PEGw=0;BGkey='';}
+const skinReady=s=>Promise.all(Object.values(SKIN_IM[s]||{}).map(i=>i.decode().catch(()=>{})));
+// 各風格的零件大小 [寬,高,往上移]；長條零件底下的厚度顏色
+const LOOK={sea:{bumper:[36,34,17],magnet:[25,37,6],gem:[22,34,6],flip:9.5,spinner:10,edge:['#4f3016','#7a4e28'],barrel:[35,59,-27],base:'#4a2f18',water:['rgba(10,70,95,.55)','rgba(20,95,115,.28)','rgba(20,95,115,0)'],wood:'#5a3618'},
+  retro:{bumper:[34,40,20],magnet:[33,29,2],gem:[22,37,8],flip:11,spinner:9,edge:['#4a0d07','#7d1a10'],barrel:[24,77,-17.5],base:'#3a2415',water:['rgba(0,24,16,.35)','rgba(0,24,16,.1)','rgba(0,24,16,0)'],wood:'#6e160d'}};
 // ===== 畫面 =====
 const FONT='Fredoka,Huninn,system-ui';
 // 畫布上的字不放表情符號，跟整體美術不搭
@@ -44,13 +52,14 @@ function drawMod(m,x,y,s){if(m==='ice'){ctx.globalAlpha*=.45;oval(x,y,R*.9*s,R*.
   else sprite('gim_'+m,x,y,GIMW*s,GIMW*s);}
 const redRing=(x,y,r)=>{ctx.strokeStyle='#d33';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();};
 let PEGIM=null,PEGw=0;
-function drawPeg(p,bad){const s=IM.peg_shell,k=cv.width/W*BK;
+function drawPeg(p,bad){if(skin==='retro'){sprite('peg_shell',p.x,p.y-9.5,24,24);if(bad)redRing(p.x,p.y-3,15);return;}
+  const s=IM.peg_shell,k=cv.width/W*BK;
   if(s.complete&&s.naturalWidth&&PEGw!==cv.width){PEGw=cv.width;PEGIM=document.createElement('canvas');PEGIM.width=Math.ceil(32*k);PEGIM.height=Math.ceil(36*k);const g=PEGIM.getContext('2d');g.scale(k,k);g.imageSmoothingQuality='high';
     for(const [y,rx,ry,x,c] of [[28,9.5,5.2,16,'#5f3d1e'],[25.6,9.5,5.2,16,'#c28f55'],[25,7.4,3.8,15,'#dcae74']]){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();}g.drawImage(s,1.5,1.5,29,29);}
   if(PEGIM)ctx.drawImage(PEGIM,p.x-16,p.y-23,32,36);if(bad)redRing(p.x,p.y-3,15);}
 function drawHole(ho,bad){
   const gl=ho.flash>0?ho.flash/0.4:0,x=ho.x,y=ho.y,w=50*(1+gl*.1),h=w*488/628,name='hole_'+(HOLE_ART[ho.t]||ho.t);
-  shade(x+4,y+8,34,22,.55);oval(x,y+4,w*.485,h*.485,'#4a2f18');                                   // 影子、外框厚度
+  shade(x+4,y+8,34,22,.55);oval(x,y+4,w*.485,h*.485,LOOK[skin].base);                                   // 影子、外框厚度
   if(P.pb&&P.pb.goldRing){const i=fit('hole_goldframe',58,45);oval(x,y+4.5,28.5,21.5,'#6b4a12');if(i)ctx.drawImage(i,x-w*.58,y-h*.58,w*1.16,h*1.16);}
   const im=fit(name,50,39);if(im)ctx.drawImage(im,x-w/2,y-h/2,w,h);
   const L=SINK.filter(k=>k.h===ho);if(L.length){ctx.save();ctx.beginPath();ctx.ellipse(x,y-1.5,18.2,13.6,0,0,7);ctx.clip();
@@ -68,15 +77,15 @@ function trackSinks(list){const now=performance.now();for(const m of LASTM)if(!l
 function shadePart(q){if(q.t==='flip')shade(q.x+8,q.y+10,34,9,.55,q.a);else if(q.t==='spinner')shade(q.x+7,q.y+9,28,9,.5,q.a);else if(q.t==='gem')shade(q.x+7,q.y+12,13,6,.5);else shade(q.x+8,q.y+8,q.r+8,(q.r+8)*.55,.55);}
 // 長條零件：底下疊深色厚度，上面貼圖
 function plank(n,q,len,h){const c=Math.cos(q.a)*(len-h)/2,s=Math.sin(q.a)*(len-h)/2;ctx.lineCap='round';ctx.lineWidth=h*.94;
-  for(let i=0;i<4;i++){ctx.strokeStyle=i<2?'#4f3016':'#7a4e28';ctx.beginPath();ctx.moveTo(q.x-c,q.y-s+3-i*1.6);ctx.lineTo(q.x+c,q.y+s+3-i*1.6);ctx.stroke();}ctx.lineCap='butt';sprite(n,q.x,q.y-3.5,len+2,h,q.a);}
+  for(let i=0;i<4;i++){ctx.strokeStyle=LOOK[skin].edge[i<2?0:1];ctx.beginPath();ctx.moveTo(q.x-c,q.y-s+3-i*1.6);ctx.lineTo(q.x+c,q.y+s+3-i*1.6);ctx.stroke();}ctx.lineCap='butt';sprite(n,q.x,q.y-3.5,len+2,h,q.a);}
 function reach(q,col){ctx.strokeStyle=col;ctx.setLineDash([3,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q.x,q.y,q.s.rad,0,7);ctx.stroke();ctx.setLineDash([]);}
-function drawPart(q,bad){const fl=q.flash>0?q.flash/0.3:0,x=q.x,y=q.y;
-  if(q.t==='bumper'){const k=1+fl*.16;ctx.save();ctx.translate(x,y+13);ctx.scale(k,1/k);sprite('part_bumper',0,-17,36,34);ctx.restore();}
-  else if(q.t==='magnet'){if(mode==='edit')reach(q,'rgba(201,75,75,.35)');sprite('part_magnet',x,y-6,25,37);}
-  else if(q.t==='gem'){const g=1+fl*.4;ctx.save();ctx.translate(x,y-6+Math.sin(performance.now()/420+x)*1.5);ctx.scale(g,g);sprite('part_gem',0,0,22,34);ctx.restore();}
+function drawPart(q,bad){const K=LOOK[skin],fl=q.flash>0?q.flash/0.3:0,x=q.x,y=q.y;
+  if(q.t==='bumper'){const k=1+fl*.16;ctx.save();ctx.translate(x,y+13);ctx.scale(k,1/k);sprite('part_bumper',0,-K.bumper[2],K.bumper[0],K.bumper[1]);ctx.restore();}
+  else if(q.t==='magnet'){if(mode==='edit')reach(q,'rgba(201,75,75,.35)');sprite('part_magnet',x,y-K.magnet[2],K.magnet[0],K.magnet[1]);}
+  else if(q.t==='gem'){const g=1+fl*.4;ctx.save();ctx.translate(x,y-K.gem[2]+Math.sin(performance.now()/420+x)*1.5);ctx.scale(g,g);sprite('part_gem',0,0,K.gem[0],K.gem[1]);ctx.restore();}
   else if(q.t==='vortex'){reach(q,'rgba(123,92,196,.4)');oval(x,y+4,16,12.5,'#3b2870');ctx.save();ctx.translate(x,y);ctx.scale(1,.8);sprite('part_vortex',0,0,33,33,performance.now()/700);ctx.restore();}
-  else if(q.t==='spinner'){oval(x,y+4,7,5,'#4a2f18');plank('part_spinner',q,PT.spinner.len,10);}
-  else plank('part_flip',q,PT.flip.len,9.5);
+  else if(q.t==='spinner'){if(skin==='retro')sprite('part_spinner',x,y-3.5,PT.spinner.len+6,K.spinner,q.a);else{oval(x,y+4,7,5,'#4a2f18');plank('part_spinner',q,PT.spinner.len,K.spinner);}}
+  else plank('part_flip',q,PT.flip.len,K.flip);
   if(bad)redRing(x,y-3,q.t==='flip'||q.t==='spinner'?27:20);}
 const ballK=m=>m.age!=null?Math.min(1,0.35+0.65*m.age/Math.max(0.01,SPD().hold||0.2)):1;
 function shadeBall(m){const k=ballK(m),v=Math.min(1,Math.hypot(m.vx||0,m.vy||0)/600);shade(m.x+7,m.y+9,(12+v*3)*k,(6.5+v*3)*k,.6*k);}
@@ -119,20 +128,20 @@ function buildBG(){const f=IM.floor_beach,lg=IM.top_lagoon,fr=IM.frame_cabinet,r
   c.fillStyle='#e8d6b4';c.fillRect(0,0,W,H);if(ok)c.drawImage(f,L,by(0),W*BK,H*BK);
   // 上半部潟湖：浪邊落在泡泡區下緣，再往下淡出到沙灘
   if(rd(lg)){const lh=(by(345)-T)/.77;c.drawImage(lg,0,0,lg.naturalWidth,lg.naturalHeight,L,T,Rr-L,lh);}
-  c.fillStyle=g(0,T,0,by(330),'rgba(10,70,95,.55)','rgba(20,95,115,.28)','rgba(20,95,115,0)');c.fillRect(L,T,Rr-L,by(330)-T);
+  c.fillStyle=g(0,T,0,by(330),...LOOK[skin].water);c.fillRect(L,T,Rr-L,by(330)-T);
   c.fillStyle=g(0,T,0,H,'rgba(40,24,10,.28)','rgba(40,24,10,.05)','rgba(255,240,205,.16)');c.fillRect(L,T,Rr-L,H-T);
   // 木框：左牆影子落在桌面、右牆內側受光
   c.fillStyle=g(L,0,L+22,0,'rgba(45,25,8,.55)','rgba(45,25,8,0)');c.fillRect(L,T,22,H-T);c.fillStyle=g(0,T,0,T+26,'rgba(30,16,6,.6)','rgba(30,16,6,0)');c.fillRect(L,T,Rr-L,26);
   c.fillStyle=g(L,0,L+5,0,'#4a2c14','#6b4322');c.fillRect(L-1,T,6,H-T);c.fillStyle=g(Rr-5,0,Rr,0,'#d9a566','#a06c38');c.fillRect(Rr-5,T,6,H-T);
   // 木框美術切片：側邊用繩子＋銅邊那一段，招牌用整圈框，四角貼銅角
-  c.fillStyle='#5a3618';c.fillRect(0,0,W,T-6);if(!rd(fr))return;const F=(sx,sy,sw,sh,x,y,w,h)=>c.drawImage(fr,sx,sy,sw,sh,x,y,w,h),fw=fr.naturalWidth,fh=fr.naturalHeight;
+  c.fillStyle=LOOK[skin].wood;c.fillRect(0,0,W,T-6);if(!rd(fr))return;const F=(sx,sy,sw,sh,x,y,w,h)=>c.drawImage(fr,sx,sy,sw,sh,x,y,w,h),fw=fr.naturalWidth,fh=fr.naturalHeight;
   c.imageSmoothingQuality='high';F(28,140,73,960,0,T-8,L+1,H-T+8);F(fw-101,140,73,960,Rr-1,T-8,W-Rr+1,H-T+8);
   F(140,0,420,101,0,T-15,W,15);
-  rr(5,8,W-10,80,8,'rgba(30,14,4,.5)');rr(4,2,W-8,79,7,'#8a5a2e');const q=9;F(140,0,420,101,4,2,W-8,q);F(140,fh-101,420,101,4,81-q,W-8,q);F(0,140,101,960,4,2,q,79);F(fw-101,140,101,960,W-4-q,2,q,79);
+  rr(5,8,W-10,80,8,'rgba(30,14,4,.5)');rr(4,2,W-8,79,7,LOOK[skin].wood);const q=9;F(140,0,420,101,4,2,W-8,q);F(140,fh-101,420,101,4,81-q,W-8,q);F(0,140,101,960,4,2,q,79);F(fw-101,140,101,960,W-4-q,2,q,79);
   rr(4+q,2+q,W-8-q*2,79-q*2,3,'#7a5a34');rr(5+q,4+q,W-10-q*2,76-q*2,3,g(0,8,0,74,'#fbf1da','#ecdcb8'));
   const e=11.4;F(0,0,127,128,4,2,e,e);F(fw-127,0,127,128,W-4-e,2,e,e);F(0,fh-128,127,128,4,81-e,e,e);F(fw-127,fh-128,127,128,W-4-e,81-e,e,e);
   F(0,fh-128,127,128,0,H-24,24,24);F(fw-127,fh-128,127,128,W-24,H-24,24,24);}
-function draw(){buildBG();ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(BG,0,0);ctx.restore();onBoard(drawBoard);if(S.state!=='idle'&&mode!=='edit')drawHud();}
+function draw(){if(skin!==P.skin)setSkin(P.skin);buildBG();ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(BG,0,0);ctx.restore();onBoard(drawBoard);if(S.state!=='idle'&&mode!=='edit')drawHud();}
 function drawBoard(){
   const edit=mode==='edit';
   if(edit&&E&&E.cst){for(const c of stageConds(E.cst)){const ok=checkCond(E.bp,c).ok;ctx.fillStyle=ok?'rgba(93,145,80,.16)':'rgba(201,85,62,.18)';ctx.strokeStyle=ok?'rgba(93,145,80,.6)':'rgba(201,85,62,.7)';ctx.lineWidth=2;ctx.setLineDash([4,4]);
@@ -175,7 +184,7 @@ function drawBoard(){
   if(S.banner&&S.banner.t<2.4){const a=Math.min(1,(2.4-S.banner.t)/0.5);ctx.globalAlpha=a;ctx.fillStyle='rgba(61,42,28,.85)';ctx.beginPath();ctx.roundRect(30,440,W-60,66,14);ctx.fill();
     ctx.fillStyle='#ffe27a';ctx.font='900 18px '+FONT;ctx.textAlign='center';ctx.fillText(plain(S.banner.txt),W/2,468);ctx.fillStyle='#f6ebd2';ctx.font='600 13px '+FONT;ctx.fillText(S.banner.sub,W/2,492);ctx.globalAlpha=1;}
 }
-function drawCannon(ang){shade(CANNON.x+9,CANNON.y+30,48,17,.6);ctx.save();ctx.translate(CANNON.x,CANNON.y+12);ctx.rotate(ang);sprite('launcher_barrel',0,-27,35,59);ctx.restore();sprite('launcher_base',CANNON.x,CANNON.y+14,60,60);}
+function drawCannon(ang){shade(CANNON.x+9,CANNON.y+30,48,17,.6);ctx.save();ctx.translate(CANNON.x,CANNON.y+12);ctx.rotate(ang);const b=LOOK[skin].barrel;sprite('launcher_barrel',0,b[2],b[0],b[1]);ctx.restore();sprite('launcher_base',CANNON.x,CANNON.y+14,60,60);}
 // 招牌上的字（畫面座標，不跟桌面縮放）
 function drawHud(){
   ctx.textAlign='left';ctx.fillStyle='#3d2a1c';ctx.font='900 15px '+FONT;
@@ -194,5 +203,8 @@ function drawStarBar(sc,tg){if(tg===Infinity){ctx.font='800 14px '+FONT;ctx.text
   [1,STAR2,STAR3].forEach((k,i)=>{const p=x+w*k/STAR3;if(i<2){ctx.fillStyle='rgba(61,42,28,.45)';ctx.fillRect(p-1,50,2,17);}
     for(let j=0;j<=i;j++)sprite(st>i?'icon_star_on':'icon_star_off',Math.min(p,x+w-16)+(j-i/2)*10.5,43.5,11,11);});}
 // 藍圖縮圖：借用同一套畫法，畫到小畫布上
-function bpThumb(bp){const c=document.createElement('canvas'),k=.62;c.width=W*k;c.height=(H-300)*k;const o=[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK];ctx=c.getContext('2d');ctx.scale(k,k);ctx.translate(0,-300);const f=IM.floor_beach;if(f.complete&&f.naturalWidth)ctx.drawImage(f,0,0,W,H);
-  try{applyLayout(bp);drawTable([]);}finally{[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK]=o;}return c;}
+function bpThumb(bp,gun){const c=document.createElement('canvas'),k=.62;c.width=W*k;c.height=(H-300)*k;const o=[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK];ctx=c.getContext('2d');ctx.scale(k,k);ctx.translate(0,-300);const f=IM.floor_beach;if(f.complete&&f.naturalWidth)ctx.drawImage(f,0,0,W,H);
+  try{applyLayout(bp);drawTable([]);if(gun)drawCannon(0);}finally{[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK]=o;}return c;}
+// 風格試穿圖：自己的第一台機台換上那個風格的樣子（下半部，含砲台）
+function skinThumb(s,bp){const was=skin;let c;try{setSkin(s);c=bpThumb(bp,true);}finally{setSkin(was);}return c;}
+setSkin(P.skin);

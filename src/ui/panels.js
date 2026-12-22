@@ -7,12 +7,12 @@ function condsHtml(bp,conds){return conds.map(c=>{const r=checkCond(bp,c);return
 let curPanel=null;
 const PANELS=['home','hub','shop','pick','set','ed'];
 // 選機台和設定是疊在地圖上的小視窗，地圖留在後面
-function showPanel(id){const pop=id==='pick'||id==='set',fresh=$('hub').style.display!=='block';curPanel=id;for(const p of PANELS)$(p).style.display=p===id||(p==='hub'&&pop)?'block':'none';
+function showPanel(id){if(skin!==P.skin)setSkin(P.skin);const pop=id==='pick'||id==='set',fresh=$('hub').style.display!=='block';curPanel=id;for(const p of PANELS)$(p).style.display=p===id||(p==='hub'&&pop)?'block':'none';
   $('nav').style.display=id==='hub'||id==='shop'||pop?'flex':'none';
   if(id!=='ed'){mode='menu';E=null;idleBoard();applyLayout(P.bps[0]);}
   if(id==='hub'){HARD=false;DAILY=null;}
   if(id==='hub'||pop){renderHub();if(id==='hub'||fresh)mapScroll(id==='pick'&&!DAILY&&pickN<=MAX_STAGE?pickN:curStage(hubHard));}
-  if(id==='shop'){renderShop();renderNav();$('sBody').scrollTop=0;}}
+  if(id==='shop'){shopTab='part';renderShop();renderNav();$('sBody').scrollTop=0;}}
 function hidePanels(){curPanel=null;for(const p of PANELS)$(p).style.display='none';$('nav').style.display='none';}
 function renderPearlShop(L){
   const h=document.createElement('div');h.className='sec2';h.textContent='珍珠商店　🦪 '+P.pearls;L.appendChild(h);
@@ -22,9 +22,22 @@ function renderPearlShop(L){
     const b=document.createElement('button');if(it.own()){b.textContent='已擁有';b.disabled=true;}else{b.textContent='🦪 '+it.price;b.disabled=P.pearls<it.price;b.onclick=()=>{P.pearls-=it.price;it.buy();persist();renderShop();};}
     row.appendChild(b);L.appendChild(row);}
 }
+let shopTab='part';
+for(const [id,k] of [['tabPart','part'],['tabSkin','skin']])$(id).onclick=()=>{shopTab=k;renderShop();$('sList').scrollTop=0;};
+// 風格：每張卡片直接畫出自己的機台換上後的樣子，看過再買
+function renderSkins(L){const box=document.createElement('div');box.className='skins';L.appendChild(box);
+  for(const s in SKINS){const d=SKINS[s],own=!!P.skins[s],on=P.skin===s,card=document.createElement('div');card.className='skin'+(on?' on':'');card.dataset.skin=s;
+    card.appendChild(skinThumb(s,P.bps[0]));card.insertAdjacentHTML('beforeend','<b>'+d.name+'</b>');
+    // 第一次看到這個風格時圖還在下載，好了再補畫
+    skinReady(s).then(()=>{const c=card.querySelector('canvas');if(card.isConnected&&c)c.replaceWith(skinThumb(s,P.bps[0]));});
+    const b=document.createElement('button');b.textContent=on?'使用中':own?'使用':'買 🪙 '+d.price.toLocaleString();b.disabled=on||(!own&&P.coins<d.price);
+    b.onclick=()=>{if(!own){P.coins-=d.price;P.skins[s]=1;}P.skin=s;setSkin(s);persist();renderShop();renderNav();};card.appendChild(b);box.appendChild(card);}
+  const m=document.createElement('p');m.className='muted';m.textContent='只換外觀，玩法和分數不變';L.appendChild(m);}
 function renderShop(){
+  $('tabPart').className=shopTab==='part'?'':'sec';$('tabSkin').className=shopTab==='skin'?'':'sec';
   $('sCoins').textContent='🪙 '+P.coins;$('sCap').textContent='每台：洞 '+holeCap()+'・零件 '+partCap();
   const L=$('sList');L.innerHTML='';
+  if(shopTab==='skin'){renderSkins(L);return;}
   for(const t of HT_ORDER){const d=HT[t],fid=SHOP_FEAT[t],open=has(fid),lv=P.lv[t]||1,s=holeStats(t),own=P.owned[t]||0;
     const row=document.createElement('div');row.className='row';const f=FEAT.find(x=>x.id===fid);
     row.innerHTML='<span class="slot">'+artImg(t,'pic')+'</span><div class="info"><b>'+d.name+(d.maxLv>1&&own?' Lv'+lv:'')+'</b><span class="muted">'+(open||own?d.desc(s)+(own?'・有 '+own+' 個':''):'⭐ '+f.s+' 解鎖')+'</span></div>';

@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="assets/sliced/bubbles/bubble_rainbow.png?v=527a4bb3">
 <link rel="apple-touch-icon" href="assets/sliced/bubbles/bubble_rainbow.png?v=527a4bb3">
 <link rel="manifest" href="manifest.webmanifest?v=c120f5ab">
-<link rel="stylesheet" href="src/style.css?v=a91c516e">
+<link rel="stylesheet" href="src/style.css?v=d357077e">
 </head>
 <body>
 <div id="wrap"><canvas id="cv"></canvas></div>
@@ -38,12 +38,12 @@
   <div id="shop" class="panel full">
     <div class="plaque">商店</div>
     <div class="bar"><span class="chip" id="sCoins"></span><span class="chip" id="sCap"></span></div>
-    <div id="sBody"><div id="sList"></div></div>
+    <div id="sBody"><div id="sTabs"><button id="tabPart">零件</button><button id="tabSkin">風格</button></div><div id="sList"></div></div>
   </div>
   <!-- 底部選單 -->
   <div id="nav">
     <button class="bare" id="hShop"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_coin.webp"></span><b>商店</b></button>
-    <button class="bare" id="hWork"><span class="slot"><img alt="" src="assets/sliced/pinball/part_bumper.webp"></span><b>工坊</b><small></small></button>
+    <button class="bare" id="hWork"><span class="slot"><img alt="" id="nWork" src="assets/sliced/retro/part_bumper.webp"></span><b>工坊</b><small></small></button>
     <button class="bare" id="nMap"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_map.webp"></span><b>地圖</b></button>
     <button class="bare soon" id="nPets"><span class="slot"><img alt="" src="assets/sliced/pets/pet_cat_idle.webp"></span><b>寵物</b></button>
     <button class="bare soon" id="nBadges"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_star_gold.webp"></span><b>徽章</b></button>
@@ -86,21 +86,21 @@
 <div id="fairy"><img class="fp" alt="" src="assets/sliced/ui/icons/fairy_point.webp"><img class="fc" alt="" src="assets/sliced/ui/icons/fairy_cheer.webp"></div>
 <div id="over"><div class="box"><h2 class="plaque" id="ovT"></h2><div id="ovS" class="stars"></div><p id="ovP"></p><div id="ovU"></div><div id="ovBtns"></div></div></div>
 <script src="src/core/const.js?v=4de078e7"></script>
-<script src="src/rules/catalog.js?v=5b4d18f1"></script>
+<script src="src/rules/catalog.js?v=2576a54d"></script>
 <script src="src/rules/stages.js?v=43d7a2cf"></script>
 <script src="src/rules/endgame.js?v=72c47253"></script>
-<script src="src/save.js?v=a75a223e"></script>
+<script src="src/save.js?v=59d62a55"></script>
 <script src="src/sim/marbles.js?v=2fe1adc2"></script>
 <script src="src/sim/bubbles.js?v=7b5a13c6"></script>
 <script src="src/sim/boss.js?v=1a388973"></script>
 <script src="src/sim/blueprint.js?v=b6a002e8"></script>
 <script src="src/sim/run.js?v=ca63acf7"></script>
-<script src="src/render/draw.js?v=e1acdd68"></script>
+<script src="src/render/draw.js?v=beec9e0b"></script>
 <script src="src/ui/icons.js?v=2b18e6c3"></script>
 <script src="src/ui/workshop.js?v=bd879825"></script>
 <script src="src/ui/result.js?v=74907be6"></script>
-<script src="src/ui/map.js?v=f3e0a685"></script>
-<script src="src/ui/panels.js?v=138b3e83"></script>
+<script src="src/ui/map.js?v=99c1904c"></script>
+<script src="src/ui/panels.js?v=441f0ba6"></script>
 <script src="src/ui/tutorial.js?v=09807dba"></script>
 <script src="src/main.js?v=1873c09a"></script>
 <script src="src/cloud.js?v=b671e731"></script>

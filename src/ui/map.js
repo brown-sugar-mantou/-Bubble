@@ -30,7 +30,7 @@ function renderHub(){const h0=HARD;$('tSpd').textContent='彈珠速度：'+SPD()
   HARD=h0;const [hx,hy]=nodeXY(cur),fl=hx>240;$('hHere').style.cssText='left:'+(fl?hx-92:hx+26)+'px;top:'+(hy-62)+'px;transform:scaleX('+(fl?1:-1)+')';
   ON_SAVED();}
 // 底部選單：地圖和商店共用
-function renderNav(){const at={shop:'hShop',pets:'nPets',badges:'nBadges'}[curPanel]||'nMap';for(const b of document.querySelectorAll('#nav button'))b.classList.toggle('on',b.id===at);
+function renderNav(){$('nWork').src=artUrl('part_bumper');const at={shop:'hShop',pets:'nPets',badges:'nBadges'}[curPanel]||'nMap';for(const b of document.querySelectorAll('#nav button'))b.classList.toggle('on',b.id===at);
   const w=$('hWork');w.disabled=!has('workshop');w.querySelector('small').textContent=has('workshop')?'':'⭐ 2';}
 function soon(t){showOver(t,'下一階段開放。',[['知道了',hideOver]]);}
 $('hScroll').addEventListener('scroll',mapTitle,{passive:true});

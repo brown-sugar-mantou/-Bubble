@@ -2,7 +2,7 @@
 // ===== 進度存檔 =====
 function defaultPegs(){const out=[];for(let r=0;r<5;r++){const n=r%2?6:7;for(let c=0;c<n;c++){if(r===4&&c===3)continue;out.push({x:r%2?55+c*50:30+c*50,y:378+r*41});}}return out;}
 function defaultBp(){return {holes:[{t:'p100',x:110,y:604},{t:'p100',x:250,y:604}],pegs:defaultPegs(),parts:[],last:0};}
-function defaultProg(){return {v:2,t:0,tut:0,coins:0,bonusStars:0,stars:{},owned:{p100:2,p300:0,ammo:0,time:0,bomb:0,bumper:0,flip:0,magnet:0,gem:0,spinner:0},lv:{p100:1,p300:1,ammo:1,time:1,bomb:1},bps:[defaultBp()]};}
+function defaultProg(){return {v:2,t:0,tut:0,coins:0,bonusStars:0,stars:{},owned:{p100:2,p300:0,ammo:0,time:0,bomb:0,bumper:0,flip:0,magnet:0,gem:0,spinner:0},lv:{p100:1,p300:1,ammo:1,time:1,bomb:1},bps:[defaultBp()],skin:'retro',skins:{retro:1}};}
 const SAVE_KEY='bubblePin.v1';
 let ON_SAVED=null; // 存檔後通知畫面（main.js 設定）
 let P=defaultProg(),localOK=false;
@@ -22,6 +22,7 @@ function repair(o){const d=defaultProg(),isO=v=>!!v&&typeof v==='object'&&!Array
   out.owned=named(o.owned,d.owned,HT_ALL.concat(PT_ALL),0);out.lv=named(o.lv,d.lv,HT_ALL.concat(PT_ALL),1);
   out.tut=o.tut==null?null:num(o.tut,0,0,1);if(!own(SPEEDS,o.spd))delete out.spd;
   out.pb={};if(isO(o.pb))for(const k in o.pb)if(o.pb[k])out.pb[k]=1;
+  out.skins={retro:1};if(isO(o.skins))for(const k in SKINS)if(o.skins[k])out.skins[k]=1;out.skin=own(SKINS,o.skin)&&out.skins[o.skin]?o.skin:'retro';
   const ab=isO(o.abyss)?o.abyss:{},dy=isO(o.daily)?o.daily:{};out.abyss={best:num(ab.best,100,100),cp:num(ab.cp,101,101)};
   out.daily={last:num(dy.last,0),done:num(dy.done,0),streak:num(dy.streak,0),best:nums(dy.best,1e12)};if(dy.clears)out.daily.clears=num(dy.clears,0);
   out.bps=(Array.isArray(o.bps)?o.bps:[]).filter(isO).map(b=>{const L=(v,T)=>(Array.isArray(v)?v:[]).filter(x=>at(x,T));

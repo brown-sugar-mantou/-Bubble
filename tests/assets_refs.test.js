@@ -4,7 +4,7 @@ const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?
 const t=(n,f)=>{try{f();console.log('ok  ',n);}catch(e){console.log('FAIL',n,e.message);process.exitCode=1;}};
 const files=['index.html','manifest.webmanifest',...walk('src').filter(f=>/\.(js|css)$/.test(f))];
 t('提到的檔案都存在',()=>{const miss=[];for(const f of files)for(const m of fs.readFileSync(f,'utf8').matchAll(/(?:assets|src|vendor)\/[\w\-/.]+\.(?:webp|png|js|css)/g))if(!fs.existsSync(m[0]))miss.push(f+' → '+m[0]);assert.deepEqual(miss,[]);});
-t('遊戲圖片都存在',()=>{const s=fs.readFileSync('src/render/draw.js','utf8'),f=new Function(s.match(/const BOSS_ART=[\s\S]*?const artUrl=.*;\n/)[0]+';return Object.values(ART).flat().map(artUrl)')();assert.ok(f.length>40);
+t('遊戲圖片都存在',()=>{const s=fs.readFileSync('src/render/draw.js','utf8'),f=new Function(s.match(/const BOSS_ART=[\s\S]*?const artUrl=.*;\n/)[0]+';const a=Object.values(ART).flat().map(artUrl);skin="sea";return [...new Set(a.concat(Object.values(ART).flat().map(artUrl)))]')();assert.ok(f.length>40);
   for(const p of f.concat([...fs.readFileSync('src/ui/icons.js','utf8').matchAll(/icon_\w+/g)].map(m=>'assets/sliced/ui/icons/'+m[0]+'.webp')))assert.ok(fs.existsSync(p),p);});
 t('首頁載入的程式就是全部程式',()=>{const h=fs.readFileSync('index.html','utf8'),on=[...h.matchAll(/<script src="([^"?]+)/g)].map(m=>m[1]).sort();
   assert.deepEqual(walk('src').filter(f=>f.endsWith('.js')&&f!=='src/audio.js').sort(),on);}); // audio.js 留給之後的音效階段
