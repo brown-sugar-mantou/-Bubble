@@ -1,7 +1,7 @@
 // 零件、洞口、星星解鎖、上限和升級價
 // ===== 零件 =====
 const PT={
-  bumper:{name:'彈簧墊',r:13,price:120,col:'#ef8a9a',maxLv:5,stat:lv=>({kick:420+50*(lv-1)}),desc:s=>'大力彈開彈珠（彈力 '+s.kick+'）'},
+  bumper:{name:'彈簧墊',r:13,price:120,col:'#ef8a9a',maxLv:5,stat:lv=>({kick:420+50*(lv-1)}),desc:s=>'大力彈開彈珠・力道 '+s.kick},
   flip:{name:'導流板',r:26,len:52,price:150,col:'#b07a4a',maxLv:3,stat:lv=>({slide:0.5+0.2*(lv-1)}),desc:s=>'把彈珠導向一邊，可以旋轉'},
   magnet:{name:'磁鐵',r:11,price:220,col:'#c94b4b',maxLv:5,stat:lv=>({rad:55+10*(lv-1),pull:700+150*(lv-1)}),desc:s=>'把半徑 '+s.rad+' 內的彈珠吸過來'},
   gem:{name:'計分寶石',r:11,price:260,col:'#4fb8c4',maxLv:5,grow:1,stat:lv=>({pts:50+25*(lv-1)}),desc:s=>'彈珠穿過 +'+s.pts+' 分'},

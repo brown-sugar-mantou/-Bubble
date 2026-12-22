@@ -130,7 +130,7 @@ function draw(){
   if(S.state==='idle'){frame();return;}
   if(playing&&!S.shot)bub(S.bombNext?'bomb':S.cur,CANNON.x,CANNON.y+10,0.8);
   S.queue.forEach((q,i)=>bub(q,CANNON.x+50+i*22,CANNON.y+24-(i?0:4),i?0.5:0.68));
-  ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('點我交換',CANNON.x-58,CANNON.y+20);
+  ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('點砲台交換',CANNON.x-58,CANNON.y+20);
   if(S.trait&&S.trait!=='none'){const T=TRAITS[S.trait],tx=T.icon+' '+T.name;ctx.font='800 12px system-ui';const tw=ctx.measureText(tx).width+16;
     ctx.fillStyle='rgba(246,235,210,.92)';ctx.beginPath();ctx.roundRect(W-8-tw,DEAD-24,tw,20,10);ctx.fill();ctx.fillStyle='#3d2a1c';ctx.textAlign='center';ctx.fillText(tx,W-8-tw/2,DEAD-10);}
   if(TR==='windL'||TR==='windR'){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;const dir=TR==='windL'?-1:1,ph=(performance.now()/1000*120)%W;

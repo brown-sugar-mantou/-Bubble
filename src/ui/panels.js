@@ -95,11 +95,11 @@ function chooseBp(n,h,d){
   const conds=stageConds(n);
   const tb=document.createElement('div');tb.className='next';tb.style.margin='0 0 10px';
   const BD=isBoss(n)?bossDef(n):null;
-  tb.innerHTML=(BD?'<b>'+BD.emo+' '+BD.name+'（HP '+BD.hp+'）</b><br>'+BD.moves.map(m=>MOVES[m]).join('、')+'<br>每 '+Math.round(BD.diveEvery)+' 秒衝進彈珠台：'+BD.harass.map(h=>HARASS[h]).join('、')+'<br><b>打它：</b>泡泡直擊 -3、炸彈 -8、彈珠撞到 -2、消掉它下方泡泡每顆 -1、彈珠進洞 -（分數÷50）':traitOf(n)==='none'?'':'<b>'+T.icon+' '+T.name+'</b>：'+T.desc);if(tb.innerHTML)L.appendChild(tb);
+  tb.innerHTML=(BD?'<b>'+BD.emo+' '+BD.name+'（HP '+BD.hp+'）</b><br>招式：'+BD.moves.map(m=>MOVES[m].replace(/（.*）/,'')).join('、')+'<br>每 '+Math.round(BD.diveEvery)+' 秒衝進彈珠台：'+BD.harass.map(h=>HARASS[h].replace(/（.*）/,'')).join('、')+'<br>打它：射中它、消掉它下方的泡泡、彈珠進洞':traitOf(n)==='none'?'':'<b>'+T.icon+' '+T.name+'</b>：'+T.desc);if(tb.innerHTML)L.appendChild(tb);
   if(curBp>=bpSlots())curBp=0;
   for(let k=0;k<bpSlots();k++){const bp=P.bps[k],b=document.createElement('button');b.className='card';
     const kinds=HT_ALL.filter(t=>bp.holes.some(h=>h.t===t)).map(t=>HT[t].name+'×'+bp.holes.filter(h=>h.t===t).length).join('、');
-    b.innerHTML='<b>藍圖 '+(k+1)+(k===curBp?'　・上次用':'')+'</b><br><span class="muted">'+kinds+(bp.parts&&bp.parts.length?'<br>'+PT_ALL.filter(t=>bp.parts.some(q=>q.t===t)).map(t=>PT[t].name+'×'+bp.parts.filter(q=>q.t===t).length).join('、'):'')+'<br>釘子 '+bp.pegs.length+(bp.last?'・上次 '+bp.last+' 分':'')+'</span>';
+    b.innerHTML='<b>藍圖 '+(k+1)+(k===curBp?'・上次用':'')+'</b><br><span class="muted">'+kinds+(bp.parts&&bp.parts.length?'<br>'+PT_ALL.filter(t=>bp.parts.some(q=>q.t===t)).map(t=>PT[t].name+'×'+bp.parts.filter(q=>q.t===t).length).join('、'):'')+'<br>釘子 '+bp.pegs.length+(bp.last?'・上次 '+bp.last+' 分':'')+'</span>';
     const okAll=conds.every(c=>checkCond(bp,c).ok);
     if(conds.length)b.innerHTML+='<div style="margin-top:6px;font-size:13px;font-weight:700;line-height:1.4">'+condsHtml(bp,conds)+'</div>';
     if(okAll)b.onclick=()=>{curBp=k;startStage(n);};else{b.style.opacity='.75';b.style.borderColor='#e5a08f';b.onclick=null;b.setAttribute('aria-disabled','true');}
