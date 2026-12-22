@@ -4,16 +4,16 @@
 
 **Goal:** 正式遊戲的首頁換成原型那一台直式機台，玩法、數值、新手關跟原型一模一樣，而且規則和模擬可以在 node 裡自動測試。
 
-**Architecture:** 原型單檔照功能拆成約 15 個一般 `<script>` 檔（不包 IIFE，最上層的 `const`／`let`／`function` 在各檔之間共用，等於原型原本的一個大區塊）。規則和模擬的檔案不碰 DOM，node 用 `vm` 依序載入就能跑模擬器。用固定亂數種子，把原型和新程式的模擬結果逐局比對，一樣才算搬完。舊的雙機台程式留在 repo 但不再載入（第 5 階段才刪）。
+**Architecture:** 原型單檔照功能拆成約 15 個一般 `<script>` 檔（不包 IIFE，最上層的 `const`／`let`／`function` 在各檔之間共用，等於原型原本的一個大區塊）。規則和模擬的檔案不碰 DOM，node 用 `vm` 依序載入就能跑模擬器。用固定亂數種子，把原型和新程式的模擬結果逐局比對，一樣才算搬完。最後刪掉舊的雙機台程式、用不到的素材和舊存檔（Task 9）。
 
 **Tech Stack:** 原生 JavaScript（無打包）、Canvas 2D、`localStorage`、node（`vm`、`node:assert`）、預裝的 Playwright（`require('playwright')`）。
 
-**Spec:** `docs/superpowers/specs/2026-12-22-repo-integration-design.md`（玩法數值另見 `2026-12-21-100-stage-plan-design.md`、`2026-12-21-meta-balance-endgame-design.md`）。這份計畫只做 spec 第 9 節的第 1 階段；第 2～5 階段做到時各寫一份計畫。
+**Spec:** `docs/superpowers/specs/2026-12-22-repo-integration-design.md`（玩法數值另見 `2026-12-21-100-stage-plan-design.md`、`2026-12-21-meta-balance-endgame-design.md`）。這份計畫只做 spec 第 9 節的第 1 階段（已包含原本的「收尾」）；第 2～4 階段做到時各寫一份計畫。
 
 ## Global Constraints
 
 - 沒有打包工具；`index.html` 用 `<script src>` 依序載入。
-- 存檔只用 `localStorage`；新 key 是 `bubblePin.v1`。不能讀寫或刪除舊 key：`bubble_incremental_save_v3`、`bubble_incremental_save_v2`、`bubble_incremental_phase1_save_v1`。
+- 存檔只用 `localStorage`；新 key 是 `bubblePin.v1`。舊存檔不搬移：遊戲啟動時刪掉 `bubble_incremental_save_v3`、`bubble_incremental_save_v2`、`bubble_incremental_phase1_save_v1`（不讀內容）。
 - `src/core/`、`src/rules/`、`src/sim/`、`src/save.js` 的檔案在最上層和模擬會跑到的函式裡都不能碰 `document`、`window`、canvas。
 - 搬程式碼時一律**原封不動**搬，只能做本計畫列出的修改（E1–E7）。亂數呼叫的先後順序不能變。
 - 手機直式優先；邏輯座標 360×720（原型的 `W`、`H`）。
@@ -32,7 +32,7 @@
 
 ## Review Focus
 
-1. **舊存檔還在的玩家打開新版**：舊 key 的內容必須原封不動（第 5 階段才轉換）→ Task 6 加測試。
+1. **舊存檔還在的玩家打開新版**：舊 key 被刪掉，金幣從 0 開始、新手關照常開始，不能有錯誤 → Task 6 加測試。
 2. **新 key 裡是殘缺或舊格式的資料**（例如只有 `{"coins":5}`）→ 不能壞掉，`normalize()` 補齊；金幣保留，新手關照常開始 → Task 6 加測試。
 3. **瀏覽器不讓寫 `localStorage`**（Safari 無痕模式 `setItem` 丟錯）→ 遊戲照樣能玩，不能有頁面錯誤 → Task 5 加測試。
 4. **電腦寬螢幕**（1280×800）：畫面置中，瞄準、工坊拖曳、小精靈位置一樣準 → Task 5 的新手關流程在手機和電腦尺寸各跑一次。
@@ -93,7 +93,7 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
   案例（共 27 筆，seed 1、2、3）：一般 `n=1,11,31,61,91`（`c=chapterOf(n)`）、Boss `n=10,100`、深淵 `n=105`（`c=10`）、困難 `n=41`（`hard:true`）。
 
 - [ ] **Step 4：產生基準並檢查**
-  Run：`python3 -m http.server 8771 &` → `node tools/make_parity.js > tests/fixtures/parity.json` → `node -e "const a=require('./tests/fixtures/parity.json');console.log(a.length,a.filter(x=>x.result.score>0).length)"`
+  Run：`python3 -m http.server 8771 &` → `node tools/make_parity.js > tests/fixtures/parity.json`（`tools/prototype/` 在 Task 9 刪掉前都要留著） → `node -e "const a=require('./tests/fixtures/parity.json');console.log(a.length,a.filter(x=>x.result.score>0).length)"`
   Expected：`27 27`。再跑一次產生到 `/tmp` 比對，兩次內容要完全一樣（證明有種子就固定）。
 
 - [ ] **Step 5：Commit**
@@ -232,25 +232,25 @@ t('存檔寫入新 key',()=>{ev('persist()');assert.ok(ev('localStorage.getItem(
 
 ---
 
-### Task 6: 正式版規則：照順序解鎖、測試按鈕藏起來、存檔安全
+### Task 6: 正式版規則：照順序解鎖、測試按鈕藏起來、清掉舊存檔
 
 **Files:**
 - Modify: `src/rules/stages.js`、`src/ui/panels.js`、`src/ui/result.js`、`src/main.js`、`index.html`
 - Test: `tests/ui_flow.js`（加情境）
 
 **Interfaces:**
-- Produces：`stageOpen(n: number, hard: boolean) -> boolean`（在 `src/rules/catalog.js`）：`n===1 || (星數表[n-1]||0)>0`，而且 `gateOK(n, hard)`；`DEBUG`（`src/main.js`，`/[?&]debug=1/.test(location.search)`）。
+- Produces：`clearOldSaves()`（在 `src/save.js`，啟動時在讀新存檔之前呼叫，`removeItem` 三個舊 key，丟錯就忽略）；`stageOpen(n: number, hard: boolean) -> boolean`（在 `src/rules/catalog.js`）：`n===1 || (星數表[n-1]||0)>0`，而且 `gateOK(n, hard)`；`DEBUG`（`src/main.js`，`/[?&]debug=1/.test(location.search)`）。
 
 - [ ] **Step 1：加失敗的測試情境到 `tests/ui_flow.js`**
   6. **照順序解鎖**：`_skipTut()` 後回主選單，第 1 關按鈕可按、第 2 關 `disabled`；`P.stars[1]=1` 後重畫主選單，第 2 關可按；第 10 關（Boss）在第 1–9 關合計 14 顆星時 `disabled` 並顯示 `★14/15`，15 顆時可按。主選單不再出現「測試版」字樣。打完第 1 關的結算視窗「下一關」要能進第 2 關。
   7. **測試按鈕**：一般網址 `#tCheat`、`#tSkip`、`#tDay`、`#tReset`、`#tTut` 都看不到；`?debug=1` 時看得到。主選單有「⚙️ 設定」區，裡面的「彈珠速度」按鈕三段切換（原本／慢一點／更慢），預設顯示「慢一點」。
-  8. **舊存檔不能動**（Review Focus 1）：開頁前在 `localStorage` 放 `bubble_incremental_save_v3 = '{"coins":77}'`，玩完新手關後該值仍是 `'{"coins":77}'`。
+  8. **舊存檔被清掉**（Review Focus 1）：開頁前在 `localStorage` 放三個舊 key（例如 `bubble_incremental_save_v3 = '{"coins":77}'`），開頁後三個都是 `null`、`P.coins===0`、新手關有開始、沒有錯誤。
   9. **殘缺的新存檔**（Review Focus 2）：開頁前放 `bubblePin.v1 = '{"coins":5}'`，開頁沒有錯誤、`P.coins===5`、新手關有開始（`TUT.i===0`）。
 
 - [ ] **Step 2：跑測試確認新情境失敗**
   Run：`node tests/ui_flow.js` → Expected：情境 6、7 失敗（8、9 可能已經過）。
 
-- [ ] **Step 3：實作 E6、E7**
+- [ ] **Step 3：實作 E6、E7 和 `clearOldSaves()`**
   拿掉 `OPEN_STAGE`、`openMax()` 和所有「測試版」文字（包括 `finish()` 裡「恭喜打完測試版第 1–20 關」）；主選單 100 關都顯示，沒開的顯示 `🔒` 並 `disabled`。結算的「下一關」用 `stageOpen`。困難模式的關卡格同樣用 `stageOpen(n,true)`。測試區整塊只在 `DEBUG` 時顯示；速度按鈕移到新的「⚙️ 設定」區（一般玩家看得到）。
 
 - [ ] **Step 4：跑全部測試**
@@ -258,7 +258,7 @@ t('存檔寫入新 key',()=>{ev('persist()');assert.ok(ev('localStorage.getItem(
   Expected：全部通過。
 
 - [ ] **Step 5：Commit**
-  `git add src index.html tests/ui_flow.js` → `git commit -m "Sequential unlock, hide debug tools, keep old saves untouched"`
+  `git add src index.html tests/ui_flow.js` → `git commit -m "Sequential unlock, hide debug tools, drop old saves"`
 
 ---
 
@@ -308,6 +308,33 @@ ch1 ★96% ★★78% ★★★56% | Boss 勝45% ★★30% ★★★0%
 
 - [ ] **Step 3：Commit**
   `git add tests/balance.js` → `git commit -m "Add balance report script"`
+
+---
+
+### Task 9: 刪掉舊程式、用不到的素材，更新 App 名稱
+
+**Files:**
+- Delete：`src/data.js`、`src/layout.js`、`src/assets.js`、`src/.gitkeep`、`src/game/`、`src/pinball/`、`src/vendor/`、`tests/pinball_sim.test.js`、`tests/gameplay_replay.js`、`tools/palette_v5.py`、`tools/preview.html`、`tools/prototype/`（比對基準已存在 `tests/fixtures/parity.json`；原型本身留在 git 紀錄和原型網頁）、`tools/make_parity.js`、`audio/`、`assets/backgrounds/`、`assets/maps/`、`assets/sliced/bosses/`、`assets/sliced/ui/core_dark/`、`assets/sliced/ui/core_light/`、`assets/sliced/ui/modals/`、`assets/sliced/ui/game_title_logo.webp`、`assets/sliced/ui/launcher/*_dark.webp`、`assets/sliced/pinball/` 裡除了 `ball_soda.webp`、`ball_gold.webp`、`floor_beach.webp`、`peg_shell.webp` 以外的檔、`assets/sliced/bubbles/` 裡除了 `bubble_red/blue/yellow/bomb/rainbow.webp` 和 `bubble_rainbow.png` 以外的檔。
+- Keep：`src/audio.js`、`assets/sliced/characters/`、`assets/sliced/ui/badges/`、`assets/sliced/vfx/`、`tools/build_webp.py`、`docs/art/gemini_asset_prompts.md`。
+- Modify：`manifest.webmanifest`（`name`「泡泡彈珠合體」、`short_name`「泡泡彈珠」、`background_color` `#f6ebd2`、`theme_color` `#c98b3e`）；`index.html` 的 `<title>` 改成「泡泡彈珠合體」。
+- Test：`tests/assets_refs.test.js`
+
+- [ ] **Step 1：寫失敗的測試 `tests/assets_refs.test.js`**（node）
+  - 掃 `index.html`、`src/**/*.js`、`src/style.css`、`manifest.webmanifest` 裡所有 `assets/...` 和 `src/...` 路徑，每一個都要真的存在。
+  - `src/game`、`src/pinball`、`src/vendor`、`src/data.js` 不存在。
+  - `manifest.webmanifest` 的 `name` 是 `泡泡彈珠合體`。
+
+- [ ] **Step 2：跑測試確認失敗**
+  Run：`node tests/assets_refs.test.js` → Expected：舊資料夾還在、manifest 名稱不對。
+
+- [ ] **Step 3：`git rm -r` 上面列的檔案，改 manifest 和標題**
+
+- [ ] **Step 4：跑全部測試**
+  Run：`node tests/assets_refs.test.js && node tests/rules.test.js && node tests/sim_parity.test.js && node tests/autofix.test.js && node tests/ui_flow.js && node tests/ui_endgame.js && node tests/balance.js 1,5,10`
+  Expected：全部通過（`sim_parity` 只讀 `parity.json`，不需要原型檔）。
+
+- [ ] **Step 5：Commit**
+  `git add -A src tests tools assets audio manifest.webmanifest index.html` → `git commit -m "Remove old dual-board game, unused assets and old saves"`
 
 ---
 
