@@ -1,11 +1,16 @@
 {
-  "name": "泡泡連環爆 × 蘇打海灘繪本彈珠台",
-  "short_name": "泡泡連環爆",
+  "name": "泡泡彈珠合體",
+  "short_name": "泡泡彈珠",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#2b221a",
-  "theme_color": "#75b3b8",
+  "background_color": "#f6ebd2",
+  "theme_color": "#c98b3e",
   "icons": [
-    { "src": "assets/sliced/bubbles/bubble_rainbow.png", "sizes": "256x256", "type": "image/png" }
-  ]
+    {
+      "src": "assets/sliced/bubbles/bubble_rainbow.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    }
+  ],
+  "orientation": "portrait"
 }
