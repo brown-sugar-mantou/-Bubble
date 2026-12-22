@@ -12,10 +12,10 @@ function newGame(){
   S.cur=pick();S.queue=[pick(),pick(),pick()];mode='play';S.trait=tr;
   if(tr!=='none')S.banner={t:0,txt:TRAITS[tr].icon+' '+TRAITS[tr].name,sub:TRAITS[tr].desc};
   if(DAILY){const R=DAILY_RULES[DAILY.rule];S.target=Math.round(targetOf(DAILY.ref)/50)*50;if(DAILY.rule==='double')S.shots=15;if(DAILY.rule==='goldRush')S.shots=16;
-    S.banner={t:0,txt:'📅 '+R.icon+' '+R.name,sub:R.desc};}
+    S.banner={t:0,txt:R.name,sub:R.desc};}
   {const g=GIM_CH[chapterOf(stage)];if(g&&stage%10===1&&!HARD&&!DAILY&&!bs)S.banner={t:0,txt:GIM_INFO[g][0],sub:GIM_INFO[g][1]};}
   if(stage===11&&!HARD&&!DAILY)S.banner={t:0,txt:'🪨 新機關：石頭泡泡',sub:'打不破！消掉它上面的泡泡，讓它掉下去'};
-  if(bs)S.banner={t:0,txt:'👑 '+S.boss.emo+' '+S.boss.name,sub:'射穿泡泡打它；彈珠落洞會發射砲彈！'};
+  if(bs)S.banner={t:0,txt:S.boss.name,sub:'射穿泡泡打它；彈珠落洞會發射砲彈！'};
 }
 function idleBoard(){S={grid:new Map(),shift:0,score:0,time:0,shots:0,target:1,missMax:5,press:0,missStreak:0,carry:0,cur:'red',queue:[],bombNext:false,shot:null,marbles:[],pops:[],fx:[],proj:[],spawnQ:[],top:TOP,state:'idle'};GUST=0;}
 function gimmicksOf(n){if(S&&S.boss)return [];let list;
@@ -89,7 +89,7 @@ function land(s){
     if(crabs+crabs2){S.rescued=(S.rescued||0)+crabs+crabs2;}
     S.over=(S.over||0)+bottom.length+fl.length+1;const m=Math.floor(S.over/5);S.over%=5;
     for(let i=0;i<m;i++)S.spawnQ.push({t:0.2+i*SPD().gap,x:40+Math.random()*280,y:DEAD-10});
-    S.fx.push({x:180,y:DEAD-20,t:0,txt:'🌊 溢出！'+(m?'（彈珠 ×'+m+'）':''),col:'#d6f5ff'});
+    S.fx.push({x:180,y:DEAD-20,t:0,txt:'溢出！'+(m?'（彈珠 ×'+m+'）':''),col:'#d6f5ff'});
     S.combo=0;S.missStreak++;check();sanitize();return;}
   const [r,c]=best;let removed=[],thawed=0;
   // 冰凍泡泡：在配對群裡只會先融冰
@@ -140,7 +140,7 @@ function tickGimmicks(){let boom=false;S.growT=(S.growT||0)+1;const grows=[];
     else if(m.startsWith('cd')){const n=+m.slice(2)-1;if(n<=0){boom=true;S.grid.set(k,col+'|cd6');}else S.grid.set(k,col+'|cd'+n);}
     else if(m==='grow'&&S.growT%4===0)grows.push(k);}
   for(const k of grows){const [a,b]=k.split(',').map(Number);const em=nbrs(a,b).filter(([e,f])=>!S.grid.has(key(e,f))&&e>a&&cellXY(e,f).y+R<=DEAD);
-    if(em.length){const [e,f]=em[Math.random()*em.length|0];S.grid.set(key(e,f),colorOf(S.grid.get(k)));S.fx.push({x:xyk(key(e,f)).x,y:xyk(key(e,f)).y,t:0,txt:'🌱',col:'#c8f0b0'});}}
+    if(em.length){const [e,f]=em[Math.random()*em.length|0];S.grid.set(key(e,f),colorOf(S.grid.get(k)));S.fx.push({x:xyk(key(e,f)).x,y:xyk(key(e,f)).y,t:0,txt:'長出泡泡',col:'#c8f0b0'});}}
   if(boom&&addRow())S.fx.push({x:180,y:TOP+30,t:0,txt:'⏳ 倒數爆發！下降一排',col:'#ffd0c0'});
 }
 function xyk(k){const [r,c]=k.split(',').map(Number);return cellXY(r,c);}

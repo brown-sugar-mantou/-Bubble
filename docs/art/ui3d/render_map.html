@@ -1,0 +1,40 @@
+<meta charset=utf-8><script>
+// 關卡地圖：10 章一次畫完再切片，章節之間沒有接縫。座標要和 src/ui/map.js 的 NODE_XY、CH_H 一致
+const W=360,CH=600,N=10,TOP=130,BOT=110,H=CH*N+TOP+BOT,K=2;
+const XY=[[181,40],[98,90],[62,155],[120,212],[204,236],[280,286],[294,358],[222,404],[130,420],[181,506]];
+const node=n=>{const c=Math.floor(n/10),i=n%10,[x,y]=XY[i];return [c%2?W-x:x,H-BOT-c*CH-y];};
+// 每章的海色、沙色（由下往上＝第 1 章到第 10 章）
+const SEA=['#4fb4b8','#7f8fd0','#62cfc0','#5a78b8','#5aa8a0','#4a6c98','#52c2a8','#6f9c70','#4f94d8','#7a62b8'],SAND=['#ffffff','#f6dcea','#fff4d0','#dcd8f0','#ffd0b8','#cfd6de','#f8f6d8','#d8dcae','#dcecf8','#ffe0a0'];
+const load=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error(s));i.src=s;});
+let sd=11;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+(async()=>{const [w,f,sh,pad]=await Promise.all(['A/scene/top_lagoon.webp','A/pinball/floor_beach.webp','A/pinball/peg_shell.webp','ui/pad.png'].map(load));
+const mk=()=>{const c=document.createElement('canvas');c.width=W*K;c.height=H*K;const g=c.getContext('2d');g.scale(K,K);return [c,g];};const [c,g]=mk();
+const vgrad=(x,A)=>{const d=x.createLinearGradient(0,H-BOT,0,TOP);A.forEach((v,i)=>d.addColorStop((i+.5)/N,v));return d;};
+// 海：水紋一塊一塊上下鏡射接起來，邊緣淡入
+const [tc]=[document.createElement('canvas')];tc.width=W*K;tc.height=260*K;{const t=tc.getContext('2d');t.drawImage(w,0,0,w.width,w.height*.42,-40*K,0,440*K,260*K);t.globalCompositeOperation='destination-in';const m=t.createLinearGradient(0,0,0,260*K);m.addColorStop(0,'#0000');m.addColorStop(.2,'#000');m.addColorStop(.8,'#000');m.addColorStop(1,'#0000');t.fillStyle=m;t.fillRect(0,0,W*K,260*K);}
+g.fillStyle='#4fa3ac';g.fillRect(0,0,W,H);let q=0;for(let y=-60;y<H;y+=200){g.save();g.translate(q%2?W:0,y+(q%4>1?260:0));g.scale(q%2?-1:1,q%4>1?-1:1);g.drawImage(tc,0,0,W,260);g.restore();q++;}
+g.globalCompositeOperation='multiply';g.fillStyle=vgrad(g,SEA);g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';
+// 沙洲：沿路線一條，每章在 Boss 後面變窄；旁邊有小島
+const P=[...Array(100)].map((_,i)=>node(i));const path=(a,b)=>{const p=new Path2D();p.moveTo(...P[a]);for(let i=a+1;i<=b;i++){const [u,v]=[P[i-1],P[i]],s=P[i-2]||u,e=P[i+1]||v;p.bezierCurveTo(u[0]+(v[0]-s[0])/6,u[1]+(v[1]-s[1])/6,v[0]-(e[0]-u[0])/6,v[1]-(e[1]-u[1])/6,...v);}return p;};
+const blobs=[];for(let k=0;k<N;k++){const m=k%2?-1:1,X=x=>k%2?W-x:x,B=y=>H-BOT-k*CH-y;blobs.push([X(181),B(506),76],[X(178),B(34),66],[X(66),B(150),52],[X(286),B(330),54],[X(318+rnd()*20),B(70+rnd()*30),30+rnd()*8],[X(40),B(330+rnd()*20),26+rnd()*8],[X(330),B(500+rnd()*30),20+rnd()*8],[X(40),B(540),16+rnd()*8]);}
+const roads=[];for(let k=0;k<N;k++)roads.push([path(k*10,k*10+9),86]);const bridge=path(0,99);
+const blob=(x,k)=>{x.lineCap=x.lineJoin='round';for(const [p,w0] of roads){x.lineWidth=w0+k;x.stroke(p);}for(const [a,b,r] of blobs){x.beginPath();for(let t=0;t<=6.3;t+=.08){const R=r+k/2+Math.sin(t*3+a)*r*.09+Math.sin(t*5+b)*r*.06;x.lineTo(a+Math.cos(t)*R,b+Math.sin(t)*R*.86);}x.fill();}};
+const layer=(col,k,bl,al)=>{const [a,h]=mk();h.fillStyle=h.strokeStyle=col;blob(h,k);g.save();g.setTransform(1,0,0,1,0,0);g.filter=`blur(${bl*K}px)`;g.globalAlpha=al;g.drawImage(a,0,0);g.restore();a.width=0;};
+layer('#0a4a58',30,16,.35);layer('#8fe6dc',52,20,.6);layer('#d6f8ef',20,8,.7);layer('#ffffff',7,1.3,.95);
+const [l,h]=mk();h.fillStyle=h.strokeStyle='#000';blob(h,-2);h.globalCompositeOperation='source-atop';
+const sc=document.createElement('canvas');sc.width=sc.height=360*K;{const t=sc.getContext('2d');t.drawImage(f,f.width*.14,f.height*.44,f.width*.72,f.width*.72*.98,0,0,720,720);}
+q=0;for(let y=0;y<H;y+=360){h.save();h.translate(0,y+(q%2?360:0));h.scale(1,q%2?-1:1);h.drawImage(sc,0,0,360,360);h.restore();q++;}
+h.globalCompositeOperation='multiply';h.fillStyle=vgrad(h,SAND);h.save();h.globalCompositeOperation='source-atop';h.globalAlpha=.42;h.fillRect(0,0,W,H);h.restore();
+// 沙洲內緣濕沙：邊緣暗一圈，看得出厚度
+const [e,eg]=mk();eg.drawImage(l,0,0,W,H);eg.globalCompositeOperation='source-in';eg.fillStyle='#6b4420';eg.fillRect(0,0,W,H);const [m2,mg]=mk();mg.fillStyle=mg.strokeStyle='#000';blob(mg,-22);eg.globalCompositeOperation='destination-out';eg.filter=`blur(${7*K}px)`;eg.drawImage(m2,0,0,W,H);
+h.globalCompositeOperation='source-atop';h.globalAlpha=.24;h.drawImage(e,0,0,W,H);h.globalAlpha=1;g.drawImage(l,0,0,W,H);
+// 石頭草叢、貝殼
+const rock=(L,x,y,s,fl)=>{const t=document.createElement('canvas');t.width=t.height=300;const u=t.getContext('2d');u.drawImage(f,(L?0:.8)*f.width,.6*f.height,.2*f.width,.1*f.height,0,0,300,300);u.globalCompositeOperation='destination-in';const r=u.createRadialGradient(150,150,60,150,150,146);r.addColorStop(0,'#000');r.addColorStop(1,'#0000');u.fillStyle=r;u.fillRect(0,0,300,300);g.save();g.translate(x,y);g.scale(fl?-1:1,1);g.drawImage(t,-s/2,-s/2,s,s);g.restore();};
+for(let k=0;k<N;k++){const X=x=>k%2?W-x:x,B=y=>H-BOT-k*CH-y,fl=k%2;rock(0,X(330),B(338),74,fl);rock(0,X(26),B(128),70,!fl);rock(0,X(250),B(520),70,fl);rock(1,X(112),B(486),62,!fl);rock(0,X(322),B(80),50,fl);rock(1,X(42),B(338),42,fl);
+ for(const [x,y,s] of [[140,20,20],[238,30,17],[84,214,15],[322,392,18],[178,446,15],[232,470,13]]){g.save();g.shadowColor='#2a140799';g.shadowBlur=6;g.shadowOffsetX=5;g.shadowOffsetY=6;g.drawImage(sh,X(x)-s/2,B(y)-s/2,s,s);g.restore();}}
+// 連接的踏點、關卡點的影子、Boss 台座
+g.lineCap='round';g.setLineDash([.1,12]);g.lineWidth=6.5;g.strokeStyle='#5a381899';g.translate(0,1.6);g.stroke(bridge);g.translate(0,-1.6);g.lineWidth=5.4;g.strokeStyle='#fff6e0';g.stroke(bridge);g.setLineDash([]);
+const oval=(x,y,rx,ry)=>{g.save();g.translate(x,y);g.scale(1,ry/rx);const r=g.createRadialGradient(0,0,0,0,0,rx);r.addColorStop(0,'#1a0d05bb');r.addColorStop(.6,'#1a0d0577');r.addColorStop(1,'#1a0d0500');g.fillStyle=r;g.fillRect(-rx,-rx,rx*2,rx*2);g.restore();};
+P.forEach(([x,y],i)=>{if(i%10===9){oval(x+8,y+30,74,34);g.drawImage(pad,x-61,y-42,122,110.2);}else oval(x+5,y+15,34,19);});
+window.S=[];const cut=document.createElement('canvas');cut.width=W*K;const n=Math.ceil(H/CH);window.slice=i=>{const y=i*CH,hh=Math.min(CH,H-y);cut.height=hh*K;cut.getContext('2d').drawImage(c,0,y*K,W*K,hh*K,0,0,W*K,hh*K);return cut.toDataURL('image/png');};window.count=n;document.title='ok';})();
+</script>

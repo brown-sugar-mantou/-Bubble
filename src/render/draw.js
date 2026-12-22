@@ -8,11 +8,14 @@ const ART={bubbles:['bubble_red','bubble_blue','bubble_yellow','bubble_bomb','bu
 const artUrl=n=>'assets/sliced/'+(n.startsWith('icon')||n.startsWith('fairy')?'ui/icons':Object.keys(ART).find(k=>ART[k].includes(n)))+'/'+n+'.webp';
 const IM={};for(const k in ART)for(const n of ART[k]){const i=new Image();i.src=artUrl(n);IM[n]=i;}
 // ===== 畫面 =====
+const FONT='Fredoka,Huninn,system-ui';
+// 畫布上的字不放表情符號，跟整體美術不搭
+const plain=s=>s.replace(/[\u{1F000}-\u{1FFFF}\u26A0\u2744\u23F3\u26D3\uFE0F]+\s*/gu,'');
 const $=id=>document.getElementById(id);
-const cv=$('cv'),ctx=cv.getContext('2d'),ui=$('ui');let sc=1,ox=0,oy=0;
+const cv=$('cv'),ui=$('ui');let ctx=cv.getContext('2d'),sc=1,ox=0,oy=0;
 function resize(){const vw=innerWidth,vh=innerHeight;sc=Math.min(vw/W,vh/H);const dpr=Math.min(devicePixelRatio||1,3);
   cv.style.width=W*sc+'px';cv.style.height=H*sc+'px';cv.width=W*sc*dpr;cv.height=H*sc*dpr;ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0);
-  const b=cv.getBoundingClientRect();ox=b.left;oy=b.top;ui.style.transform='translate('+ox+'px,'+oy+'px) scale('+sc+')';}
+  const b=cv.getBoundingClientRect();ox=b.left;oy=b.top;ui.style.setProperty('--fh',vh/sc+'px');ui.style.setProperty('--ft',-oy/sc+'px');ui.style.transform='translate('+ox+'px,'+oy+'px) scale('+sc+')';}
 addEventListener('resize',resize);
 // ===== 2.5D：桌面整塊縮小一點放進機台木框（只縮放、不變形）；光從左上來 =====
 const BK=.945,bx=x=>180+(x-180)*BK,by=y=>H-(H-y)*BK;           // 桌面座標 → 畫面座標
@@ -23,7 +26,7 @@ function shade(x,y,rx,ry,a,rot){const o=ctx.globalAlpha;ctx.globalAlpha=o*a;if(r
 function oval(x,y,rx,ry,f){ctx.fillStyle=f;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill();}
 function box(x,y,w,h,r,f){ctx.fillStyle=f;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
 const grad=(c,x0,y0,x1,y1,...cs)=>{const g=c.createLinearGradient(x0,y0,x1,y1);cs.forEach((v,i)=>g.addColorStop(i/(cs.length-1),v));return g;};
-const pill=(tx,x,y,right,col)=>{ctx.font='800 12px system-ui';const w=ctx.measureText(tx).width+16,l=right?x-w:x;box(l,y+3,w,20,10,'rgba(60,35,12,.5)');box(l,y,w,20,10,'#fbf1da');ctx.textAlign='center';ctx.fillStyle=col||'#3d2a1c';ctx.fillText(tx,l+w/2,y+14);};
+const pill=(tx,x,y,right,col)=>{ctx.font='800 12px '+FONT;const w=ctx.measureText(tx).width+16,l=right?x-w:x;box(l,y+3,w,20,10,'rgba(60,35,12,.5)');box(l,y,w,20,10,'#fbf1da');ctx.textAlign='center';ctx.fillStyle=col||'#3d2a1c';ctx.fillText(tx,l+w/2,y+14);};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();});
 addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(S.paused)resumeGame();else pauseGame();}});
 // 圖片先縮成實際顯示大小存起來，之後每格直接貼，比每次從大圖縮小省時間
@@ -37,7 +40,7 @@ const BUBW={bubble_bomb:860/534,bubble_rainbow:698/671},GIMW=D*760/615;
 function bub(v,x,y,s=1){if(v==='stone')return sprite('bubble_stone',x,y,D*640/615*s,D*640/615*s);if(v==='crab')return sprite('gim_crab',x,y,D*1.06*s,D*1.06*s);
   const col=colorOf(v),m=modOf(v);if(m==='fog')return sprite('gim_fog',x,y,D*1.2*s,D*1.2*s);const w=D*(BUBW['bubble_'+col]||640/615)*s;sprite('bubble_'+col,x,y,w,w);if(m)drawMod(m,x,y,s);}
 function drawMod(m,x,y,s){if(m==='ice'){ctx.globalAlpha*=.45;oval(x,y,R*.9*s,R*.9*s,'#dff3ff');ctx.globalAlpha/=.45;sprite('gim_ice',x,y,D*1.12*s,D*1.12*s);}
-  else if(m.startsWith('cd')){const n=+m.slice(2),w=36*s;sprite('gim_countdown',x+3*s,y+3*s,w,w);ctx.fillStyle=n<=2?'#c0261a':'#3d2a1c';ctx.font='900 '+Math.round(14*s)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n,x+3*s,y+4*s);ctx.textBaseline='alphabetic';}
+  else if(m.startsWith('cd')){const n=+m.slice(2),w=36*s;sprite('gim_countdown',x+3*s,y+3*s,w,w);ctx.fillStyle=n<=2?'#c0261a':'#3d2a1c';ctx.font='900 '+Math.round(14*s)+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n,x+3*s,y+4*s);ctx.textBaseline='alphabetic';}
   else sprite('gim_'+m,x,y,GIMW*s,GIMW*s);}
 const redRing=(x,y,r)=>{ctx.strokeStyle='#d33';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();};
 let PEGIM=null,PEGw=0;
@@ -55,7 +58,7 @@ function drawHole(ho,bad){
   if(gl>0){ctx.globalAlpha=gl*.8;ctx.strokeStyle='#fff3c4';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y,w*.5,h*.5,0,0,7);ctx.stroke();ctx.globalAlpha=1;}
   if(bad){ctx.strokeStyle='#d33';ctx.lineWidth=3.5;ctx.beginPath();ctx.ellipse(x,y,w*.5,h*.5,0,0,7);ctx.stroke();}}
 // 分數牌：最後才畫，才不會被釘子蓋住
-function drawSign(ho){const x=ho.x,cy=ho.y-ho.r*.66-18;ctx.font='900 12.5px system-ui';ctx.textAlign='center';const tw=ctx.measureText(ho.label).width+14;
+function drawSign(ho){const x=ho.x,cy=ho.y-ho.r*.66-18;ctx.font='900 12.5px '+FONT;ctx.textAlign='center';const tw=ctx.measureText(ho.label).width+14;
   shade(x+3,cy+13,tw/2+4,5,.4);box(x-tw/2,cy-8,tw,21,7,'#6b4524');box(x-tw/2,cy-11,tw,20,7,'#fbf1da');ctx.strokeStyle=ho.ring;ctx.lineWidth=2.4;ctx.stroke();ctx.fillStyle='#3d2a1c';ctx.fillText(ho.label,x,cy+3.5);
 }
 // 掉進洞的彈珠：物理上已經拿掉了，這裡只負責把「滾進洞裡」畫完
@@ -93,7 +96,7 @@ function whiteOf(n,w){const id=n+'白';let c=FIT.get(id);if(!c){const i=fit(n,w,
 function drawBoss(){
   const B=S.boss,y=B.y,a=B.hp>0?1:0.35,down=B.phase!=='top'&&B.phase!=='warn',sc2=down?0.66:1;
   if(B.phase==='warn'&&Math.floor(B.warnT*8)%2===0){ctx.strokeStyle='#c9553e';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(B.tx,B.ty,34,0,7);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='#c9553e';ctx.font='900 22px system-ui';ctx.textAlign='center';ctx.fillText('!',B.tx,B.ty+8);}
+    ctx.fillStyle='#c9553e';ctx.font='900 22px '+FONT;ctx.textAlign='center';ctx.fillText('!',B.tx,B.ty+8);}
   const air=B.phase==='dive'||B.phase==='back'?16:0;ctx.globalAlpha=a; // 衝下來的途中離桌面比較高：影子離得遠、比較淡
   shade(B.x+9+air*.7,y+(down?18:16)+air,(52+air*.6)*sc2,(30+air*.3)*sc2,air?.35:.55);ctx.save();ctx.translate(B.x,y-air*.5);ctx.scale(sc2,sc2);
   const bn=BOSS_ART[Math.max(0,BOSSES.findIndex(b=>b[1]===B.emo))],hop=B.hp>0?Math.sin(performance.now()/260)*1.5:0;
@@ -104,7 +107,7 @@ function drawBoss(){
   if(B.act==='push'&&B.phase==='down'){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,90/sc2*0.9,0,7);ctx.stroke();}
   if(B.hp>0&&B.phase==='top'){const k=1-B.t/B.every;ctx.strokeStyle='#c9553e';ctx.lineWidth=3;ctx.beginPath();ctx.arc(50,-22,7,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke();}
   ctx.restore();
-  if(down&&B.phase==='down'){ctx.font='800 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#fff';const t=HARASS[B.act].replace(/（.*）/,'');ctx.strokeText(t,B.x,y+36);ctx.fillStyle='#9b2f1c';ctx.fillText(t,B.x,y+36);}
+  if(down&&B.phase==='down'){ctx.font='800 11px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#fff';const t=HARASS[B.act].replace(/（.*）/,'');ctx.strokeText(t,B.x,y+36);ctx.fillStyle='#9b2f1c';ctx.fillText(t,B.x,y+36);}
   ctx.globalAlpha=1;
 }
 // 不會動的底：桌面、淺海、木框、招牌。畫一次存起來，視窗大小改變或圖片載好才重畫
@@ -140,7 +143,7 @@ function drawBoard(){
   if(edit){ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(8,ZONE.top,W-16,ZONE.bottom-ZONE.top+20);
     ctx.strokeStyle='rgba(107,74,48,.5)';ctx.setLineDash([5,5]);ctx.lineWidth=2;ctx.strokeRect(8,ZONE.top,W-16,ZONE.bottom-ZONE.top+20);ctx.setLineDash([]);}
   const dg=edit&&E.drag;drawTable(edit?E.balls:S.marbles,dg);
-  if(edit&&dg&&dg.why){const o=dg.kind==='hole'?HOLES[dg.idx]:dg.kind==='part'?PARTS[dg.idx]:PEGS[dg.idx];ctx.font='800 12px system-ui';ctx.textAlign='center';const tx=Math.max(60,Math.min(W-60,o.x));ctx.lineWidth=4;ctx.strokeStyle='#fff';
+  if(edit&&dg&&dg.why){const o=dg.kind==='hole'?HOLES[dg.idx]:dg.kind==='part'?PARTS[dg.idx]:PEGS[dg.idx];ctx.font='800 12px '+FONT;ctx.textAlign='center';const tx=Math.max(60,Math.min(W-60,o.x));ctx.lineWidth=4;ctx.strokeStyle='#fff';
     ctx.strokeText(dg.why,tx,o.y+34);ctx.fillStyle='#b3261e';ctx.fillText(dg.why,tx,o.y+34);}
   if(edit){drawCannon(0);return;}
   for(const k of S.grid.keys()){const p=xyk(k);shade(p.x+6,p.y+11,19,17,.55);}
@@ -150,7 +153,7 @@ function drawBoard(){
   for(const pj of S.proj){const B=S.boss;if(!B)break;const tt=Math.min(1,pj.t),x=pj.x+(B.x-pj.x)*tt,y=pj.y+(S.boss.y-pj.y)*tt-Math.sin(tt*Math.PI)*60;
     ctx.fillStyle='rgba(255,180,80,.35)';ctx.beginPath();ctx.arc(x,y,10,0,7);ctx.fill();ctx.fillStyle='#ffdf8a';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();}
   for(const ho of HOLES)if(ho.sealed>0){const r=ho.r+5,e=.68;for(let i=0;i<=5;i++)oval(ho.x,ho.y+1-i,r,r*e,'#5f584e');oval(ho.x,ho.y-5,r,r*e,'#a49b8d');ctx.strokeStyle='#5a3f2a';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(ho.x,ho.y-5,r-3,(r-3)*e,0,0,7);ctx.stroke();
-    ctx.fillStyle='#fff';ctx.font='900 12px system-ui';ctx.textAlign='center';ctx.fillText('封 '+Math.ceil(ho.sealed),ho.x,ho.y-1);}
+    ctx.fillStyle='#fff';ctx.font='900 12px '+FONT;ctx.textAlign='center';ctx.fillText('封 '+Math.ceil(ho.sealed),ho.x,ho.y-1);}
   const playing=S.state==='play';
   if(aim&&!S.shot&&playing){
     const a=clampA(Math.atan2(aim.y-CANNON.y,aim.x-CANNON.x));
@@ -161,22 +164,22 @@ function drawBoard(){
   drawCannon(ang);if(S.state==='idle')return;
   if(playing&&!S.shot)bub(S.bombNext?'bomb':S.cur,CANNON.x,CANNON.y+10,0.8);
   S.queue.forEach((q,i)=>{const x=CANNON.x+50+i*22,y=CANNON.y+24-(i?0:4);shade(x+3,y+8,13,6,.45);bub(q,x,y,i?0.5:0.68);});
-  ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('點砲台交換',CANNON.x-60,CANNON.y+24);
+  ctx.font='700 10px '+FONT;ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('點砲台交換',CANNON.x-60,CANNON.y+24);
   if(TR==='windL'||TR==='windR'){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;const dir=TR==='windL'?-1:1,ph=(performance.now()/1000*120)%W;
     for(let k=0;k<6;k++){const y=360+k*50,x=((dir>0?ph:W-ph)+k*67)%W;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dir*22,y);ctx.stroke();}}
-  if(S.trait&&S.trait!=='none')pill(TRAITS[S.trait].icon+' '+TRAITS[S.trait].name,W-10,DEAD-24,true);
+  if(S.trait&&S.trait!=='none')pill(TRAITS[S.trait].name,W-10,DEAD-24,true);
   if(S.dbl>0)pill('×2 剩 '+S.dbl+' 顆',10,DEAD-24,false,'#1f7a71');
-  if((S.combo||0)>=2)pill('🔥 連擊 '+S.combo,10,DEAD-(S.dbl>0?50:24),false,'#b9560c');
+  if((S.combo||0)>=2)pill('連擊 '+S.combo,10,DEAD-(S.dbl>0?50:24),false,'#b9560c');
   if(S.shot){shade(S.shot.x+7,S.shot.y+12,19,17,.45);bub(S.shot.color,S.shot.x,S.shot.y);}
-  for(const t of S.fx){const a=1-t.t/1.1;if(a<=0)continue;ctx.globalAlpha=a;ctx.font='900 17px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#3d2a1c';ctx.strokeText(t.txt,t.x,t.y-t.t*30);ctx.fillStyle=t.col;ctx.fillText(t.txt,t.x,t.y-t.t*30);ctx.globalAlpha=1;}
+  for(const t of S.fx){const a=1-t.t/1.1;if(a<=0)continue;ctx.globalAlpha=a;ctx.font='900 17px '+FONT;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#3d2a1c';ctx.strokeText(plain(t.txt),t.x,t.y-t.t*30);ctx.fillStyle=t.col;ctx.fillText(plain(t.txt),t.x,t.y-t.t*30);ctx.globalAlpha=1;}
   if(S.banner&&S.banner.t<2.4){const a=Math.min(1,(2.4-S.banner.t)/0.5);ctx.globalAlpha=a;ctx.fillStyle='rgba(61,42,28,.85)';ctx.beginPath();ctx.roundRect(30,440,W-60,66,14);ctx.fill();
-    ctx.fillStyle='#ffe27a';ctx.font='900 18px system-ui';ctx.textAlign='center';ctx.fillText(S.banner.txt,W/2,468);ctx.fillStyle='#f6ebd2';ctx.font='600 13px system-ui';ctx.fillText(S.banner.sub,W/2,492);ctx.globalAlpha=1;}
+    ctx.fillStyle='#ffe27a';ctx.font='900 18px '+FONT;ctx.textAlign='center';ctx.fillText(plain(S.banner.txt),W/2,468);ctx.fillStyle='#f6ebd2';ctx.font='600 13px '+FONT;ctx.fillText(S.banner.sub,W/2,492);ctx.globalAlpha=1;}
 }
 function drawCannon(ang){shade(CANNON.x+9,CANNON.y+30,48,17,.6);ctx.save();ctx.translate(CANNON.x,CANNON.y+12);ctx.rotate(ang);sprite('launcher_barrel',0,-27,35,59);ctx.restore();sprite('launcher_base',CANNON.x,CANNON.y+14,60,60);}
 // 招牌上的字（畫面座標，不跟桌面縮放）
 function drawHud(){
-  ctx.textAlign='left';ctx.fillStyle='#3d2a1c';ctx.font='900 15px system-ui';
-  ctx.fillText(TUT?'新手關':DAILY?'📅 每日挑戰':(HARD?'🔥':'')+(stage>100?'深淵 '+stage+' 層':'第 '+stage+' 關'),21,31);
+  ctx.textAlign='left';ctx.fillStyle='#3d2a1c';ctx.font='900 15px '+FONT;
+  ctx.fillText(TUT?'新手關':DAILY?'每日挑戰':(HARD?'困難 ':'')+(stage>100?'深淵 '+stage+' 層':'第 '+stage+' 關'),21,31);
   ctx.fillStyle=S.shots<=5?'#c9553e':'#3d2a1c';sprite('icon_shots',141,26,19,19);ctx.fillText(S.shots,154,31);
   ctx.fillStyle='#3d2a1c';ctx.fillText('彈珠',204,31);
   for(let i=0;i<3;i++)oval(247+i*15,26,5.5,5.5,i<S.carry?'#c9553e':'rgba(61,42,28,.2)');
@@ -184,9 +187,12 @@ function drawHud(){
   else drawStarBar(S.score,S.target);
 }
 function hudBar(pr,cols,txt,ink){const x=21,w=W-42,y=50;box(x,y,w,17,8.5,'rgba(61,42,28,.25)');if(pr>0){const l=Math.max(17,w*Math.min(1,pr));box(x,y,l,17,8.5,grad(ctx,0,y,0,y+17,...cols));if(l>24)box(x+6,y+3,l-12,3.5,2,'rgba(255,255,255,.4)');}
-  ctx.font='800 12px system-ui';ctx.textAlign='center';if(ink){ctx.lineWidth=3;ctx.strokeStyle='#5a2015';ctx.strokeText(txt,W/2,y+13);}ctx.fillStyle=ink||'#3d2a1c';ctx.fillText(txt,W/2,y+13);}
+  ctx.font='800 12px '+FONT;ctx.textAlign='center';if(ink){ctx.lineWidth=3;ctx.strokeStyle='#5a2015';ctx.strokeText(txt,W/2,y+13);}ctx.fillStyle=ink||'#3d2a1c';ctx.fillText(txt,W/2,y+13);}
 // 分數條：滿格 = 3 星；1 星（過關線）在 50%、2 星在 75%
-function drawStarBar(sc,tg){if(tg===Infinity){ctx.font='800 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('分數 '+sc,W/2,62);return;}const x=21,w=W-42,st=starsFor(sc,tg);
-  hudBar(sc/(tg*STAR3),st>=1&&crabOK()?['#a9d68f','#62994f']:['#ffd277','#d98d22'],sc+' ／ '+tg+(S.crabNeed?'・🦀 '+S.rescued+'／'+S.crabNeed:''));
+function drawStarBar(sc,tg){if(tg===Infinity){ctx.font='800 14px '+FONT;ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('分數 '+sc,W/2,62);return;}const x=21,w=W-42,st=starsFor(sc,tg);
+  hudBar(sc/(tg*STAR3),st>=1&&crabOK()?['#a9d68f','#62994f']:['#ffd277','#d98d22'],sc+' ／ '+tg+(S.crabNeed?'・小螃蟹 '+S.rescued+'／'+S.crabNeed:''));
   [1,STAR2,STAR3].forEach((k,i)=>{const p=x+w*k/STAR3;if(i<2){ctx.fillStyle='rgba(61,42,28,.45)';ctx.fillRect(p-1,50,2,17);}
     for(let j=0;j<=i;j++)sprite(st>i?'icon_star_on':'icon_star_off',Math.min(p,x+w-16)+(j-i/2)*10.5,43.5,11,11);});}
+// 藍圖縮圖：借用同一套畫法，畫到小畫布上
+function bpThumb(bp){const c=document.createElement('canvas'),k=.62;c.width=W*k;c.height=(H-300)*k;const o=[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK];ctx=c.getContext('2d');ctx.scale(k,k);ctx.translate(0,-300);const f=IM.floor_beach;if(f.complete&&f.naturalWidth)ctx.drawImage(f,0,0,W,H);
+  applyLayout(bp);drawTable([]);[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK]=o;return c;}

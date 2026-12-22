@@ -14,7 +14,7 @@ const TUT_STEPS=[
   target:()=>{const m=S.marbles[0];return m?cvP(m.x,m.y,14):TUT.last;},done:()=>S.made>0&&TUT.t>1.5},
  {n:3,txt:'彈珠掉進<b>洞口</b>就得分，繼續射！',
   target:()=>{const m=S.marbles[0];let h=HOLES[0];if(m)h=HOLES.reduce((a,b)=>Math.abs(b.x-m.x)<Math.abs(a.x-m.x)?b:a);return h?cvP(h.x,h.y,HR+8):null;},done:()=>S.landed>0},
- {n:4,txt:'按 <b>⏸</b> 暫停，再按「<b>繼續</b>」。',
+ {n:4,txt:'按<b>暫停鍵</b>，再按「<b>繼續</b>」。',
   target:()=>S.paused?elP(findBtn(b=>b.textContent==='繼續')):elP($('pauseBtn')),done:()=>TUT.sawPause&&!S.paused,
   ok:b=>b.id==='pauseBtn'||b.textContent==='繼續',enter:()=>{TUT.sawPause=false;}},
  {n:4,txt:'接下來改造你的彈珠台！',target:()=>elP(findBtn(b=>b.textContent==='下一步：機台工坊')),done:()=>false,
@@ -33,8 +33,8 @@ const TUT_STEPS=[
   target:()=>elP(findBtn(b=>b.textContent.startsWith('升級'))),done:()=>(P.lv.p100||1)>=2,ok:b=>b.textContent.startsWith('升級'),
   enter:()=>{if((P.lv.p100||1)<2)P.coins=Math.max(P.coins,300);persist();showPanel('shop');}},
  {n:7,txt:'都學會了！去打<b>第 1 關</b>，分數越高星星越多。',done:()=>false,
-  target:()=>curPanel==='shop'?elP($('sBack')):curPanel==='hub'?elP(findBtn(b=>b.parentNode&&b.parentNode.id==='hStages'&&/^1(?!\d)/.test(b.textContent))):curPanel==='pick'?elP(document.querySelector('#pList .card')):null,
-  ok:b=>b.id==='sBack'||(curPanel==='hub'&&b.parentNode&&b.parentNode.id==='hStages'&&/^1(?!\d)/.test(b.textContent))||b.classList.contains('card')},
+  target:()=>curPanel==='shop'?elP($('nMap')):curPanel==='hub'?elP(findBtn(b=>b.parentNode&&b.parentNode.id==='hStages'&&/^1(?!\d)/.test(b.textContent))):curPanel==='pick'?elP($('pGo')):null,
+  ok:b=>(b.id==='nMap'&&curPanel==='shop')||(curPanel==='hub'&&b.parentNode&&b.parentNode.id==='hStages'&&/^1(?!\d)/.test(b.textContent))||b.id==='pGo'},
 ];
 function tutStart(){TUT={i:0,t:0,ok:0,last:null};hideOver();curBp=0;stage=1;HARD=false;DAILY=null;hidePanels();newGame();
   // 固定的教學盤面：上面藍黃，最下排中間一排紅，精靈指著紅泡泡正下方的空格
@@ -58,7 +58,7 @@ function tutPoll(dt){if(!TUT)return;
   else if(st.done()&&TUT.t>0.4){if(st.watch&&!TUT.go){TUT.wait=true;}else{TUT.ok=0.9;TUT.wait=false;}}
   let p=st.target?st.target():null;if(p)TUT.last=p;else p=TUT.last;
   const nd=st.nudge?st.nudge():'';
-  let html='<small>新手關 '+st.n+' / 7</small>'+(TUT.ok>0?'✨ <b>做得好！</b>':(TUT.msgT>0?TUT.msg:nd||st.txt));
+  let html='<small>新手關 '+st.n+' / 7</small>'+(TUT.ok>0?'<b>做得好！</b>':(TUT.msgT>0?TUT.msg:nd||st.txt));
   if(TUT.wait&&TUT.ok<=0)html+='<button id="tGo">好！下一步</button>';
   if(c.dataset.h!==html){c.innerHTML=html;c.dataset.h=html;const g=$('tGo');if(g)g.onclick=()=>{TUT.go=true;TUT.ok=0.9;TUT.wait=false;};}
   c.style.display='block';const p0=p;if(p0){c.style.top=p0.y>innerHeight*0.55?'12px':'';c.style.bottom=p0.y>innerHeight*0.55?'':'12px';}

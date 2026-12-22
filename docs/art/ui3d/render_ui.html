@@ -26,11 +26,23 @@ shot('btn',260,92,G=>{G.add(ex(rr(250,76,38),12,7,gold),ex(rr(236,62,31),12,10,c
 shot('btn2',120,52,G=>{G.add(ex(rr(114,44,22),8,5,gold),ex(rr(106,36,18),8,6,teal,9));});
 shot('close',56,56,G=>{G.add(ex(rr(50,50,25),8,5,gold),ex(rr(41,41,20),8,6,coral,9));for(const a of [1,-1]){const m=ex(rr(22,5.5,2.7),3,2,ivory,24);m.rotation.z=a*Math.PI/4;G.add(m);}});
 for(const [n,m,r] of [['nOpen',teal,gold],['nCur',coral,gold],['nLock',stone,rose]])shot(n,72,78,G=>{G.add(ex(rr(64,64,32),14,6,r),ex(rr(50,50,25),6,7,m,16));},4,.5);
-shot('pad',124,96,G=>{G.add(ex(rr(112,112,56),12,6,walnut),ring(112,112,56,9,6,4,gold,18),ex(rr(92,92,46),2,3,tealD,17));},4,.9);
+shot('pad',124,112,G=>{G.add(ex(rr(112,112,56),12,6,walnut),ring(112,112,56,9,6,4,gold,18),ex(rr(92,92,46),2,3,tealD,17));},4,.9);
 shot('panel',350,560,G=>{G.add(ex(rr(344,552,30),16,9,walnut),ring(326,534,24,4.5,3,2,gold,24),ex(rr(308,516,18),2,3,M('#f3e2bf',{roughness:.8,clearcoat:.08,envMapIntensity:.2}),26));},3,.02);
 shot('title',230,64,G=>{G.add(ex(rr(224,54,18),12,7,walnut),ring(212,42,13,3,3,2,gold,18),ex(rr(205,35,10),1,1.5,tealD,26));},3);
 shot('bar',420,84,G=>{G.add(ex(rr(460,72,8),12,8,walnut));const l=ex(rr(460,3.5,1.7),3,1.6,gold,20);l.position.y=27;const l2=l.clone();l2.position.y=-27;G.add(l,l2);},3,.12);
 shot('chip',110,38,G=>{G.add(ex(rr(104,32,16),6,4,gold),ex(rr(98,26,13),2,3,tealD,8));});
 shot('slot',74,74,G=>{G.add(ex(rr(66,66,18),9,6,gold),ex(rr(57,57,14),4,4,ivory,11));},4,.2);
+for(const [n,m,r] of [['b_red',coral,gold],['b_teal',teal,gold],['b_ivory',M('#efdcb4',{roughness:.4}),gold],['b_stone',stone,rose]])shot(n,150,54,G=>{G.add(ex(rr(144,47,23),8,5,r),ex(rr(135,38,19),8,6,m,9));},4,.16);
+const P=(p,h)=>{const s=new T.Shape();p.forEach((q,i)=>i?s.lineTo(...q):s.moveTo(...q));s.closePath();return s;};
+const badge=(G,s,m,o=3.5)=>G.add(fat([s],5,o,3,gold),(()=>{const f=fat([s],5,-1.2,3,m);f.position.z=8;return f;})());
+const green=M('#3f8f2f'),I=(n,f,tl=.15)=>shot(n,74,74,f,3,tl);
+I('icon_wind',G=>badge(G,P([[-24,7],[2,7],[2,18],[25,0],[2,-18],[2,-7],[-24,-7]]),teal));
+I('icon_check',G=>badge(G,P([[-23,1],[-14,10],[-5,1],[14,20],[23,11],[-5,-17]]),green));
+I('icon_cross',G=>badge(G,P([[-19,11],[-11,19],[0,8],[11,19],[19,11],[8,0],[19,-11],[11,-19],[0,-8],[-11,-19],[-19,-11],[-8,0]]),coral));
+I('icon_flame',G=>{const s=new T.Shape();s.moveTo(0,-24);s.bezierCurveTo(24,-24,24,0,12,10);s.bezierCurveTo(10,4,7,4,6,2);s.bezierCurveTo(8,14,0,22,-5,26);s.bezierCurveTo(-4,14,-20,8,-20,-8);s.bezierCurveTo(-20,-18,-10,-24,0,-24);badge(G,s,coral);const q=new T.Shape();q.moveTo(0,-19);q.bezierCurveTo(12,-19,11,-8,3,1);q.bezierCurveTo(1,-4,-10,-6,-9,-12);q.bezierCurveTo(-8,-18,-4,-19,0,-19);const f=ex(q,4,2,amber,18);G.add(f);});
+I('icon_calendar',G=>{G.add(ex(rr(50,48,10),5,4,gold),ex(rr(44,42,7),3,3,ivory,8));const b=ex(rr(44,13,5),3,2.5,coral,13);b.position.y=15;G.add(b);for(const x of [-12,12]){const r=ex(rr(5,14,2.4),4,2,gold,18);r.position.set(x,22,18);G.add(r);}
+ for(let i=0;i<6;i++){const d=ex(rr(8,7,2),1,1.5,i===4?coral:teal,13);d.position.x=(i%3-1)*13;d.position.y=i<3?1:-11;G.add(d);}});
+I('icon_map',G=>{G.add(ex(rr(56,56,28),6,5,gold),ex(rr(45,45,22),2,3,ivory,10));for(const [s,m] of [[1,coral],[-1,teal]]){const n=ex(P([[-6,0],[6,0],[0,18*s]].map(q=>q)),3,2,m,15);n.rotation.z=-.6;G.add(n);}const c=ex(rr(7,7,3.5),3,2,gold,20);G.add(c);});
+I('pause',G=>{G.add(ex(rr(56,56,28),8,5,gold),ex(rr(46,46,23),8,6,teal,9));for(const x of [-7,7]){const m=ex(rr(7,22,3),3,2,ivory,24);m.position.x=x;G.add(m);}});
 document.title='ok';
 </script>

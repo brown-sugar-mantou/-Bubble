@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="泡泡彈珠">
-<meta name="theme-color" content="#c98b3e">
-<title>泡泡彈珠合體</title>
+<meta name="apple-mobile-web-app-title" content="Jia Bubble">
+<meta name="theme-color" content="#123f4a">
+<title>Jia Bubble</title>
 <meta name="claude:search" content="A vertical arcade game on a sandy beach board that joins a bubble shooter with pachinko: aim and pop three matching bubbles to drop a marble through shell pegs into scoring holes. 100 stages with sea-creature bosses, star goals, a workshop to arrange your own holes and parts, a shop, daily challenges and a guided fairy tutorial. In Traditional Chinese.">
 <link rel="icon" type="image/png" href="assets/sliced/bubbles/bubble_rainbow.png">
 <link rel="apple-touch-icon" href="assets/sliced/bubbles/bubble_rainbow.png">
@@ -17,50 +17,57 @@
 <body>
 <div id="wrap"><canvas id="cv"></canvas></div>
 <div id="ui">
-  <!-- 主選單 -->
+  <!-- 歡迎頁 -->
+  <div id="home" class="panel full">
+    <h1><img src="assets/sliced/ui/kit/logo.webp" alt="Jia Bubble"></h1>
+    <img class="h1b" alt="" src="assets/sliced/bubbles/bubble_blue.webp"><img class="h2b" alt="" src="assets/sliced/bubbles/bubble_red.webp"><img class="h3b" alt="" src="assets/sliced/bubbles/bubble_yellow.webp">
+    <img class="hf" alt="" src="assets/sliced/ui/icons/fairy_cheer.webp"><span class="gnd g1"></span><span class="gnd g2"></span>
+    <img class="hc" alt="" src="assets/sliced/boss/boss_crab.webp"><img class="hp" alt="" src="assets/sliced/pets/pet_cat_idle.webp">
+    <button class="big" id="hGo">開始遊戲</button>
+  </div>
+  <!-- 關卡地圖 -->
   <div id="hub" class="panel full">
-    <div id="hTop">
-      <h1>泡泡彈珠合體</h1>
-      <div class="bar" style="margin:6px 0"><span class="chip" id="hCoins"></span><span class="chip" id="hStars"></span></div>
-      <div class="bar">
-        <button class="sec" id="hWork" style="flex:1"></button>
-        <button class="sec" id="hShop" style="flex:1">商店</button>
-      </div>
-    </div>
-    <div class="next" id="hNext"></div>
-    <div class="grid" id="hStages"></div>
-    <h3>⚙️ 設定</h3>
-    <div class="bar"><button class="ghost" id="tSpd"></button></div>
-    <div class="bar" id="dbg" style="display:none;margin-top:10px">
-      <b style="width:100%;text-align:center">測試用</b>
-      <button class="ghost" id="tCheat">+500 金幣、+5 星</button>
-      <button class="ghost" id="tSkip">測試：直接打完 100 關（+30 珍珠）</button>
-      <button class="ghost" id="tDay">測試：換到明天</button>
-      <button class="ghost" id="tTut">重看新手關</button>
-      <button class="ghost" id="tReset">重置進度</button>
-    </div>
-    <p class="muted" id="hSave" style="text-align:center;margin-top:10px"></p>
+    <div id="hScroll"><div id="hStages"></div></div>
+    <div id="hTop"><span class="chip" id="hStars"></span><span class="chip" id="hCoins"></span><span class="chip" id="hPearls"></span><button id="hSet" class="bare" aria-label="設定"><img alt="" src="assets/sliced/ui/icons/icon_settings.webp"></button></div>
+    <div class="plaque" id="hTitle"></div>
+    <div id="hNext"></div>
+    <button class="side daily" id="hDaily"></button><button class="side abyss" id="hAbyss"></button><button class="side hard" id="hHard"></button>
   </div>
   <!-- 商店 -->
   <div id="shop" class="panel full">
-    <h1>商店</h1>
-    <div class="bar" style="margin:6px 0 10px"><span class="chip" id="sCoins"></span><span class="chip" id="sCap"></span></div>
-    <div id="sList"></div>
-    <button class="ghost" id="sBack" style="width:100%">返回</button>
+    <div class="plaque">商店</div>
+    <div class="bar"><span class="chip" id="sCoins"></span><span class="chip" id="sCap"></span></div>
+    <div id="sBody"><div id="sList"></div></div>
   </div>
-  <!-- 選藍圖 -->
-  <div id="pick" class="panel full">
-    <h1 id="pTitle"></h1>
-    <div id="pList"></div>
-    <button class="ghost" id="pBack" style="width:100%">返回</button>
+  <!-- 底部選單 -->
+  <div id="nav">
+    <button class="bare" id="hShop"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_coin.webp"></span><b>商店</b></button>
+    <button class="bare" id="hWork"><span class="slot"><img alt="" src="assets/sliced/pinball/part_bumper.webp"></span><b>工坊</b><small></small></button>
+    <button class="bare" id="nMap"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_map.webp"></span><b>地圖</b></button>
+    <button class="bare soon" id="nPets"><span class="slot"><img alt="" src="assets/sliced/pets/pet_cat_idle.webp"></span><b>寵物</b></button>
+    <button class="bare soon" id="nBadges"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_star_gold.webp"></span><b>徽章</b></button>
   </div>
+  <!-- 選機台（疊在地圖上） -->
+  <div id="pick" class="panel full pop"><div class="frame"><div class="plaque" id="pTitle"></div><button class="bare close" id="pBack" aria-label="關閉"></button><div class="body" id="pBox"><div id="pList"></div></div></div></div>
+  <!-- 設定（疊在地圖上） -->
+  <div id="set" class="panel full pop"><div class="frame"><div class="plaque">設定</div><button class="bare close" id="setBack" aria-label="關閉"></button><div class="body">
+    <button class="ghost wide" id="tSpd"></button><button class="ghost wide" id="tHome">回歡迎頁</button>
+    <div id="dbg" style="display:none">
+      <b>測試用</b>
+      <button class="ghost" id="tCheat">+500 金幣、+5 星</button>
+      <button class="ghost" id="tSkip">直接打完 100 關（+30 珍珠）</button>
+      <button class="ghost" id="tDay">換到明天</button>
+      <button class="ghost" id="tTut">重看新手關</button>
+      <button class="ghost" id="tReset">重置進度</button>
+    </div>
+    <p class="muted" id="hSave"></p></div></div></div>
   <!-- 工坊工具列（蓋在泡泡區，下方是彈珠台） -->
   <div id="ed" class="panel">
     <div style="display:flex;align-items:center;gap:6px">
       <b style="font-size:17px;flex:1">機台工坊</b>
       <span id="edTabs" style="display:flex;gap:4px"></span>
     </div>
-    <div style="display:flex;align-items:center;gap:6px;margin-top:4px"><span class="muted" id="edCount" style="flex:1;font-size:12px"></span><label class="muted" style="font-size:12px">對照<select id="edTrait" style="font:700 12px system-ui;margin-left:3px;padding:3px;border-radius:6px"></select></label></div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:4px"><span class="muted" id="edCount" style="flex:1;font-size:12px"></span><label class="muted" style="font-size:12px">對照<select id="edTrait" ></select></label></div>
     <div id="edCond" style="font-size:12px;font-weight:700;margin-top:3px;line-height:1.35"></div>
     <div class="tools" id="edInv"></div>
     <div class="tools" id="edModes"></div>
@@ -71,12 +78,12 @@
       <button class="ghost" id="edCancel">返回</button>
     </div>
   </div>
-  <button id="pauseBtn" aria-label="暫停">⏸</button>
+  <button id="pauseBtn" class="bare" aria-label="暫停"></button>
 </div>
 <div id="coach"></div>
 <div id="tRing"></div><div id="tRing2"></div>
 <div id="fairy"><img class="fp" alt="" src="assets/sliced/ui/icons/fairy_point.webp"><img class="fc" alt="" src="assets/sliced/ui/icons/fairy_cheer.webp"></div>
-<div id="over"><div class="box"><h2 id="ovT"></h2><div id="ovS" class="stars"></div><p id="ovP"></p><div id="ovU"></div><div id="ovBtns"></div></div></div>
+<div id="over"><div class="box"><h2 class="plaque" id="ovT"></h2><div id="ovS" class="stars"></div><p id="ovP"></p><div id="ovU"></div><div id="ovBtns"></div></div></div>
 <script src="src/core/const.js"></script>
 <script src="src/rules/catalog.js"></script>
 <script src="src/rules/stages.js"></script>
@@ -91,6 +98,7 @@
 <script src="src/ui/icons.js"></script>
 <script src="src/ui/workshop.js"></script>
 <script src="src/ui/result.js"></script>
+<script src="src/ui/map.js"></script>
 <script src="src/ui/panels.js"></script>
 <script src="src/ui/tutorial.js"></script>
 <script src="src/main.js"></script>

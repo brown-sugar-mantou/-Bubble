@@ -13,7 +13,10 @@ cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&mode==='play'
 // 網址加 ?debug=1 或 #debug 才看得到測試按鈕
 function syncDebug(){$('dbg').style.display=/[?&]debug=1(&|$)/.test(location.search)||location.hash==='#debug'?'flex':'none';}
 syncDebug();addEventListener('hashchange',syncDebug);
-$('hShop').onclick=()=>showPanel('shop');$('sBack').onclick=()=>showPanel('hub');$('pBack').onclick=()=>showPanel('hub');
+$('hGo').onclick=()=>P.tut?showPanel('hub'):tutStart();$('tHome').onclick=()=>showPanel('home');
+$('hShop').onclick=()=>showPanel('shop');$('nMap').onclick=()=>showPanel('hub');$('nPets').onclick=()=>soon('寵物');$('nBadges').onclick=()=>soon('徽章');
+$('hSet').onclick=()=>showPanel('set');for(const id of ['pBack','setBack'])$(id).onclick=()=>{const y=$('hScroll').scrollTop;showPanel('hub');$('hScroll').scrollTop=y;};
+for(const id of ['pick','set'])$(id).addEventListener('click',e=>{if(e.target.id===id)$(id==='pick'?'pBack':'setBack').click();});
 $('hWork').onclick=()=>openWorkshop(0);
 $('edTrial').onclick=startTrial;$('edTrait').onchange=e=>{E.cst=+e.target.value;E.trait=E.cst?traitOf(E.cst):'none';applyLayout(E.bp,E.trait);E.trialOK=false;msg(E.cst?E.trait==='none'?'':TRAITS[E.trait].desc:'');renderEd();};$('edSave').onclick=saveBp;
 $('edCancel').onclick=()=>ifSaved('離開',()=>{const back=E.back;if(back)chooseBp(back.d?0:back.n,back.h,back.d);else showPanel('hub');});
@@ -28,7 +31,6 @@ $('tReset').onclick=()=>showOver('清除全部進度？','清掉就救不回來�
 // ===== 主迴圈 =====
 let last=performance.now();
 function loop(t){const dt=Math.min(0.033,(t-last)/1000);last=t;syncPauseBtn();tick(dt);draw();tutPoll(dt);requestAnimationFrame(loop);}
-idleBoard();applyLayout(P.bps[0]);resize();showPanel('hub');
-if(!P.tut)tutStart();
+idleBoard();applyLayout(P.bps[0]);resize();showPanel('home');
 requestAnimationFrame(loop);
 window.__proto={simRun,_startD:()=>{curBp=0;startStage(DAILY.ref);},get DAILY(){return DAILY},dailyOf,_start:(n,h)=>{curBp=0;HARD=!!h&&n<=100;startStage(n);},_end:w=>end("測試","",w),get P(){return P},get S(){return S},get mode(){return mode},get E(){return E},get TUT(){return TUT},_skipTut:()=>{if(TUT)tutFinish();P.tut=1;persist();hideOver();showPanel("hub");},_shoot:()=>{SIM={jit:0};botAim();SIM=null;fire();aim=null;},_shootAt:(x,y)=>{aim={x,y};fire();aim=null;},chooseBp,openWorkshop,showPanel,autoFix,stageConds,checkCond,setHard:h=>{HARD=h;},defaultBp};

@@ -8,7 +8,7 @@ const DAILY_RULES={
   heavy:{icon:'🪨',name:'重力全開',desc:'整場重力加強'},
   stoneRain:{icon:'🗿',name:'石頭雨',desc:'石頭泡泡變得很多'},
   double:{icon:'✌️',name:'彈珠加倍',desc:'泡泡只有 15 發，但每消 3 顆給 2 顆彈珠'},
-  goldRush:{icon:'✨',name:'黃金時間',desc:'所有彈珠都是金色（×2），但泡泡只有 16 發'},
+  goldRush:{icon:'🌟',name:'黃金時間',desc:'所有彈珠都是金色（×2），但泡泡只有 16 發'},
 };
 const DR_KEYS=Object.keys(DAILY_RULES);
 function dayKey(off){const d=new Date(Date.now()+((P.dayOff||0)+(off||0))*864e5);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}

@@ -13,7 +13,7 @@ function finish(){
   const SB=HARD?P.hstars:P.stars,prevBest=AB?0:(SB[stage]||0);
   let dBest=false;if(DY&&S.score>(P.daily.best[DAILY.key]||0)){P.daily.best[DAILY.key]=S.score;dBest=true;}
   if(DY){if(dFirst){const y=dayKey(-1);P.daily.streak=P.daily.last===y?P.daily.streak+1:1;P.daily.last=DAILY.key;P.daily.done=DAILY.key;P.daily.clears=(P.daily.clears||0)+1;
-      let pr=1;if(P.daily.streak%7===0)pr+=3;P.pearls+=pr;abTxt='<div class="unl">📅 今日挑戰完成！🦪 +'+pr+(P.daily.streak%7===0?'（連續 7 天）':'')+'・連續 '+P.daily.streak+' 天</div>';}
+      let pr=1;if(P.daily.streak%7===0)pr+=3;P.pearls+=pr;abTxt='<div class="unl">今日挑戰完成！🦪 +'+pr+(P.daily.streak%7===0?'（連續 7 天）':'')+'・連續 '+P.daily.streak+' 天</div>';}
     else abTxt=S.win?'<div class="unl">今天的獎勵領過了</div>':'';}
   else if(HARD){const hb=totalH();if(st>prevBest)SB[stage]=st;const got=(Math.floor(totalH()/10)-Math.floor(hb/10))*2;if(got>0){P.pearls+=got;abTxt='<div class="unl">🦪 珍珠 +'+got+'</div>';}}
   else if(!AB&&!DY&&st>prevBest)SB[stage]=st;
@@ -23,19 +23,19 @@ function finish(){
   persist();
   const body=(p?p+'<br>':'')+'分數 '+S.score+(DY?' ／ '+S.target:'')+(dBest?'（今日最高）':'')+(B&&!S.win?'・Boss 剩 '+B.hp:'')+'<br><b>🪙 +'+coins+'</b>'+(replay&&!DY?'（重玩減半）':'')+(firstKill?'（含首次打倒 '+(200+B.c*50)+'）':'')+(B?'<br><span class="muted">★ 打倒・★★ '+BL[0]+'・★★★ '+BL[1]+'</span>':DY?'':'<br><span class="muted">★ '+S.target+'・★★ '+Math.round(S.target*STAR2)+'・★★★ '+Math.round(S.target*STAR3)+'</span>');
   const stTxt=DY?'':S.win?(HARD?'🌟'.repeat(st)+'☆'.repeat(3-st):'★'.repeat(st)+'☆'.repeat(3-st)):'';
-  const unl=newly.length?'<div class="unl">🔓 新解鎖：'+newly.map(f=>f.txt).join('、')+'</div>':'';
-  const fin=AB||HARD||DY?abTxt:S.win&&stage===MAX_STAGE?'<div class="unl">🏆 100 關全破！困難模式、無盡深淵、珍珠商店開放了</div>':'';
+  const unl=newly.length?'<div class="unl">新解鎖：'+newly.map(f=>f.txt).join('、')+'</div>':'';
+  const fin=AB||HARD||DY?abTxt:S.win&&stage===MAX_STAGE?'<div class="unl">100 關全破！困難模式、無盡深淵、珍珠商店開放了</div>':'';
   const btns=[];
   if(DY)btns.push(['再挑戰一次',()=>chooseBp(0,false,true),S.win?'ghost':'']);
   else if(AB){if(S.win)btns.push(['下一層',()=>chooseBp(stage+1)]);else btns.push(['從第 '+P.abyss.cp+' 層重來',()=>chooseBp(P.abyss.cp)]);}
   else{const h=HARD;if(S.win&&stage<MAX_STAGE){if(stageOpen(stage+1,h))btns.push(['下一關',()=>chooseBp(stage+1,h)]);else btns.push(['Boss 要 '+GATE+' 顆星（現在 '+chStars(stage+1,h)+'）',()=>{hideOver();showPanel('hub');},'sec']);}
   btns.push([S.win?'重玩':'再試一次',()=>chooseBp(stage,h),S.win?'ghost':'']);}
-  btns.push(['主選單',()=>{hideOver();showPanel('hub');},'sec']);
+  btns.push(['地圖',()=>{hideOver();showPanel('hub');},'sec']);
   showOver(t,body,btns,stTxt,unl+fin);
 }
 function syncPauseBtn(){$('pauseBtn').style.display=mode==='play'&&S.state==='play'?'block':'none';}
 function pauseGame(){if(mode!=='play'||S.state!=='play'||S.paused)return;S.paused=true;
-  showOver('暫停','第 '+(stage>100?stage+' 層':stage+' 關')+'・分數 '+S.score+(S.target!==Infinity?' ／ 目標 '+S.target:'')+'<br>剩 '+S.shots+' 發',
-    [['繼續',resumeGame],['重新開始',()=>{hideOver();S.paused=false;startStage(stage);},'ghost'],['返回主選單',quitGame,'sec']],'','<div class="muted" style="font-size:12px">返回主選單拿不到金幣</div>');}
+  showOver('暫停','第 '+(stage>100?stage+' 層':stage+' 關')+'・分數 '+S.score+(S.target!==Infinity?' ／ '+S.target:'')+'<br>剩 '+S.shots+' 發',
+    [['繼續',resumeGame],['重新開始',()=>{hideOver();S.paused=false;startStage(stage);},'ghost'],['返回地圖',quitGame,'sec']],'','<div class="muted" style="font-size:12px">返回地圖拿不到金幣</div>');}
 function resumeGame(){hideOver();S.paused=false;}
 function quitGame(){if(TUT)return;hideOver();S.paused=false;S.state='end';S.marbles=[];S.spawnQ=[];S.proj=[];HARD=false;DAILY=null;showPanel('hub');}

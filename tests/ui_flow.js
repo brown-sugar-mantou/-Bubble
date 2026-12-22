@@ -19,12 +19,12 @@ async function tutorial(pg){
   const [h,d]=await G(pg,()=>[window.__proto.E.bp.holes[0],window.__proto.TUT.dest]);
   await pg.mouse.move(X(h.x),Y(h.y));await pg.mouse.down();await pg.mouse.move(X(d[0]+8),Y(d[1]-6),{steps:8});await pg.mouse.up();
   await to(6);await tap('#edTrial');await to(7);await tap('#edSave');await to(8);await tap('#sList button:has-text("升級")');await to(9);
-  await tap('#sBack');await tap('#hStages button >> nth=0');await tap('#pList .card >> nth=0');await pg.waitForTimeout(400);
+  await tap('#nMap');await tap('#hStages button >> nth=0');await tap('#pGo');await pg.waitForTimeout(400);
   const r=await G(pg,()=>({t:window.__proto.TUT,tut:window.__proto.P.tut,m:window.__proto.mode,f:document.getElementById('fairy').style.display,saved:JSON.parse(localStorage.getItem('bubblePin.v1')).tut}));
   assert.deepEqual(r,{t:null,tut:1,m:'play',f:'none',saved:1});
 }
 const finish=(pg,k)=>G(pg,k=>{const S=window.__proto.S;S.score=Math.round(S.target*k)+5;S.shots=0;},k).then(()=>pg.waitForSelector('#over',{state:'visible'}));
-const btn=(pg,n)=>G(pg,n=>{const b=[...document.querySelectorAll('#hStages > button')][n-1];return {dis:b.disabled,txt:b.innerText.replace(/\s+/g,'')};},n);
+const btn=(pg,n)=>G(pg,n=>{const b=[...document.querySelectorAll('#hStages > .node')][n-1];return {dis:b.disabled,txt:b.innerText.replace(/\s+/g,'')};},n);
 const hub=pg=>G(pg,()=>window.__proto.showPanel('hub'));
 run([
  ['新手關（手機）',PHONE,tutorial],
@@ -38,14 +38,14 @@ run([
    await pg.waitForFunction(()=>window.__proto.TUT.i===1);}],
  ['一般關結算',SMALL,async pg=>{await enter(pg);await G(pg,()=>window.__proto._start(12));await finish(pg,1.8);
    assert.equal(await pg.textContent('#ovT'),'第 12 關過關！');assert.equal(await pg.textContent('#ovS'),'★★☆');
-   await pg.click('#ovBtns button:has-text("主選單")');assert.equal(await pg.isVisible('#hub'),true);
+   await pg.click('#ovBtns button:has-text("地圖")');assert.equal(await pg.isVisible('#hub'),true);
    assert.equal(await G(pg,()=>!!document.querySelector('script[src*="three"]')),false);}],
- ['不能寫存檔',SMALL,async pg=>{await enter(pg);assert.match(await pg.textContent('#hSave'),/不讓網頁存檔/);
+ ['不能寫存檔',SMALL,async pg=>{await enter(pg);await pg.click('#hSet');assert.match(await pg.textContent('#hSave'),/不讓網頁存檔/);
    await G(pg,()=>window.__proto._start(1));for(let i=0;i<4;i++){await G(pg,()=>window.__proto._shoot());await pg.waitForTimeout(700);}
    assert.ok(await G(pg,()=>window.__proto.S.fired)>=3);},{init:()=>{Storage.prototype.setItem=()=>{throw new Error('QuotaExceeded');};}}],
  ['照順序解鎖',SMALL,async pg=>{await enter(pg);
    assert.equal((await btn(pg,1)).dis,false);assert.equal((await btn(pg,2)).dis,true);assert.match((await btn(pg,2)).txt,/🔒/);
-   assert.equal(await G(pg,()=>document.querySelectorAll('#hStages > button:not(.card)').length),100);
+   assert.equal(await G(pg,()=>document.querySelectorAll('#hStages > .node').length),100);
    assert.doesNotMatch(await pg.innerText('#hub'),/測試/);
    await G(pg,()=>window.__proto._start(1));await finish(pg,1);await pg.click('#ovBtns button:has-text("下一關")');assert.match(await pg.textContent('#pTitle'),/第 2 關/);
    await hub(pg);assert.equal((await btn(pg,2)).dis,false);assert.equal((await btn(pg,3)).dis,true);
@@ -56,9 +56,9 @@ run([
    // 前 9 關有 15 顆但第 9 關沒過：Boss 還不能打
    await G(pg,()=>{const P=window.__proto.P;P.stars={};for(let i=1;i<=8;i++)P.stars[i]=2;});await hub(pg);assert.equal((await btn(pg,10)).dis,true);}],
  ['測試按鈕藏起來',SMALL,async pg=>{await enter(pg);for(const id of ['tCheat','tSkip','tDay','tReset','tTut'])assert.equal(await pg.isVisible('#'+id),false,id);
-   assert.match(await pg.innerText('#hub'),/⚙️ 設定/);const sp=()=>pg.textContent('#tSpd');
+   await pg.click('#hSet');const sp=()=>pg.textContent('#tSpd');
    assert.match(await sp(),/慢一點/);await pg.click('#tSpd');assert.match(await sp(),/更慢/);await pg.click('#tSpd');assert.match(await sp(),/原本/);await pg.click('#tSpd');assert.match(await sp(),/慢一點/);}],
- ['debug 網址看得到測試按鈕',SMALL,async pg=>{await enter(pg);for(const id of ['tCheat','tSkip','tDay','tReset','tTut'])assert.equal(await pg.isVisible('#'+id),true,id);},{query:'?debug=1'}],
+ ['debug 網址看得到測試按鈕',SMALL,async pg=>{await enter(pg);await pg.click('#hSet');for(const id of ['tCheat','tSkip','tDay','tReset','tTut'])assert.equal(await pg.isVisible('#'+id),true,id);},{query:'?debug=1'}],
  ['舊存檔被清掉',SMALL,async pg=>{const r=await G(pg,()=>({l:Object.keys(localStorage).filter(k=>/incremental/.test(k)),c:window.__proto.P.coins,i:window.__proto.TUT.i}));assert.deepEqual(r,{l:[],c:0,i:0});},
    {init:()=>{for(const k of ['bubble_incremental_save_v3','bubble_incremental_save_v2','bubble_incremental_phase1_save_v1'])localStorage.setItem(k,'{"coins":77}');}}],
  ['殘缺的新存檔',SMALL,async pg=>{const r=await G(pg,()=>({c:window.__proto.P.coins,i:window.__proto.TUT.i,b:window.__proto.P.bps.length}));assert.deepEqual(r,{c:5,i:0,b:1});},{init:()=>localStorage.setItem('bubblePin.v1','{"coins":5}')}],
@@ -78,7 +78,7 @@ run([
    for(let i=0;i<2;i++){await pg.keyboard.press('Escape');await pg.waitForTimeout(100);}
    await pg.click('#ovBtns button:has-text("下一步")');await pg.waitForFunction(()=>window.__proto.TUT.i===5);}],
  ['新手關：重來不會多拿金幣',SMALL,async pg=>{const gift=()=>G(pg,()=>{window.__proto.TUT.i=8;window.tutEnter();return window.__proto.P.coins;});
-   assert.equal(await gift(),300);await pg.click('#sList button:has-text("升級")');const c=await G(pg,()=>window.__proto.P.coins);await pg.reload();await pg.waitForFunction(()=>window.__proto);assert.equal(await gift(),c);
+   assert.equal(await gift(),300);await pg.click('#sList button:has-text("升級")');const c=await G(pg,()=>window.__proto.P.coins);await pg.reload();await pg.waitForFunction(()=>window.__proto);await pg.click('#hGo');assert.equal(await gift(),c);
    // 洞口已經在目標位置：要換一個目標
    await G(pg,()=>{window.__proto.P.bps[0].holes[0]={t:'p100',x:180,y:604};window.openWorkshop(0);window.__proto.TUT.i=5;window.tutEnter();});
    assert.ok(await G(pg,()=>Math.hypot(window.__proto.TUT.dest[0]-180,window.__proto.TUT.dest[1]-604))>40);}],
@@ -86,25 +86,32 @@ run([
    for(const a of ['0,false,true','11,true'])  {await G(pg,a=>{const v=a==='11,true'?[11,true]:[0,false,true];window.__proto.chooseBp(...v);window.__proto.P.bps[0].pegs=[];if(window.__proto.DAILY)window.__proto.DAILY.rule='holes3';window.__proto.P.bps[0].holes=[1,2,3,4].map(i=>({t:'p100',x:i*70,y:604}));},a);
      const title=await pg.textContent('#pTitle').then(t=>t.split('：')[0]);
      await G(pg,a=>{const o=window.dailyOf;if(a!=='11,true')window.dailyOf=()=>Object.assign(o(),{rule:'holes3'});window.__proto.chooseBp(...(a==='11,true'?[11,true]:[0,false,true]));},a);
-     await pg.click('#pList button:has-text("去工坊改")');
+     await pg.click('#pList .card >> nth=0');assert.equal(await pg.isVisible('#pGo'),false,'不符合條件的機台不能開始');await pg.click('#pList button:has-text("去工坊改")');
      if(a!=='11,true'){const o=await pg.$$eval('#edTrait option',a=>a.map(x=>x.textContent));assert.equal(o.length,2,'只列自由試跑和每日那關');assert.match(o[1],/每日挑戰/);assert.match(await pg.innerText('#edCond'),/洞最多 3/);}
      await pg.click('#edCancel');assert.equal((await pg.textContent('#pTitle')).split('：')[0],title);await hub(pg);}}],
  ['第 4 格藍圖工坊選得到',SMALL,async pg=>{await enter(pg);await G(pg,()=>{const P=window.__proto.P;P.bonusStars=200;P.pb.bp4=1;while(P.bps.length<4)P.bps.push(JSON.parse(JSON.stringify(P.bps[0])));window.openWorkshop(0);});
    assert.match(await pg.innerText('#edCount'),/釘/);await pg.click('#edTabs button >> nth=3');assert.equal(await G(pg,()=>window.__proto.E.i),3);}],
- ['新開的模式一打開主選單就看得到',SMALL,async pg=>{await enter(pg);
-   const seen=s=>G(pg,s=>{const b=document.querySelector(s).getBoundingClientRect(),t=document.getElementById('hTop').getBoundingClientRect().bottom;return b.top>=t-2&&b.bottom<=innerHeight;},s);
-   await G(pg,()=>{const P=window.__proto.P;for(let i=1;i<=35;i++)P.stars[i]=2;});await hub(pg);assert.ok(await seen('.daily'),'每日');assert.ok(await seen('[data-ch="4"]'),'目前這章');
-   assert.equal(await pg.locator('#hStages > button:not(.card) >> nth=0').isVisible(),false,'打過的章先收起來');await pg.click('#hOld');assert.equal(await pg.locator('#hStages > button:not(.card) >> nth=0').isVisible(),true);
-   await G(pg,()=>{const P=window.__proto.P;for(let i=1;i<=100;i++)P.stars[i]=2;P.bossKills={100:1};});await hub(pg);for(const s of ['.daily','.abyss','#hStages .ch button'])assert.ok(await seen(s),s);}],
+ ['地圖一打開就看得到目前這關和開放的模式',SMALL,async pg=>{await enter(pg);
+   const seen=s=>G(pg,s=>{const b=document.querySelector(s).getBoundingClientRect(),t=document.getElementById('hTop').getBoundingClientRect().bottom,n=document.getElementById('nav').getBoundingClientRect().top;return b.height>0&&b.top>=t-2&&b.bottom<=n+2;},s);
+   assert.ok(await seen('[data-n="1"]'));assert.equal(await pg.isVisible('#hHard'),false);
+   await G(pg,()=>{const P=window.__proto.P;for(let i=1;i<=35;i++)P.stars[i]=2;});await hub(pg);assert.ok(await seen('.daily'),'每日');assert.ok(await seen('.node.cur'),'目前這關');assert.equal(await pg.getAttribute('.node.cur','data-n'),'36');assert.match(await pg.textContent('#hTitle'),/第 4 章/);
+   await G(pg,()=>{document.getElementById('hScroll').scrollTop=1e5;});await pg.waitForFunction(()=>/第 1 章/.test(document.getElementById('hTitle').textContent));assert.ok(await seen('[data-n="1"]'),'往回捲看得到第 1 關');
+   await G(pg,()=>{const P=window.__proto.P;for(let i=1;i<=100;i++)P.stars[i]=2;P.bossKills={100:1};});await hub(pg);for(const s of ['.daily','.abyss','#hHard','[data-n="100"]'])assert.ok(await seen(s),s);}],
+ ['歡迎頁和底部選單',PHONE,async pg=>{assert.equal(await pg.isVisible('#home'),true);assert.equal(await G(pg,()=>window.__proto.TUT),null,'按開始之前不會進新手關');await G(pg,()=>{window.__proto.P.tut=1;window.__proto.P.stars={1:3};});
+   await pg.click('#hGo');assert.equal(await pg.isVisible('#hub'),true);await pg.click('#hShop');assert.equal(await pg.isVisible('#shop'),true);await pg.click('#nPets');assert.equal(await pg.textContent('#ovT'),'寵物');await pg.click('#ovBtns button');
+   await pg.click('#hWork');assert.equal(await pg.isVisible('#ed'),true);assert.equal(await pg.isVisible('#nav'),false);await pg.click('#edCancel');await pg.click('#hSet');await pg.click('#tHome');assert.equal(await pg.isVisible('#home'),true);},{home:true}],
+ ['選機台：點卡片換一台，按開始才開打',SMALL,async pg=>{await enter(pg);await G(pg,()=>{const P=window.__proto.P;P.stars={1:2};P.bonusStars=60;while(P.bps.length<3)P.bps.push(JSON.parse(JSON.stringify(P.bps[0])));P.bps[1].pegs.splice(0,5);});await hub(pg);await pg.click('[data-n="2"]');
+   const px=await G(pg,()=>[...document.querySelectorAll('.bps canvas')].map(c=>c.toDataURL().length));assert.ok(px.length>=2&&px[0]>9000&&px[0]!==px[1],'縮圖要畫出各自的機台 '+px);
+   await pg.click('#pList .card >> nth=1');assert.equal(await G(pg,()=>window.__proto.mode),'menu');assert.equal(await pg.isVisible('#hub'),true,'地圖留在後面');await pg.click('#pGo');assert.deepEqual(await G(pg,()=>[window.__proto.mode,PEGS.length===window.__proto.P.bps[1].pegs.length]),['play',true]);}],
  ['暫停時放開手指不會射出去',SMALL,async pg=>{await enter(pg);await G(pg,()=>window.__proto._start(1));await pg.mouse.move(195,500);await pg.mouse.down();await pg.mouse.move(200,300);await pg.keyboard.press('Escape');await pg.mouse.up();
    assert.equal(await G(pg,()=>window.__proto.S.fired),0);}],
  // 遊戲連結的環境：沒有 confirm／alert，用帳號存檔
  ['沒存檔要離開工坊，用網頁內視窗問',SMALL,async pg=>{await enter(pg);await G(pg,()=>{window.openWorkshop(0);window.__proto.E.dirty=true;});
    await pg.click('#edCancel');assert.equal(await pg.textContent('#ovT'),'還沒存檔');await pg.click('#ovBtns button:has-text("繼續編輯")');assert.equal(await pg.isVisible('#ed'),true);
    await pg.click('#edCancel');await pg.click('#ovBtns button:has-text("不存")');assert.equal(await pg.isVisible('#hub'),true);},{init:()=>{window.confirm=()=>false;window.alert=()=>{};}}],
- ['清除進度',SMALL,async pg=>{await enter(pg);await G(pg,()=>{window.__proto.P.coins=50;});await pg.click('#tReset');await pg.click('#ovBtns button:has-text("確定清除")');assert.deepEqual(await G(pg,()=>[window.__proto.P.coins,window.__proto.TUT.i]),[0,0]);},{query:'#debug',init:()=>{window.confirm=()=>false;}}],
+ ['清除進度',SMALL,async pg=>{await enter(pg);await G(pg,()=>{window.__proto.P.coins=50;});await pg.click('#hSet');await pg.click('#tReset');await pg.click('#ovBtns button:has-text("確定清除")');assert.deepEqual(await G(pg,()=>[window.__proto.P.coins,window.__proto.TUT.i]),[0,0]);},{query:'#debug',init:()=>{window.confirm=()=>false;}}],
  ['帳號存檔：讀回進度、之後存回去',SMALL,async pg=>{await pg.waitForFunction(()=>window.__proto.P.coins===321&&!window.__proto.TUT);assert.equal(await pg.isVisible('#hub'),true);assert.equal(await pg.textContent('#hSave'),'');assert.equal(await pg.isVisible('#fairy'),false);
-   await pg.click('#tSpd');await pg.waitForFunction(()=>window.CLOUD.sets>=1);assert.deepEqual(await G(pg,()=>{const p=JSON.parse(window.CLOUD.json);return [p.coins,p.spd,p.stars[1]];}),[321,'slower',3]);},
+   await pg.click('#hSet');await pg.click('#tSpd');await pg.waitForFunction(()=>window.CLOUD.sets>=1);assert.deepEqual(await G(pg,()=>{const p=JSON.parse(window.CLOUD.json);return [p.coins,p.spd,p.stars[1]];}),[321,'slower',3]);},
    {init:()=>{window.CLOUD={sets:0,json:JSON.stringify({v:2,t:9e12,tut:1,coins:321,stars:{1:3}})};window.claude={use:async n=>n==='user'?{id:async()=>'u1'}:{doc:()=>({get:async()=>({exists:true,data:()=>({json:window.CLOUD.json})}),set:async o=>{window.CLOUD.json=o.json;window.CLOUD.sets++;}})}};}}],
  // ---- 2.5D ----
  ['點哪裡就是哪裡（手機）',PHONE,async pg=>{await enter(pg);await G(pg,()=>{window.__proto.P.bonusStars=60;window.openWorkshop(0);window.__proto.E.tool='del';});

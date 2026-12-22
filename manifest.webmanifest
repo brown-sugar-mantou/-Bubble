@@ -1,10 +1,10 @@
 {
-  "name": "泡泡彈珠合體",
-  "short_name": "泡泡彈珠",
+  "name": "Jia Bubble",
+  "short_name": "Jia Bubble",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f6ebd2",
-  "theme_color": "#c98b3e",
+  "background_color": "#123f4a",
+  "theme_color": "#123f4a",
   "icons": [
     {
       "src": "assets/sliced/bubbles/bubble_rainbow.png",

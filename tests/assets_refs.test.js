@@ -9,4 +9,9 @@ t('遊戲圖片都存在',()=>{const s=fs.readFileSync('src/render/draw.js','utf
 t('首頁載入的程式就是全部程式',()=>{const h=fs.readFileSync('index.html','utf8'),on=[...h.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).sort();
   assert.deepEqual(walk('src').filter(f=>f.endsWith('.js')&&f!=='src/audio.js').sort(),on);}); // audio.js 留給之後的音效階段
 t('舊程式和舊素材已刪除',()=>{for(const p of ['src/game','src/pinball','src/vendor','src/data.js','src/layout.js','src/assets.js','assets/backgrounds','assets/maps','assets/sliced/bosses','assets/sliced/ui/modals','assets/sliced/ui/core_dark','assets/sliced/ui/core_light'])assert.ok(!fs.existsSync(p),p+' 還在');});
-t('App 名稱',()=>{assert.equal(JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')).name,'泡泡彈珠合體');assert.match(fs.readFileSync('index.html','utf8'),/<title>泡泡彈珠合體<\/title>/);});
+t('App 名稱',()=>{assert.equal(JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')).name,'Jia Bubble');assert.match(fs.readFileSync('index.html','utf8'),/<title>Jia Bubble<\/title>/);});
+t('字型裡有遊戲用到的每個字',()=>{const need=new Set(files.filter(f=>/\.(js|html)$/.test(f)).flatMap(f=>[...fs.readFileSync(f,'utf8').replace(/\/\/.*$/gm,'').replace(/<!--.*?-->/g,'')]).filter(c=>/[\u4e00-\u9fff]/.test(c)));
+  const py="import sys;from fontTools.ttLib import TTFont;print(''.join(map(chr,TTFont('assets/fonts/huninn-sub.woff2').getBestCmap())))";let have;try{have=require('node:child_process').execFileSync('python3',['-c',py],{encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf8'}});}catch(e){console.log('略過：沒有 fonttools');return;}
+  assert.deepEqual([...need].filter(c=>!have.includes(c)),[],'改了文案要重跑 tools/build_fonts.py');});
+t('地圖底圖和關卡座標一致',()=>{const a=fs.readFileSync('src/ui/map.js','utf8'),b=fs.readFileSync('docs/art/ui3d/render_map.html','utf8');assert.equal(a.match(/NODE_XY=(\[\[.*?\]\]);/)[1],b.match(/XY=(\[\[.*?\]\]);/)[1]);
+  const [,h,top,bot]=a.match(/CH_H=(\d+),MAP_TOP=(\d+),MAP_BOT=(\d+)/);assert.match(b,new RegExp('CH='+h+',N=10,TOP='+top+',BOT='+bot));for(let i=0;i<11;i++)assert.ok(fs.existsSync('assets/sliced/map/map_'+String(i).padStart(2,'0')+'.webp'));});
