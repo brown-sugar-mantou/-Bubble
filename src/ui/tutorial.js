@@ -3,7 +3,7 @@
 // 步驟：1 射泡泡消 3 顆 → 2 看彈珠出現 → 3 彈珠落洞 → 4 暫停／繼續 → 5 工坊（拖洞、試跑、存檔）→ 6 商店升級 → 7 選藍圖開始第 1 關
 let TUT=null;
 // 小精靈：每一步飛到「要按的地方」用魔杖指著，做對了才會說「做得好！」並進下一步
-const cvP=(x,y,r)=>({x:ox+x*sc,y:oy+y*sc,r:(r||20)*sc});
+const cvP=(x,y,r)=>({x:ox+bx(x)*sc,y:oy+by(y)*sc,r:(r||20)*BK*sc});
 const elP=el=>{if(!el||!el.offsetParent&&el.id!=='pauseBtn')return null;const b=el.getBoundingClientRect();if(!b.width)return null;return {x:b.left+b.width/2,y:b.top+b.height/2,r:Math.max(b.width,b.height)/2+6};};
 const findBtn=f=>[...document.querySelectorAll('#ui button,#ovBtns button')].find(f);
 const TUT_DEST=[[180,604],[180,585],[60,600]];

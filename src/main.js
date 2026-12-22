@@ -1,7 +1,7 @@
 // 輸入、按鈕、主迴圈、啟動
 ON_SAVED=()=>{$('hSave').textContent=localOK?'':'這個瀏覽器不讓網頁存檔，關掉後進度會不見';};
 // ===== 操作 =====
-function pt(e){return {x:(e.clientX-ox)/sc,y:(e.clientY-oy)/sc};}
+function pt(e){return {x:unbx((e.clientX-ox)/sc),y:unby((e.clientY-oy)/sc)};}
 cv.addEventListener('pointerdown',e=>{if(S.paused)return;cv.setPointerCapture(e.pointerId);const q=pt(e);downAt=q;
   if(mode==='edit'){edDown(q);return;} if(mode==='play')aim=q;});
 cv.addEventListener('pointermove',e=>{if(S.paused)return;const q=pt(e);if(mode==='edit'){if(e.buttons||e.pointerType!=='mouse')edMove(q);return;}

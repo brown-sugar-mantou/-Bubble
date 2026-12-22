@@ -5,7 +5,7 @@ const enter=pg=>G(pg,()=>window.__proto._skipTut());
 async function tutorial(pg){
   const tap=s=>pg.click(s),step=()=>G(pg,()=>window.__proto.TUT?window.__proto.TUT.i:'done');
   const to=n=>pg.waitForFunction(n=>window.__proto.TUT&&window.__proto.TUT.i>=n,n,{timeout:40000});
-  const box=await pg.locator('#cv').boundingBox(),sc=box.height/720,X=x=>box.x+x*sc,Y=y=>box.y+y*sc;
+  const box=await pg.locator('#cv').boundingBox(),sc=box.height/720,k=await G(pg,()=>BK),X=x=>box.x+(180+(x-180)*k)*sc,Y=y=>box.y+(720-(720-y)*k)*sc;
   assert.equal(await step(),0,'一開始就要進新手關');
   // 切到背景會自動暫停，回來要能按繼續
   await G(pg,()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{value:false,configurable:true});});
@@ -66,7 +66,7 @@ run([
  // ---- 檢查員找到的情況 ----
  ['新手關：試跑後又動到機台不會卡',SMALL,async pg=>{
    const to=n=>pg.waitForFunction(n=>window.__proto.TUT.i>=n&&window.__proto.TUT.ok<=0,n,{timeout:40000});
-   const box=await pg.locator('#cv').boundingBox(),sc=box.height/720,drag=async(x,y,a,b)=>{await pg.mouse.move(box.x+x*sc,box.y+y*sc);await pg.mouse.down();await pg.mouse.move(box.x+a*sc,box.y+b*sc,{steps:6});await pg.mouse.up();};
+   const box=await pg.locator('#cv').boundingBox(),sc=box.height/720,k=await G(pg,()=>BK),X=x=>box.x+(180+(x-180)*k)*sc,Y=y=>box.y+(720-(720-y)*k)*sc,drag=async(x,y,a,b)=>{await pg.mouse.move(X(x),Y(y));await pg.mouse.down();await pg.mouse.move(X(a),Y(b),{steps:6});await pg.mouse.up();};
    const hole=()=>G(pg,()=>[window.__proto.E.bp.holes[0].x,window.__proto.E.bp.holes[0].y]);
    await G(pg,()=>{window.__proto.TUT.i=4;window.tutEnter();});await pg.click('#ovBtns button:has-text("下一步")');await to(5);
    await drag(...await hole(),...await G(pg,()=>window.__proto.TUT.dest));await to(6);await pg.click('#edTrial');await to(7);
@@ -106,4 +106,13 @@ run([
  ['帳號存檔：讀回進度、之後存回去',SMALL,async pg=>{await pg.waitForFunction(()=>window.__proto.P.coins===321&&!window.__proto.TUT);assert.equal(await pg.isVisible('#hub'),true);assert.equal(await pg.textContent('#hSave'),'');assert.equal(await pg.isVisible('#fairy'),false);
    await pg.click('#tSpd');await pg.waitForFunction(()=>window.CLOUD.sets>=1);assert.deepEqual(await G(pg,()=>{const p=JSON.parse(window.CLOUD.json);return [p.coins,p.spd,p.stars[1]];}),[321,'slower',3]);},
    {init:()=>{window.CLOUD={sets:0,json:JSON.stringify({v:2,t:9e12,tut:1,coins:321,stars:{1:3}})};window.claude={use:async n=>n==='user'?{id:async()=>'u1'}:{doc:()=>({get:async()=>({exists:true,data:()=>({json:window.CLOUD.json})}),set:async o=>{window.CLOUD.json=o.json;window.CLOUD.sets++;}})}};}}],
+ // ---- 2.5D ----
+ ['點哪裡就是哪裡（手機）',PHONE,async pg=>{await enter(pg);await G(pg,()=>{window.__proto.P.bonusStars=60;window.openWorkshop(0);window.__proto.E.tool='del';});
+   for(const i of [0,6,20]){const [p,at]=await G(pg,i=>{const p=window.__proto.E.bp.pegs[i];return [p,cvP(p.x,p.y)];},i);await pg.mouse.click(at.x,at.y);assert.equal(await G(pg,p=>window.__proto.E.bp.pegs.some(q=>q.x===p.x&&q.y===p.y),p),false,'點到的釘子要被移除');}
+   assert.equal(await G(pg,()=>window.__proto.E.bp.pegs.length),await G(pg,()=>window.__proto.P.bps[0].pegs.length-3));
+   const r=await G(pg,()=>{const a=cvP(123,456),q=pt({clientX:a.x,clientY:a.y});return [q.x,q.y].map(v=>Math.round(v*100)/100);});assert.deepEqual(r,[123,456]);}],
+ ['點哪裡就是哪裡（電腦）',DESK,async pg=>{await enter(pg);await G(pg,()=>{window.__proto.P.bonusStars=60;window.openWorkshop(0);window.__proto.E.tool='del';});
+   for(const i of [0,6,20]){const [p,at]=await G(pg,i=>{const p=window.__proto.E.bp.pegs[i];return [p,cvP(p.x,p.y)];},i);await pg.mouse.click(at.x,at.y);assert.equal(await G(pg,p=>window.__proto.E.bp.pegs.some(q=>q.x===p.x&&q.y===p.y),p),false,'點到的釘子要被移除');}
+   assert.equal(await G(pg,()=>window.__proto.E.bp.pegs.length),await G(pg,()=>window.__proto.P.bps[0].pegs.length-3));
+   const r=await G(pg,()=>{const a=cvP(123,456),q=pt({clientX:a.x,clientY:a.y});return [q.x,q.y].map(v=>Math.round(v*100)/100);});assert.deepEqual(r,[123,456]);}],
 ]);

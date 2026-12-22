@@ -53,7 +53,7 @@ MATERIALS AND DETAILS: four solid rails of honey-colored driftwood with fine nat
 
 COLORS: honey wood #C98B3E, dark wood grain #7A5230, antique brass #B08D4C, rope cream #E9DCC0, coral accent #DF947E.
 
-COMPOSITION: seen exactly from the front, perfectly straight and symmetrical, all edges parallel to the image borders. The frame touches all four image borders. The left and right rails are each 6% of the image width, the top rail is 4% and the bottom rail 6% of the image height. All ornaments stay inside the four corners. The long straight parts of the rails are plain and even, without any ornament, because they will be stretched.
+COMPOSITION: seen exactly from the front, perfectly straight and symmetrical, all edges parallel to the image borders. The frame touches all four image borders. The left and right rails are each 4% of the image width, the top rail is 4% and the bottom rail 6% of the image height. All ornaments stay inside the four corners. The long straight parts of the rails are plain and even, without any ornament, because they will be stretched.
 
 LIGHTING: one large warm softbox from the upper left (about 45 degrees), a faint cool fill from the lower right, delicate rim light, soft ambient occlusion in the crevices. Highlights sit on the upper-left surfaces, gentle shading on the lower-right surfaces. The inner bevel is bright on the bottom and right sides and shaded on the top and left sides.
 
