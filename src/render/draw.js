@@ -169,9 +169,8 @@ function drawBoard(){
   const playing=S.state==='play';
   const gd=S.tut?'full':guideOf(stage);
   const cancel=playing&&aimCancel();
-  if(aim&&playing&&!inCannon(aim)&&(gd==='full'||gd==='wall')){const t=traceAim(gd==='full');ctx.fillStyle='rgba(255,255,255,.9)';
-    for(const [x,y] of t.pts){ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill();}
-    if(t.cell){ctx.globalAlpha=.35;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(t.cell.x,t.cell.y,R-1,0,7);ctx.fill();ctx.globalAlpha=.65;bub(S.bombNext?'bomb':S.cur,t.cell.x,t.cell.y);ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(t.cell.x,t.cell.y,R-1,0,7);ctx.stroke();}
+  if(aim&&playing&&!inCannon(aim)&&(gd==='full'||gd==='wall')){ctx.fillStyle='rgba(255,255,255,.9)';
+    for(const [x,y] of traceAim(gd==='full')){ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill();}
   }else if(aim&&playing&&!inCannon(aim)&&gd==='short'){
     const a=clampA(Math.atan2(aim.y-CANNON.y,aim.x-CANNON.x));
     let x=CANNON.x,y=CANNON.y-30,vx=Math.cos(a),vy=Math.sin(a);ctx.fillStyle='rgba(255,255,255,.9)';

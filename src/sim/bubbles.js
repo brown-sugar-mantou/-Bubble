@@ -79,13 +79,12 @@ const aimCancel=()=>!!(aim&&downAt&&aimOut&&inCannon(aim));
 // 上一發還在飛時先記住這一發，落定後馬上射（換了顏色就作廢，免得射出不想要的）
 function shootOrQueue(){if(S.shot&&S.state==='play'&&S.shots>0&&!FIRE_GATE&&aim)S.nextAim={x:aim.x,y:aim.y,c:S.bombNext?'bomb':S.cur};else fire();}
 function flushAim(){const q=S.nextAim;if(!q||S.shot||S.paused)return;S.nextAim=null;if(S.state!=='play'||q.c!==(S.bombNext?'bomb':S.cur))return;const keep=aim;aim=q;fire();aim=keep;}
-// 引導線：照真正的飛行方式走一遍。bounce＝要不要算反彈。回傳路徑點和會黏住的格子
+// 引導線：照真正的飛行方式走一遍。bounce＝要不要算反彈。回傳路徑點，停在碰到的泡泡前（不顯示落點，會太簡單）
 function traceAim(bounce){const a=clampA(Math.atan2(aim.y-CANNON.y,aim.x-CANNON.x)),st=880/240,cells=[...S.grid.keys()].map(xyk),pts=[],s={x:CANNON.x,y:CANNON.y-30,vx:Math.cos(a)*st,vy:Math.sin(a)*st};
-  for(let i=1;i<900;i++){s.x+=s.vx;s.y+=s.vy;const l=s.x<R+2,r=s.x>W-R-2;if(l||r){if(!bounce)return {pts,cell:null};s.x=l?R+2:W-R-2;s.vx=-s.vx;}
-    const top=s.y<=S.top+R;if(top&&S.boss&&S.boss.phase==='top'&&Math.abs(s.x-S.boss.x)<46)return {pts,cell:null};
-    if(top||cells.some(p=>(p.x-s.x)**2+(p.y-s.y)**2<(D*0.86)**2)){const b=landCell(s),p=b&&cellXY(b[0],b[1]);return {pts,cell:p&&p.y+R<=DEAD?p:null};}
+  for(let i=1;i<900;i++){s.x+=s.vx;s.y+=s.vy;const l=s.x<R+2,r=s.x>W-R-2;if(l||r){if(!bounce)return pts;s.x=l?R+2:W-R-2;s.vx=-s.vx;}
+    if(s.y<=S.top+R||cells.some(p=>(p.x-s.x)**2+(p.y-s.y)**2<(D*0.86)**2))return pts;
     if(i%5===0)pts.push([s.x,s.y]);}
-  return {pts,cell:null};}
+  return pts;}
 function stepShot(dt){
   const s=S.shot;if(!s)return;
   for(let i=0;i<4;i++){
@@ -95,16 +94,14 @@ function stepShot(dt){
     for(const [k,] of S.grid){const p=xyk(k);if((p.x-s.x)**2+(p.y-s.y)**2<(D*0.86)**2)return land(s);}
   }
 }
-function landCell(s){
+function land(s){
+  S.shot=null;
   let best=null,bd=1e9;const r0=Math.round((s.y-S.top-R)/ROWH);
   for(let r=Math.max(0,r0-1);r<=r0+1;r++)for(let c=0;c<cols(r);c++){
     if(S.grid.has(key(r,c)))continue;
     if(r>0&&!nbrs(r,c).some(([a,b])=>S.grid.has(key(a,b))))continue;
     const p=cellXY(r,c),d=(p.x-s.x)**2+(p.y-s.y)**2;if(d<bd){bd=d;best=[r,c];}
   }
-  return best;}
-function land(s){
-  S.shot=null;const best=landCell(s);
   if(!best)return;
   // 沒有壓線：落點超過泡泡區底部時「溢出」——最底排連同這顆泡泡掉進彈珠台，每 5 顆變 1 顆彈珠（比配對的 3:1 差，不會被拿來刷）
   if(cellXY(best[0],best[1]).y+R>DEAD&&s.color!=='bomb'){const q=cellXY(best[0],best[1]);
