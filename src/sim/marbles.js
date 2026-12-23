@@ -8,7 +8,7 @@ function applyLayout(bp,trait){
   PEGS=bp.pegs.map(p=>({x:p.x,y:p.y,r:PEG_R}));
 }
 // ===== 彈珠（遊戲與工坊試跑共用）=====
-function spawnMarble(x,y,g){const gold=g||S.nextGold||S.goldLeft>0||(DAILY&&DAILY.rule==='goldRush')||Math.random()<.15;if(!g){if(!S.nextGold&&S.goldLeft>0)S.goldLeft--;S.nextGold=false;}S.marbles.push({x,y,vx:(Math.random()-.5)*60,vy:20,gold,hold:SPD().hold,age:0});S.made++;}
+function spawnMarble(x,y,g){const gold=g||S.nextGold||S.goldLeft>0||(DAILY&&DAILY.rule==='goldRush')||Math.random()<.15;if(!g){if(!S.nextGold&&S.goldLeft>0)S.goldLeft--;S.nextGold=false;}S.marbles.push({x,y,vx:(Math.random()-.5)*60,vy:20,gold,hold:SPD().hold,age:0});S.made++;emit('marble',x,y);}
 function stepMarbles(list,dt,onHole,onLost,onPart){
   const sp=SPD(),n=6,h=dt/n,g=(TR==='heavy'?G*1.35:G)*sp.g,wind=((TR==='windL'?-150:TR==='windR'?150:0)+GUST)*sp.g;
   for(let it=0;it<n;it++)for(const m of list){
@@ -18,16 +18,16 @@ function stepMarbles(list,dt,onHole,onLost,onPart){
     m.vy+=g*h;m.vx+=wind*h;m.x+=m.vx*h;m.y+=m.vy*h;
     if(Math.hypot(m.vx,m.vy)<25){m.still=(m.still||0)+h;if(m.still>0.4){m.vx=(Math.random()<.5?-1:1)*90;m.vy=-60;m.still=0;}}else m.still=0;
     if(m.x<MR+4){m.x=MR+4;m.vx=Math.abs(m.vx)*REST;} if(m.x>W-MR-4){m.x=W-MR-4;m.vx=-Math.abs(m.vx)*REST;}
-    for(const p of PEGS)if(!p.off&&bounce(m,p.x,p.y,p.r)&&sp.peg<1){m.vx*=sp.peg;m.vy*=sp.peg;}
+    for(const p of PEGS)if(!p.off&&bounce(m,p.x,p.y,p.r)){if(ON_EV)emit('peg',p.x,p.y,Math.hypot(m.vx,m.vy),p);if(sp.peg<1){m.vx*=sp.peg;m.vy*=sp.peg;}}
     {const v=Math.hypot(m.vx,m.vy);if(v>sp.vmax){m.vx*=sp.vmax/v;m.vy*=sp.vmax/v;}}
     for(const q of PARTS){
-      if(q.t==='bumper'){if(kick(m,q)&&onPart)onPart(q,m);}
-      else if(q.t==='flip')segBounce(m,q,PT.flip.len,q.s.slide);
+      if(q.t==='bumper'){if(kick(m,q)){emit('bumper',q.x,q.y);if(onPart)onPart(q,m);}}
+      else if(q.t==='flip'){const c=segBounce(m,q,PT.flip.len,q.s.slide);if(c&&Math.hypot(m.vx,m.vy)>120)emit('wood',m.x,m.y);}
       else if(q.t==='spinner')spinBounce(m,q);
       else if(q.t==='magnet'){const dx=q.x-m.x,dy=q.y-m.y,d=Math.hypot(dx,dy);if(d<q.s.rad&&d>1){const f=q.s.pull*sp.g*(1-d/q.s.rad)*h/d;m.vx+=dx*f;m.vy+=dy*f;}bounce(m,q.x,q.y,q.r-2);}
       else if(q.t==='vortex'){const d=Math.hypot(m.x-q.x,m.y-q.y);if(d<q.s.rad&&HOLES.length){let hb=null,hd=1e9;for(const ho of HOLES){if(ho.sealed>0)continue;const e=Math.hypot(ho.x-m.x,ho.y-m.y);if(e<hd){hd=e;hb=ho;}}
         if(hb&&hd>1){const f=q.s.pull*sp.g*(1-d/q.s.rad)*h/hd;m.vx+=(hb.x-m.x)*f;m.vy+=(hb.y-m.y)*f;}}}
-      else if(q.t==='gem'){m.gems=m.gems||0;const bit=1<<q.id;if(!(m.gems&bit)&&Math.hypot(m.x-q.x,m.y-q.y)<q.r+MR){m.gems|=bit;q.flash=0.3;if(onPart)onPart(q,m);}}
+      else if(q.t==='gem'){m.gems=m.gems||0;const bit=1<<q.id;if(!(m.gems&bit)&&Math.hypot(m.x-q.x,m.y-q.y)<q.r+MR){m.gems|=bit;q.flash=0.3;emit('gem',q.x,q.y);if(onPart)onPart(q,m);}}
     }
     if(S.tut&&m.y>PIN_TOP&&HOLES.length){const hb=HOLES.reduce((a,b)=>Math.abs(b.x-m.x)<Math.abs(a.x-m.x)?b:a);m.vx+=(hb.x-m.x)*6*h;m.vx*=1-1.5*h;}
     bounce(m,CANNON.x,CANNON.y+6,30);
@@ -35,10 +35,10 @@ function stepMarbles(list,dt,onHole,onLost,onPart){
     for(const ho of HOLES){
       if(ho.sealed>0){bounce(m,ho.x,ho.y,ho.r);continue;}
       const d=Math.hypot(m.x-ho.x,m.y-ho.y);
-      if(d<ho.r-4){m.done=true;ho.flash=0.4;onHole(ho,m);break;}
+      if(d<ho.r-4){m.done=true;ho.flash=0.4;emit('hole',ho.x,ho.y,ho,m.gold);onHole(ho,m);break;}
       if(d<ho.r+MR&&d>ho.r-4){m.vx+=(ho.x-m.x)*6*h;m.vy+=(ho.y-m.y)*6*h;}
     }
-    if(!m.done&&m.y>H+20){m.done=true;onLost(m);}
+    if(!m.done&&m.y>H+20){m.done=true;emit('lost',m.x);onLost(m);}
   }
   for(let i=list.length-1;i>=0;i--)if(list[i].done)list.splice(i,1);
 }
@@ -58,7 +58,7 @@ function segBounce(m,q,len,slide){
 }
 // 旋轉風車：木條撞到後再加上木條本身的轉動速度
 function spinBounce(m,q){const c=segBounce(m,q,PT.spinner.len,0.5);if(!c)return;
-  const rx=c.cx-q.x,ry=c.cy-q.y,vx=-q.s.w*ry,vy=q.s.w*rx,push=vx*c.nx+vy*c.ny;if(push>0){m.vx+=c.nx*push*1.2;m.vy+=c.ny*push*1.2;}q.flash=0.2;}
+  const rx=c.cx-q.x,ry=c.cy-q.y,vx=-q.s.w*ry,vy=q.s.w*rx,push=vx*c.nx+vy*c.ny;if(push>0){m.vx+=c.nx*push*1.2;m.vy+=c.ny*push*1.2;}q.flash=0.2;emit('wood',m.x,m.y);}
 function bounce(m,x,y,r){
   const dx=m.x-x,dy=m.y-y,d=Math.hypot(dx,dy),min=r+MR;
   if(d<min&&d>0){const nx=dx/d,ny=dy/d;m.x=x+nx*min;m.y=y+ny*min;const vn=m.vx*nx+m.vy*ny;

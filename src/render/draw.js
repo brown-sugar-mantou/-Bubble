@@ -52,7 +52,7 @@ function drawMod(m,x,y,s){if(m==='ice'){ctx.globalAlpha*=.45;oval(x,y,R*.9*s,R*.
   else sprite('gim_'+m,x,y,GIMW*s,GIMW*s);}
 const redRing=(x,y,r)=>{ctx.strokeStyle='#d33';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();};
 let PEGIM=null,PEGw=0;
-function drawPeg(p,bad){if(skin==='retro'){sprite('peg_shell',p.x,p.y-9.5,24,24);if(bad)redRing(p.x,p.y-3,15);return;}
+function drawPeg(p,bad){if(skin==='retro'){const w=p.wob?(performance.now()-p.wob)/260:1;sprite('peg_shell',p.x+(w<1?Math.sin(w*19)*2.2*(1-w):0),p.y-9.5,24,24);if(bad)redRing(p.x,p.y-3,15);return;}
   const s=IM.peg_shell,k=cv.width/W*BK;
   if(s.complete&&s.naturalWidth&&PEGw!==cv.width){PEGw=cv.width;PEGIM=document.createElement('canvas');PEGIM.width=Math.ceil(32*k);PEGIM.height=Math.ceil(36*k);const g=PEGIM.getContext('2d');g.scale(k,k);g.imageSmoothingQuality='high';
     for(const [y,rx,ry,x,c] of [[28,9.5,5.2,16,'#5f3d1e'],[25.6,9.5,5.2,16,'#c28f55'],[25,7.4,3.8,15,'#dcae74']]){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();}g.drawImage(s,1.5,1.5,29,29);}
@@ -141,7 +141,7 @@ function buildBG(){const f=IM.floor_beach,lg=IM.top_lagoon,fr=IM.frame_cabinet,r
   rr(4+q,2+q,W-8-q*2,79-q*2,3,'#7a5a34');rr(5+q,4+q,W-10-q*2,76-q*2,3,g(0,8,0,74,'#fbf1da','#ecdcb8'));
   const e=11.4;F(0,0,127,128,4,2,e,e);F(fw-127,0,127,128,W-4-e,2,e,e);F(0,fh-128,127,128,4,81-e,e,e);F(fw-127,fh-128,127,128,W-4-e,81-e,e,e);
   F(0,fh-128,127,128,0,H-24,24,24);F(fw-127,fh-128,127,128,W-24,H-24,24,24);}
-function draw(){if(skin!==P.skin)setSkin(P.skin);buildBG();ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(BG,0,0);ctx.restore();onBoard(drawBoard);if(S.state!=='idle'&&mode!=='edit')drawHud();}
+function draw(){if(skin!==P.skin)setSkin(P.skin);buildBG();ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(BG,0,0);ctx.restore();stepJuice();const q=JU.shake;onBoard(q>.1?()=>{ctx.translate((Math.random()-.5)*q,(Math.random()-.5)*q);drawBoard();}:drawBoard);if(S.state!=='idle'&&mode!=='edit')drawHud();}
 function drawBoard(){
   const edit=mode==='edit';
   if(edit&&E&&E.cst){for(const c of stageConds(E.cst)){const ok=checkCond(E.bp,c).ok;ctx.fillStyle=ok?'rgba(93,145,80,.16)':'rgba(201,85,62,.18)';ctx.strokeStyle=ok?'rgba(93,145,80,.6)':'rgba(201,85,62,.7)';ctx.lineWidth=2;ctx.setLineDash([4,4]);
@@ -151,7 +151,7 @@ function drawBoard(){
     ctx.setLineDash([]);}}
   if(edit){ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(8,ZONE.top,W-16,ZONE.bottom-ZONE.top+20);
     ctx.strokeStyle='rgba(107,74,48,.5)';ctx.setLineDash([5,5]);ctx.lineWidth=2;ctx.strokeRect(8,ZONE.top,W-16,ZONE.bottom-ZONE.top+20);ctx.setLineDash([]);}
-  const dg=edit&&E.drag;drawTable(edit?E.balls:S.marbles,dg);
+  const dg=edit&&E.drag;drawTable(edit?E.balls:S.marbles,dg);if(edit)drawJuice();
   if(edit&&dg&&dg.why){const o=dg.kind==='hole'?HOLES[dg.idx]:dg.kind==='part'?PARTS[dg.idx]:PEGS[dg.idx];ctx.font='800 12px '+FONT;ctx.textAlign='center';const tx=Math.max(60,Math.min(W-60,o.x));ctx.lineWidth=4;ctx.strokeStyle='#fff';
     ctx.strokeText(dg.why,tx,o.y+34);ctx.fillStyle='#b3261e';ctx.fillText(dg.why,tx,o.y+34);}
   if(edit){drawCannon(0);return;}
@@ -181,10 +181,11 @@ function drawBoard(){
   if((S.combo||0)>=2)pill('連擊 '+S.combo,10,DEAD-(S.dbl>0?50:24),false,'#b9560c');
   if(S.shot){shade(S.shot.x+7,S.shot.y+12,19,17,.45);bub(S.shot.color,S.shot.x,S.shot.y);}
   for(const t of S.fx){const a=1-t.t/1.1;if(a<=0)continue;if(!t.txt){drawPetFx(t);continue;}ctx.globalAlpha=a;ctx.font='900 17px '+FONT;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#3d2a1c';ctx.strokeText(plain(t.txt),t.x,t.y-t.t*30);ctx.fillStyle=t.col;ctx.fillText(plain(t.txt),t.x,t.y-t.t*30);ctx.globalAlpha=1;}
+  drawJuice();
   if(S.banner&&S.banner.t<2.4){const a=Math.min(1,(2.4-S.banner.t)/0.5);ctx.globalAlpha=a;ctx.fillStyle='rgba(61,42,28,.85)';ctx.beginPath();ctx.roundRect(30,440,W-60,66,14);ctx.fill();
     ctx.fillStyle='#ffe27a';ctx.font='900 18px '+FONT;ctx.textAlign='center';ctx.fillText(plain(S.banner.txt),W/2,468);ctx.fillStyle='#f6ebd2';ctx.font='600 13px '+FONT;ctx.fillText(S.banner.sub,W/2,492);ctx.globalAlpha=1;}
 }
-function drawCannon(ang){shade(CANNON.x+9,CANNON.y+30,48,17,.6);ctx.save();ctx.translate(CANNON.x,CANNON.y+12);ctx.rotate(ang);const b=LOOK[skin].barrel;sprite('launcher_barrel',0,b[2],b[0],b[1]);ctx.restore();sprite('launcher_base',CANNON.x,CANNON.y+14,60,60);}
+function drawCannon(ang){shade(CANNON.x+9,CANNON.y+30,48,17,.6);ctx.save();ctx.translate(CANNON.x,CANNON.y+12);ctx.rotate(ang);const b=LOOK[skin].barrel;sprite('launcher_barrel',0,b[2]+JU.recoil*9,b[0],b[1]);ctx.restore();sprite('launcher_base',CANNON.x,CANNON.y+14,60,60);}
 // 寵物大招：貓的橫斬光、柴犬的爆炸、兔子的染色圈
 function drawPetFx(t){const k=t.t/(t.slash?.55:.5);if(k<0||k>=1)return;ctx.save();
   if(t.boom){const s=70+90*Math.sqrt(k);ctx.globalAlpha=1-k*k;sprite('vfx_bomb_boom',t.x,t.y,s,s);}

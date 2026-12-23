@@ -1,373 +1,83 @@
-// Web Audio 合成音效系統（Phase 3：主壓縮器、聲部限流、五聲音階彈珠音效與 Boss 重砲）
-(function (global) {
-  const BubbleGame = (global.BubbleGame = global.BubbleGame || {});
-
-  const COMBO_NOTES = [
-    523.25, 587.33, 659.25, 698.46, 783.99,
-    880.00, 987.77, 1046.50, 1174.66, 1318.51, 1567.98,
-  ];
-
-  // C 大調五聲音階（兩八度），60 顆彈珠同時撞擊也和諧不刺耳
-  const PENTATONIC = [
-    523.25, 587.33, 659.25, 783.99, 880.00,
-    1046.50, 1174.66, 1318.51, 1567.98, 1760.00,
-  ];
-
-  // 各類高頻彈珠音效最小間隔（秒）
-  const CATEGORY_COOLDOWN = {
-    bumper: 0.036,
-    gate: 0.055,
-    split: 0.06,
-    coin: 0.048,
-    lightning: 0.075,
-    warp: 0.09,
-    bucket: 0.06,
-    tube: 0.055,
-    pop: 0.03,
-  };
-
-  const MAX_ACTIVE_VOICES = 24;
-
-  class SoundManager {
-    constructor() {
-      this.ctx = null;
-      this.masterGain = null;
-      this.compressor = null;
-      this.sfxEnabled = true;
-      this.bgmEnabled = false;
-      this.feverMode = false;
-      this.bgmTimer = null;
-      this.bgmStep = 0;
-      this._bombNoiseBuffer = null;
-      this._unlocked = false;
-      this._lastCategoryTime = {};
-      this._activeVoices = 0;
-      this._pinballStreak = 0;
-      this._lastPinballHit = 0;
-    }
-
-    ensureContext() {
-      if (!this.ctx) {
-        const AudioCtx = global.AudioContext || global.webkitAudioContext;
-        if (AudioCtx) {
-          this.ctx = new AudioCtx();
-          // 動態壓縮器防止多球同屏破音失真
-          if (typeof this.ctx.createDynamicsCompressor === "function") {
-            const comp = this.ctx.createDynamicsCompressor();
-            comp.threshold.setValueAtTime(-14, this.ctx.currentTime);
-            comp.knee.setValueAtTime(18, this.ctx.currentTime);
-            comp.ratio.setValueAtTime(8, this.ctx.currentTime);
-            comp.attack.setValueAtTime(0.003, this.ctx.currentTime);
-            comp.release.setValueAtTime(0.14, this.ctx.currentTime);
-            const master = this.ctx.createGain();
-            master.gain.setValueAtTime(0.82, this.ctx.currentTime);
-            master.connect(comp);
-            comp.connect(this.ctx.destination);
-            this.compressor = comp;
-            this.masterGain = master;
-          } else {
-            this.masterGain = this.ctx.destination;
-          }
-        }
-      }
-      if (this.ctx && this.ctx.state !== "running") {
-        this.ctx.resume().catch(() => {});
-      }
-      if (this.bgmEnabled && !this.bgmTimer && (!global.document || !global.document.hidden)) {
-        this.startBGM();
-      }
-      return this.ctx;
-    }
-
-    _dest() {
-      return this.masterGain || (this.ctx && this.ctx.destination);
-    }
-
-    _allowCategory(cat) {
-      if (!cat || !this.ctx) return true;
-      const cd = CATEGORY_COOLDOWN[cat];
-      if (!cd) return true;
-      const now = this.ctx.currentTime;
-      const prev = this._lastCategoryTime[cat] || -999;
-      if (now - prev < cd) return false;
-      this._lastCategoryTime[cat] = now;
-      return true;
-    }
-
-    unlock() {
-      const ctx = this.ensureContext();
-      if (!ctx || this._unlocked) return;
-      try {
-        const buf = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(this._dest());
-        src.start(0);
-        this._unlocked = true;
-      } catch (e) {}
-    }
-
-    setBackgrounded(hidden) {
-      if (hidden) {
-        this.stopBGM();
-      } else if (this.bgmEnabled) {
-        this.ensureContext();
-      }
-    }
-
-    playTone({ freq = 440, endFreq = null, type = "sine", duration = 0.12, gain = 0.18, delay = 0, category = null, priority = false }) {
-      if (!this.sfxEnabled) return;
-      const ctx = this.ensureContext();
-      if (!ctx) return;
-      if (category && !this._allowCategory(category)) return;
-      if (!priority && this._activeVoices >= MAX_ACTIVE_VOICES) return;
-
-      const now = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(Math.max(40, freq), now);
-      if (endFreq !== null) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
-      }
-      // 動態聲部衰減，球越多單軌越柔和
-      const voiceScale = this._activeVoices > 10 ? 0.72 : 1;
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(gain * voiceScale, now + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      osc.connect(g);
-      g.connect(this._dest());
-      this._activeVoices++;
-      osc.onended = () => {
-        this._activeVoices = Math.max(0, this._activeVoices - 1);
-      };
-      osc.start(now);
-      osc.stop(now + duration + 0.02);
-    }
-
-    playShoot() { this.playTone({ freq: 280, endFreq: 680, type: "sine", duration: 0.09, gain: 0.15, priority: true }); }
-    playSwap() { this.playTone({ freq: 420, endFreq: 560, type: "triangle", duration: 0.06, gain: 0.11, priority: true }); }
-    playBounce() { this.playTone({ freq: 720, endFreq: 960, type: "triangle", duration: 0.055, gain: 0.11 }); }
-    playStick() { this.playTone({ freq: 240, endFreq: 170, type: "sine", duration: 0.07, gain: 0.12 }); }
-
-    playPop(combo = 1, count = 3) {
-      const idx = Math.min(COMBO_NOTES.length - 1, Math.max(0, combo - 1));
-      const base = COMBO_NOTES[idx];
-      const n = Math.min(4, count);
-      for (let i = 0; i < n; i++) {
-        this.playTone({
-          freq: base * (1 + i * 0.06),
-          endFreq: base * (1.28 + i * 0.06),
-          type: "sine", duration: 0.1, gain: 0.14, delay: i * 0.03,
-        });
-      }
-    }
-
-    playTubeSuck() {
-      this.playTone({ freq: 420, endFreq: 980, type: "sine", duration: 0.11, gain: 0.09, category: "tube" });
-    }
-
-    // 彈珠台專屬音效（五聲音階升調 + 限流）
-    playBumper(mult = 1) {
-      const ctx = this.ensureContext();
-      if (!ctx || !this.sfxEnabled) return;
-      if (!this._allowCategory("bumper")) return;
-      const now = ctx.currentTime;
-      if (now - this._lastPinballHit < 0.35) {
-        this._pinballStreak = Math.min(PENTATONIC.length - 1, this._pinballStreak + 1);
-      } else {
-        this._pinballStreak = 0;
-      }
-      this._lastPinballHit = now;
-      const bonus = mult >= 10 ? 2 : mult >= 4 ? 1 : 0;
-      const f = PENTATONIC[Math.min(PENTATONIC.length - 1, this._pinballStreak + bonus)];
-      this.playTone({ freq: f, endFreq: f * 1.12, type: "triangle", duration: 0.09, gain: 0.13 });
-    }
-
-    playMultGate(mult = 2) {
-      if (!this.sfxEnabled) return;
-      const ctx = this.ensureContext();
-      if (!ctx || !this._allowCategory("gate")) return;
-      const base = Math.min(1320, 660 * Math.pow(1.08, Math.min(12, mult)));
-      this.playTone({ freq: base, endFreq: base * 1.5, type: "sine", duration: 0.13, gain: 0.12 });
-      this.playTone({ freq: base * 1.25, endFreq: base * 2, type: "triangle", duration: 0.11, gain: 0.07, delay: 0.025 });
-    }
-
-    playSplit() {
-      this.playTone({ freq: 620, endFreq: 1240, type: "sine", duration: 0.08, gain: 0.11, category: "split" });
-    }
-
-    playWarp() {
-      this.playTone({ freq: 340, endFreq: 1180, type: "triangle", duration: 0.16, gain: 0.12, category: "warp" });
-    }
-
-    playBucket(kind = "mult", mult = 1) {
-      if (!this.sfxEnabled) return;
-      const ctx = this.ensureContext();
-      if (!ctx || !this._allowCategory("bucket")) return;
-      if (kind === "gold" || mult >= 5) {
-        [783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
-          this.playTone({ freq: f, type: "triangle", duration: 0.18, gain: 0.14, delay: i * 0.035, priority: true });
-        });
-      } else if (kind === "fever" || kind === "ammo" || kind === "bomb_feed") {
-        this.playTone({ freq: 587.33, endFreq: 1174.66, type: "sine", duration: 0.15, gain: 0.12 });
-      } else if (mult >= 2) {
-        this.playTone({ freq: 659.25, endFreq: 987.77, type: "triangle", duration: 0.11, gain: 0.1 });
-      } else {
-        this.playTone({ freq: 440, endFreq: 523.25, type: "sine", duration: 0.08, gain: 0.08 });
-      }
-    }
-
-    playJackpot() {
-      [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0].forEach((f, i) => {
-        this.playTone({ freq: f, type: "triangle", duration: 0.24, gain: 0.15, delay: i * 0.045, priority: true });
-      });
-    }
-
-    playCannon() {
-      this.playTone({ freq: 190, endFreq: 48, type: "sawtooth", duration: 0.3, gain: 0.22, priority: true });
-      this.playTone({ freq: 520, endFreq: 1280, type: "triangle", duration: 0.18, gain: 0.14, delay: 0.04, priority: true });
-    }
-
-    playBomb() {
-      if (!this.sfxEnabled) return;
-      const ctx = this.ensureContext();
-      if (!ctx) return;
-      this.playTone({ freq: 150, endFreq: 38, type: "sawtooth", duration: 0.26, gain: 0.2, priority: true });
-      if (!this._bombNoiseBuffer || this._bombNoiseBuffer.sampleRate !== ctx.sampleRate) {
-        const bufferSize = Math.floor(ctx.sampleRate * 0.2);
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
-        }
-        this._bombNoiseBuffer = buffer;
-      }
-      const noise = ctx.createBufferSource();
-      noise.buffer = this._bombNoiseBuffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(950, ctx.currentTime);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.22, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
-      noise.connect(filter);
-      filter.connect(g);
-      g.connect(this._dest());
-      noise.start();
-    }
-
-    playLightning() {
-      const ctx = this.ensureContext();
-      if (!ctx || !this.sfxEnabled || !this._allowCategory("lightning")) return;
-      this.playTone({ freq: 1400, endFreq: 360, type: "sawtooth", duration: 0.11, gain: 0.1 });
-      this.playTone({ freq: 1800, endFreq: 680, type: "square", duration: 0.08, gain: 0.06, delay: 0.025 });
-    }
-
-    playIceShatter() {
-      [1320, 1760, 2093].forEach((f, i) => {
-        this.playTone({ freq: f, endFreq: f * 0.85, type: "triangle", duration: 0.09, gain: 0.11, delay: i * 0.025 });
-      });
-    }
-
-    playCoin(idx = 0) {
-      const f = 987.77 + (idx % 5) * 90;
-      this.playTone({ freq: f, endFreq: f * 1.33, type: "sine", duration: 0.1, gain: 0.1, category: "coin" });
-    }
-
-    playFeverStart() {
-      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
-        this.playTone({ freq: f, type: "triangle", duration: 0.26, gain: 0.15, delay: i * 0.055, priority: true });
-      });
-    }
-
-    playPetSkill() {
-      [659.25, 783.99, 1046.5, 1567.98].forEach((f, i) => {
-        this.playTone({ freq: f, type: "sine", duration: 0.2, gain: 0.16, delay: i * 0.045, priority: true });
-      });
-    }
-
-    playBossHit() {
-      this.playTone({ freq: 320, endFreq: 140, type: "triangle", duration: 0.1, gain: 0.16 });
-      this.playTone({ freq: 880, endFreq: 1180, type: "sine", duration: 0.08, gain: 0.09, delay: 0.02 });
-    }
-
-    playBossMischief() {
-      [340, 290, 220].forEach((f, i) => {
-        this.playTone({ freq: f, endFreq: f * 0.82, type: "sawtooth", duration: 0.14, gain: 0.11, delay: i * 0.07, priority: true });
-      });
-    }
-
-    playShieldBreak() {
-      this.playIceShatter();
-      [523.25, 783.99, 1046.5, 1567.98].forEach((f, i) => {
-        this.playTone({ freq: f, type: "triangle", duration: 0.28, gain: 0.16, delay: 0.05 + i * 0.05, priority: true });
-      });
-    }
-
-    playVictory() {
-      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
-      const delays = [0, 0.1, 0.2, 0.3, 0.45, 0.58];
-      notes.forEach((f, i) => {
-        this.playTone({ freq: f, type: "triangle", duration: 0.22, gain: 0.15, delay: delays[i], priority: true });
-      });
-    }
-
-    playUpgrade() {
-      [587.33, 880, 1174.66].forEach((f, i) => {
-        this.playTone({ freq: f, type: "sine", duration: 0.14, gain: 0.13, delay: i * 0.05, priority: true });
-      });
-    }
-
-    setFever(active) {
-      this.feverMode = active;
-      if (this.bgmEnabled) {
-        this.stopBGM();
-        this.startBGM();
-      }
-    }
-
-    toggleBGM(enabled) {
-      this.bgmEnabled = enabled;
-      if (enabled) this.startBGM();
-      else this.stopBGM();
-    }
-
-    startBGM() {
-      this.stopBGM();
-      if (!this.bgmEnabled) return;
-      const melody = this.feverMode
-        ? [523, 659, 784, 1046, 880, 784, 659, 784]
-        : [261.6, 329.6, 392.0, 329.6, 293.7, 349.2, 440.0, 392.0];
-      const interval = this.feverMode ? 170 : 280;
-      this.bgmTimer = setInterval(() => {
-        if (!this.bgmEnabled) return;
-        const ctx = this.ensureContext();
-        if (!ctx || ctx.state !== "running") return;
-        const freq = melody[this.bgmStep % melody.length];
-        this.bgmStep++;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = this.feverMode ? "triangle" : "sine";
-        osc.frequency.setValueAtTime(freq, now);
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(this.feverMode ? 0.045 : 0.03, now + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-        osc.connect(g);
-        g.connect(this._dest());
-        osc.start(now);
-        osc.stop(now + 0.18);
-      }, interval);
-    }
-
-    stopBGM() {
-      if (this.bgmTimer) {
-        clearInterval(this.bgmTimer);
-        this.bgmTimer = null;
-      }
-    }
-  }
-
-  BubbleGame.SoundManager = SoundManager;
-})(window);
+// 音效和音樂：全部用程式合成（敲擊共鳴），開頭算好存成短聲音，之後只負責播放
+const AUDIO=(()=>{
+  const SR=32000,TAU=Math.PI*2;let ctx=null,sfx=null,mus=null,BUF=null,voices=0,off=0,timer=0,beat=0,nextT=0;const last={};
+  const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(12345); // 雜音固定，每次聽起來一樣
+  const mk=(sec,f)=>{const n=Math.floor(sec*SR),a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=f(i/SR,i);let p=0;for(const v of a)p=Math.max(p,Math.abs(v));const fade=Math.min(n,160);for(let i=0;i<n;i++)a[i]*=.9/(p||1)*(i>n-fade?(n-i)/fade:1);return a;};
+  // 共鳴：[頻率, 音量, 衰減秒數]…，click＝開頭敲下去的雜音
+  const modal=(sec,M,click=0,ct=.002)=>mk(sec,t=>{let v=click*(rnd()*2-1)*Math.exp(-t/ct);for(const [f,a,d] of M)v+=a*Math.sin(TAU*f*t)*Math.exp(-t/d);return v*Math.min(1,t/.0006);});
+  const sweep=(sec,f0,f1,d,noise=0)=>{let ph=0;return mk(sec,t=>{ph+=TAU*(f0*Math.pow(f1/f0,Math.min(1,t/d)))/SR;return (Math.sin(ph)+noise*(rnd()*2-1))*Math.min(1,t/.004)*Math.exp(-t/(sec*.32));});};
+  const hiss=(sec,lp,d,at=.002)=>{let y=0;return mk(sec,t=>{y+=(rnd()*2-1-y)*lp;return y*Math.min(1,t/at)*Math.exp(-t/d);});};
+  const mix=(...L)=>{const n=Math.max(...L.map(([a,,o=0])=>a.length+Math.floor(o*SR))),r=new Float32Array(n);for(const [a,g,o=0] of L){const k=Math.floor(o*SR);for(let i=0;i<a.length;i++)r[i+k]+=a[i]*g;}let p=0;for(const v of r)p=Math.max(p,Math.abs(v));return r.map(v=>v*.9/p);};
+  const N={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.26,F5:698.46,G5:783.99,A5:880,B5:987.77,C6:1046.5,D6:1174.66,E6:1318.51,F6:1396.91,C3:130.81,D3:146.83,E3:164.81,F3:174.61,G3:196,A2:110};
+  const PENTA=[0,2,4,7,9,12,14,16,19,21,24].map(s=>Math.pow(2,s/12));
+  function build(){return {
+    peg:modal(.16,[[2150,1,.03],[3490,.55,.045],[5260,.3,.022],[7400,.12,.015]],.5,.0012),        // 鋼珠碰銅釘
+    wood:modal(.16,[[330,1,.035],[790,.5,.02],[1370,.25,.012]],.35,.003),                          // 木頭
+    thud:modal(.22,[[120,1,.06],[205,.4,.035]],.12,.004),
+    bell:modal(1,[[N.C5,1,.32],[N.C5*2.01,.35,.2],[N.C5*2.76,.3,.12],[N.C5*5.4,.12,.05]],.12,.002),  // 老彈珠台的鐘琴
+    box:modal(1.1,[[N.C5,1,.34],[N.C5*2,.22,.22],[N.C5*3.01,.12,.1],[N.C5*6.2,.06,.03]],.03,.001),  // 音樂盒
+    bass:modal(.6,[[N.C3,1,.2],[N.C3*2,.4,.12],[N.C3*3,.14,.06]],.03,.003),
+    pop:mix([sweep(.11,420,1250,.055),1],[hiss(.05,.7,.008),.28]),
+    shoot:mix([hiss(.2,.35,.05,.012),.7],[sweep(.16,210,620,.09),.75],[modal(.12,[[180,1,.03]],.2),.5]),
+    stick:mix([sweep(.1,260,150,.06),1],[hiss(.04,.25,.01),.3]),
+    boom:mix([hiss(.7,.09,.17,.003),1],[sweep(.5,130,36,.25),.9]),
+    glass:modal(.4,[[2637,1,.09],[3951,.6,.07],[5588,.4,.05],[7040,.2,.03]],.35,.004),
+    coin:mix([modal(.5,[[1976,1,.05],[3950,.3,.03]],.1),.8],[modal(.6,[[2637,1,.16],[5280,.3,.08]],.1),1,.07]),
+    whistle:sweep(.5,1100,260,.42),
+    puff:hiss(.3,.18,.08,.03)};}
+  function start(c,out){ctx=c;const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.16;comp.connect(out);
+    sfx=c.createGain();sfx.gain.value=1.5;mus=c.createGain();sfx.connect(comp);mus.connect(comp);BUF={};const B=build();for(const k in B){const b=c.createBuffer(1,B[k].length,SR);b.getChannelData(0).set(B[k]);BUF[k]=b;}}
+  const on=()=>P.snd!==0,bgm=()=>P.bgm!==0;
+  // 播一個聲音：g 音量、r 音高倍率、d 幾秒後、x 盤面左右位置
+  function v(n,g=.5,r=1,d=0,x=null,to=sfx){if(!ctx||(to===sfx&&voices>=26))return;const s=ctx.createBufferSource(),a=ctx.createGain();s.buffer=BUF[n];s.playbackRate.value=r;a.gain.value=g;s.connect(a);
+    if(x!=null&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=Math.max(-.6,Math.min(.6,(x-180)/260));a.connect(p);p.connect(to);}else a.connect(to);
+    if(to===sfx){voices++;s.onended=()=>{voices--;};}s.start(ctx.currentTime+d+off);}
+  const gap=(k,sec)=>{const t=ctx.currentTime;if(t-(last[k]??-9)<sec)return false;last[k]=t;return true;};
+  const jit=(a=.05)=>1+(Math.random()*2-1)*a,arp=(n,L,g,st,r=1)=>L.forEach((f,i)=>v(n,g,r*f/N.C5,i*st));
+  let run=0;const climb=()=>{const t=ctx.currentTime;run=t-(last.run??-9)<1.6?Math.min(PENTA.length-1,run+1):0;last.run=t;return PENTA[run];}; // 接連進洞，音越來越高
+  const S_={
+    shoot:()=>v('shoot',.42,jit(.04)),swap:()=>{v('wood',.3,1.5);v('wood',.26,1.9,.05);},
+    stick:x=>v('stick',.4,jit(),0,x),
+    pop:(x,y,combo,n)=>{const b=PENTA[Math.min(PENTA.length-1,Math.max(0,combo-1))],k=Math.min(6,n);for(let i=0;i<k;i++)v('pop',.4,b*.82*(1+i*.045),i*.035,x);if(combo>1)v('box',.26,b,.03,x);},
+    ice:x=>v('glass',.24,jit(),0,x),marble:x=>{if(gap('marble',.05))v('peg',.16,.62,0,x);},
+    peg:(x,y,sp)=>{if(sp>60&&gap('peg',.028))v('peg',Math.min(.2,.035+sp/3400),jit(.09),0,x);},
+    wood:x=>{if(gap('wood',.05))v('wood',.26,jit(.08),0,x);},
+    bumper:x=>{if(gap('bumper',.05)){v('thud',.42,1.2,0,x);v('bell',.2,1.5*jit(.01),0,x);}},
+    gem:x=>v('glass',.26,1.12,0,x),
+    hole:(x,y,ho,gold)=>{v('wood',.34,.62,0,x);const r=climb(),big=ho.pts>=300;v('bell',.36,r,.03,x);if(big){v('bell',.28,r*1.26,.1,x);v('bell',.28,r*1.5,.17,x);}if(gold)v('coin',.24,1,.06,x);if(ho.eff==='ammo')arp('pop',[N.C5,N.E5],.3,.07);},
+    lost:x=>{v('thud',.3,.8,0,x);v('puff',.12,.8,.02,x);},
+    boom:(x,y,i)=>v('boom',.5,1.1-i*.1,i*.08,x),bomb:x=>v('boom',.62,jit(.06),0,x),cannon:x=>{if(gap('cannon',.06)){v('boom',.36,1.5,0,x);v('thud',.4,.9,0,x);}},
+    bossHit:x=>{if(gap('bh',.06)){v('thud',.5,1.1,0,x);v('wood',.3,.8,0,x);}},guard:x=>v('glass',.3,.7,0,x),
+    bossWarn:()=>{v('bell',.26,.75);v('bell',.26,.75,.18);},bossDive:x=>v('whistle',.26,1,0,x),
+    bossDown:x=>{v('boom',.6,.8,0,x);arp('bell',[N.C5,N.E5,N.G5,N.C6,N.E6],.22,.08);},
+    crab:()=>arp('box',[N.G5,N.C6,N.E6],.18,.07),
+    petReady:()=>arp('box',[N.E5,N.A5],.2,.1),ult:()=>{v('puff',.5,1);arp('box',[N.C5,N.D5,N.E5,N.G5,N.A5,N.C6,N.D6,N.E6],.13,.04);},
+    row:()=>v('wood',.3,.7),clear:()=>arp('bell',[N.C5,N.G5,N.C6],.34,.07),
+    win:()=>{arp('bell',[N.C5,N.E5,N.G5],.36,.11);v('bell',.42,2,.36);v('bell',.3,1.5,.36);v('coin',.3,1,.5);},
+    lose:()=>arp('box',[N.G4,N.E4,N.C4],.2,.2),star:i=>v('bell',.42,PENTA[[0,2,5][i]]*1.5,0),
+    click:()=>v('wood',.24,1.25),buy:()=>v('coin',.42)};
+  // 音樂：三拍子，A 段 16 小節＋B 段 16 小節
+  const CH='C C F C Am Dm G G C C F C F G C C F F C C Dm G C C F F Em Am Dm G C C'.split(' ');
+  const TRI={C:['C3','E4','G4'],F:['F3','F4','A4'],G:['G3','D4','B4'],Am:['A2','E4','C5'],Dm:['D3','F4','A4'],Em:['E3','E4','G4']};
+  const ME=('E5 G5 C6|A5 - G5|F5 A5 C6|G5 - -|C6 B5 A5|F5 A5 D6|B5 - A5|G5 - -|E5 G5 C6|A5 - G5|F5 A5 C6|G5 - E5|A5 C6 A5|G5 B5 D6|C6 - -|. . .|'+
+    'A5 - A5|C6 A5 F5|G5 - G5|C6 G5 E5|F5 E5 D5|G5 - F5|E5 G5 C6|E6 - -|C6 - A5|A5 C6 F6|E6 - B5|C6 B5 A5|A5 D6 F6|D6 B5 G5|C6 - -|. . .').replace(/\|/g,' ').split(' ');
+  const BT=60/126;
+  function note(b,d){const i=b%96,bar=i/3|0,q=i%3,C=TRI[CH[bar]],m=N[ME[i]];if(m)v('box',.5,m/N.C5,d,null,mus);
+    if(!q)v('bass',.55,N[C[0]]/N.C3,d,null,mus);else for(const c of [C[1],C[2]])v('box',.15,N[c]/N.C5,d,null,mus);}
+  function sched(){if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime;if(nextT<t)nextT=t+.08;while(nextT<t+.45){note(beat++,nextT-t);nextT+=BT;}
+    mus.gain.setTargetAtTime(mode==='play'&&!S.paused?.2:.3,t,.4);}
+  function music(){const want=ctx&&bgm()&&!document.hidden;if(want&&!timer){nextT=0;timer=setInterval(sched,120);}else if(!want&&timer){clearInterval(timer);timer=0;}if(ctx&&!bgm())mus.gain.setTargetAtTime(0,ctx.currentTime,.05);}
+  // 手機要先點一下才准出聲；切到背景就停，回來再接
+  function wake(){if(document.hidden||(!on()&&!bgm()))return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!ctx){try{const c=new A();start(c,c.destination);}catch(e){ctx=null;return;}}if(ctx.state!=='running')ctx.resume().catch(()=>{});music();}
+  return {wake,play(n,...a){if(on()&&ctx&&ctx.state==='running'&&S_[n])S_[n](...a);},
+    set(k,val){P[k]=val?1:0;persist();if(val)wake();music();},hide(){music();if(document.hidden){if(ctx)ctx.suspend().catch(()=>{});}else if(ctx)wake();},
+    get state(){return {ctx:ctx&&ctx.state,voices,music:!!timer,beat};},names:Object.keys(S_),
+    // 檢查用：把一段聲音算成波形
+    async offline(sec,list,song){const o=new OfflineAudioContext(2,sec*44100,44100),keep=[ctx,sfx,mus,BUF,voices];try{start(o,o.destination);voices=-999;mus.gain.value=.3;for(const [t,n,...a] of list){off=t;for(const k in last)delete last[k];S_[n](...a);}off=0;if(song)for(let b=0;b*BT<sec-1;b++)note(b,b*BT);}finally{[ctx,sfx,mus,BUF,voices]=keep;}return o.startRendering();}};
+})();
+for(const e of ['pointerdown','pointerup','touchend','keydown'])addEventListener(e,()=>AUDIO.wake(),{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>AUDIO.hide());
+// 按鈕聲：錢變少就是買東西
+{let c0=0;addEventListener('click',()=>{c0=P.coins+(P.pearls||0)*1e6;},true);addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)AUDIO.play(P.coins+(P.pearls||0)*1e6<c0?'buy':'click');});}
+// 設定和暫停視窗共用的開關
+function sndBtns(box){box.innerHTML='';for(const [k,t] of [['snd','音效'],['bgm','音樂']]){const b=document.createElement('button');b.className='ghost';b.dataset.k=k;const f=()=>{b.textContent=t+'：'+(P[k]!==0?'開':'關');b.setAttribute('aria-pressed',P[k]!==0);};f();b.onclick=()=>{AUDIO.set(k,P[k]===0);f();};box.appendChild(b);}}

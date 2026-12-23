@@ -66,7 +66,7 @@ run([
    await G(pg,()=>{for(let i=1;i<=30;i++)P.stars[i]=2;delete P.stars[10];delete P.stars[20];__proto._start(5);});await pg.waitForTimeout(150);assert.equal(await pg.isVisible('#petBtn'),false,'沒寵物就沒有按鈕');
    await G(pg,()=>{__proto._start(10);__proto._end(true);});assert.match(await pg.innerText('.newPet'),/水手小貓/);assert.equal(await pg.locator('.newPet button').count(),0,'第一隻自動出場');
    await G(pg,()=>{__proto._start(20);__proto._end(true);});await pg.click('.newPet button');assert.equal(await G(pg,()=>P.pet),'shiba');
-   await G(pg,()=>{__proto._start(20);__proto._end(true);});await pg.waitForTimeout(150);assert.equal(await pg.locator('.newPet').count(),0,'重打不再出現');
+   await G(pg,()=>{__proto._start(20);__proto._end(true);});await pg.waitForSelector('#over',{state:'visible'});assert.equal(await pg.locator('.newPet').count(),0,'重打不再出現');
    await pg.click('#ovBtns button:has-text("地圖")');await pg.click('#nPets');assert.equal(await pg.locator('.pet.lock').count(),2);await pg.click('[data-pet="cat"] button');assert.match(await pg.innerText('[data-pet="cat"] button'),/出場中/);
    await pg.reload();await pg.waitForFunction(()=>window.__proto);assert.equal(await G(pg,()=>petNow()),'cat');
    await G(pg,()=>chooseBp(5));await pg.click('.petRow button[aria-label="元氣赤柴"]');await pg.click('#pGo');await pg.waitForSelector('#petBtn');assert.equal(await pg.isDisabled('#petBtn'),true);
@@ -79,6 +79,15 @@ run([
    await pg.reload();await pg.waitForFunction(()=>window.__proto);assert.equal(await G(pg,()=>badgesOn().join()),'gold,ammo');
    await G(pg,()=>{P.coins=0;__proto._start(5);});assert.equal(await G(pg,()=>S.shots-stageDef(5).shots),2);await G(pg,()=>{S.score=1000;S.bonusCoins=40;__proto._end(true);});await pg.waitForSelector('#over',{state:'visible'});assert.equal(await G(pg,()=>P.coins),140);
    await G(pg,()=>{hideOver();showPanel('badges');});await pg.click('#bSlots button >> nth=0');assert.equal(await G(pg,()=>P.badges.on.join()),'ammo');}],
+ ['音效：點一下才啟動、開關、切到背景停、重開還在',PHONE,async pg=>{assert.equal(await G(pg,()=>AUDIO.state.ctx),'running','按了開始遊戲就要有聲音');assert.equal(await G(pg,()=>AUDIO.state.music),true);await enter(pg);
+   const heard=await G(pg,async()=>{const got=new Set(),f=ON_EV;ON_EV=(n,...a)=>{got.add(n);f(n,...a);};__proto._start(5);for(let k=0;k<12&&!(got.has('hole')&&got.has('pop'));k++){__proto._shoot();for(let i=0;i<240;i++)tick(1/60);}ON_EV=f;const bad=[...got].filter(n=>!AUDIO.names.includes(n)&&!FXE[n]);return {got:[...got],bad};});
+   for(const n of ['shoot','bub','pop','marble','peg','hole'])assert.ok(heard.got.includes(n),n);assert.deepEqual(heard.bad,[]);
+   const n0=await G(pg,()=>{let n=0;const f=ON_EV;ON_EV=()=>n++;simRun(3,{holes:[{t:'p100',x:180,y:600}],pegs:P.bps[0].pegs},{});ON_EV=f;return n;});assert.equal(n0,0,'模擬跑關不能出聲');
+   await G(pg,()=>{hideOver();__proto._start(5);});await pg.click('#pauseBtn');await pg.click('#ovSnd [data-k="snd"]');await pg.click('#ovSnd [data-k="bgm"]');assert.match(await pg.innerText('#ovSnd'),/音效：關[\s\S]*音樂：關/);assert.equal(await G(pg,()=>AUDIO.state.music),false);
+   await pg.reload();await pg.waitForFunction(()=>window.__proto);await pg.click('#hGo');assert.deepEqual(await G(pg,()=>[P.snd,P.bgm,AUDIO.state.ctx]),[0,0,null],'都關掉就不啟動');
+   await pg.click('#hSet');assert.match(await pg.innerText('#setSnd'),/音效：關/);await pg.click('#setSnd [data-k="bgm"]');await pg.waitForFunction(()=>AUDIO.state.music&&AUDIO.state.beat>0);
+   await G(pg,()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});await pg.waitForFunction(()=>AUDIO.state.ctx==='suspended'&&!AUDIO.state.music);
+   await G(pg,()=>{Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});await pg.waitForFunction(()=>AUDIO.state.ctx==='running'&&AUDIO.state.music);}],
  ['測試按鈕藏起來',SMALL,async pg=>{await enter(pg);for(const id of ['tCheat','tSkip','tDay','tReset','tTut'])assert.equal(await pg.isVisible('#'+id),false,id);
    await pg.click('#hSet');const sp=()=>pg.textContent('#tSpd');
    assert.match(await sp(),/慢一點/);await pg.click('#tSpd');assert.match(await sp(),/更慢/);await pg.click('#tSpd');assert.match(await sp(),/原本/);await pg.click('#tSpd');assert.match(await sp(),/慢一點/);}],

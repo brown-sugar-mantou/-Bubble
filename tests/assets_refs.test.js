@@ -7,7 +7,7 @@ t('提到的檔案都存在',()=>{const miss=[];for(const f of files)for(const m
 t('遊戲圖片都存在',()=>{const s=fs.readFileSync('src/render/draw.js','utf8'),f=new Function(s.match(/const BOSS_ART=[\s\S]*?const artUrl=.*;\n/)[0]+';const a=Object.values(ART).flat().map(artUrl);skin="sea";return [...new Set(a.concat(Object.values(ART).flat().map(artUrl)))]')();assert.ok(f.length>40);
   for(const p of f.concat([...fs.readFileSync('src/ui/icons.js','utf8').matchAll(/icon_\w+/g)].map(m=>'assets/sliced/ui/icons/'+m[0]+'.webp')))assert.ok(fs.existsSync(p),p);});
 t('首頁載入的程式就是全部程式',()=>{const h=fs.readFileSync('index.html','utf8'),on=[...h.matchAll(/<script src="([^"?]+)/g)].map(m=>m[1]).sort();
-  assert.deepEqual(walk('src').filter(f=>f.endsWith('.js')&&f!=='src/audio.js').sort(),on);}); // audio.js 留給之後的音效階段
+  assert.deepEqual(walk('src').filter(f=>f.endsWith('.js')).sort(),on);});
 t('舊程式和舊素材已刪除',()=>{for(const p of ['src/game','src/pinball','src/vendor','src/data.js','src/layout.js','src/assets.js','assets/backgrounds','assets/maps','assets/sliced/bosses','assets/sliced/ui/modals','assets/sliced/ui/core_dark','assets/sliced/ui/core_light'])assert.ok(!fs.existsSync(p),p+' 還在');});
 t('App 名稱',()=>{assert.equal(JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')).name,'Jia Bubble');assert.match(fs.readFileSync('index.html','utf8'),/<title>Jia Bubble<\/title>/);});
 t('字型裡有遊戲用到的每個字',()=>{const need=new Set(files.filter(f=>/\.(js|html)$/.test(f)).flatMap(f=>[...fs.readFileSync(f,'utf8').replace(/\/\/.*$/gm,'').replace(/<!--.*?-->/g,'')]).filter(c=>/[\u4e00-\u9fff]/.test(c)));

@@ -45,7 +45,7 @@ function sanitize(){const pr=present();if(!pr.length)return;
   const fix=c=>(c==='rainbow'||pr.includes(c))?c:pr[Math.random()*pr.length|0];
   S.cur=fix(S.cur);S.queue=S.queue.map(fix);
   if(S.missStreak>=3){const ex=exposedColors();if(ex.length&&S.cur!=='rainbow'&&!ex.includes(S.cur)){S.cur=ex[Math.random()*ex.length|0];S.fx.push({x:CANNON.x,y:CANNON.y-70,t:0,txt:'保底！',col:'#d6f5ff'});}}}
-function swap(){if(S.state!=='play'||S.shot||S.bombNext)return;const t=S.cur;S.cur=S.queue[0];S.queue[0]=t;}
+function swap(){if(S.state!=='play'||S.shot||S.bombNext)return;const t=S.cur;S.cur=S.queue[0];S.queue[0]=t;emit('swap');}
 const key=(r,c)=>r+','+c;
 const odd=r=>((r+S.shift)&1)===1;
 const cols=r=>odd(r)?10:11;
@@ -62,7 +62,7 @@ function fire(){
   const a=clampA(Math.atan2(aim.y-CANNON.y,aim.x-CANNON.x)),sp=880;
   S.shot={x:CANNON.x,y:CANNON.y-30,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,color:S.bombNext?'bomb':S.cur};
   if(S.bombNext)S.bombNext=false;else{S.cur=S.queue.shift();S.queue.push(pick());}
-  S.shots--;S.fired++;
+  S.shots--;S.fired++;emit('shoot');
   if(!SIM&&AFTER_FIRE)AFTER_FIRE();
 }
 function stepShot(dt){
@@ -93,11 +93,11 @@ function land(s){
     S.over=(S.over||0)+bottom.length+fl.length+1;const m=Math.floor(S.over/5);S.over%=5;
     for(let i=0;i<m;i++)S.spawnQ.push({t:0.2+i*SPD().gap,x:40+Math.random()*280,y:DEAD-10});
     S.fx.push({x:180,y:DEAD-20,t:0,txt:'溢出！'+(m?'（彈珠 ×'+m+'）':''),col:'#d6f5ff'});
-    S.combo=0;S.missStreak++;check();sanitize();return;}
+    emit('stick',q.x,q.y);S.combo=0;S.missStreak++;check();sanitize();return;}
   const [r,c]=best;let removed=[],thawed=0;
   // 冰凍泡泡：在配對群裡只會先融冰
-  const resolve=set=>{for(const k of set){const v=S.grid.get(k);if(modOf(v)==='ice'){S.grid.set(k,colorOf(v));thawed++;S.fx.push({x:xyk(k).x,y:xyk(k).y,t:0,txt:'融冰',col:'#d6f0ff'});}else{popAt(k);removed.push(k);}}};
-  if(s.color==='bomb'){
+  const resolve=set=>{for(const k of set){const v=S.grid.get(k);if(modOf(v)==='ice'){S.grid.set(k,colorOf(v));thawed++;emit('ice',xyk(k).x,xyk(k).y);S.fx.push({x:xyk(k).x,y:xyk(k).y,t:0,txt:'融冰',col:'#d6f0ff'});}else{popAt(k);removed.push(k);}}};
+  if(s.color==='bomb'){emit('bomb',s.x,s.y);
     const set=new Set([key(r,c)]);for(const [a,b] of nbrs(r,c)){set.add(key(a,b));for(const [e,f] of nbrs(a,b))set.add(key(e,f));}
     for(const k of set)if(S.grid.has(k))removed.push(k);
     removed.forEach(k=>popAt(k));
@@ -118,6 +118,7 @@ function land(s){
   const hit=removed.length>0||thawed>0;
   if(hit){S.combo=(S.combo||0)+1;}else S.combo=0;
   if(removed.length)popOut(removed,{gold:!!s.wall&&hasBadge('wall')});
+  if(!hit)emit('stick',s.x,s.y);
   if(hit)S.missStreak=0;
   else S.missStreak++; // 失誤格已移除：射空只會中斷連擊
   tickGimmicks();
@@ -129,11 +130,12 @@ function refill(){if(S.grid.size<=12&&(maxRow()<0||cellXY(maxRow(),0).y+ROWH*2+R
 function popOut(removed,{ult=false,crabs=0,gold=false}={}){
   const mult=1+0.1*Math.min(10,Math.max(0,S.combo-1));
   const fall=floating();crabs+=fall.filter(k=>S.grid.get(k)==='crab').length;fall.forEach(k=>popAt(k,true));
-  if(crabs){S.rescued=(S.rescued||0)+crabs;S.score+=500*crabs;S.fx.push({x:180,y:260,t:0,txt:'🦀 救出 '+S.rescued+'／'+S.crabNeed+'！+'+500*crabs,col:'#ffe27a'});}
+  if(crabs){emit('crab');S.rescued=(S.rescued||0)+crabs;S.score+=500*crabs;S.fx.push({x:180,y:260,t:0,txt:'🦀 救出 '+S.rescued+'／'+S.crabNeed+'！+'+500*crabs,col:'#ffe27a'});}
   const all=removed.concat(fall);
   S.score+=Math.round((removed.length*10+fall.length*20)*mult);
   if(S.boss&&S.boss.phase==='top'){const under=removed.filter(k=>+k.split(',')[0]===0&&Math.abs(xyk(k).x-S.boss.x)<60).length;if(under)bossDamage(under,S.boss.x,S.top+14,'震波');}
   const cx=all.reduce((a,k)=>a+xyk(k).x,0)/all.length,cy=all.reduce((a,k)=>a+xyk(k).y,0)/all.length;
+  emit('pop',cx,cy,ult?1:S.combo,all.length);
   S.carry+=all.length;let m=Math.floor(S.carry/3)*(DAILY&&DAILY.rule==='double'?2:1);S.carry%=3;
   if(!ult&&S.combo>=5&&S.combo%5===0){m++;S.fx.push({x:cx,y:cy-30,t:0,txt:'🔥 連擊 '+S.combo+'！+1 彈珠',col:'#ffb347'});}
   if(fall.length>=6&&hasBadge('slide')){m++;S.fx.push({x:cx,y:cy+22,t:0,txt:'雪崩 +1 彈珠',col:'#d6f5ff'});}
@@ -154,7 +156,7 @@ function tickGimmicks(){let boom=false;S.growT=(S.growT||0)+1;const grows=[];
   if(boom&&addRow())S.fx.push({x:180,y:TOP+30,t:0,txt:'⏳ 倒數爆發！下降一排',col:'#ffd0c0'});
 }
 function xyk(k){const [r,c]=k.split(',').map(Number);return cellXY(r,c);}
-function popAt(k,fall){const p=xyk(k);S.pops.push({x:p.x,y:p.y,vy:fall?0:-40,t:0,c:S.grid.get(k),fall});S.grid.delete(k);}
+function popAt(k,fall){const p=xyk(k);if(!fall)emit('bub',p.x,p.y,S.grid.get(k));S.pops.push({x:p.x,y:p.y,vy:fall?0:-40,t:0,c:S.grid.get(k),fall});S.grid.delete(k);}
 function flood(r,c,col){const seen=new Set([key(r,c)]),st=[[r,c]];while(st.length){const [a,b]=st.pop();for(const [e,f] of nbrs(a,b)){const k=key(e,f);if(!seen.has(k)&&matchable(S.grid.get(k))&&colorOf(S.grid.get(k))===col){seen.add(k);st.push([e,f]);}}}return [...seen];}
 function floating(){
   const seen=new Set(),st=[];for(let c=0;c<cols(0);c++)if(S.grid.has(key(0,c))){seen.add(key(0,c));st.push([0,c]);}
@@ -166,11 +168,11 @@ const roomForRow=()=>maxRow()<0||cellXY(maxRow()+1,0).y+R<=DEAD;
 function addRow(){
   if(!roomForRow()){S.fx.push({x:180,y:TOP+40,t:0,txt:'泡泡區滿了',col:'#d6f5ff'});return false;}
   const g=new Map();for(const [k,v] of S.grid){const [r,c]=k.split(',').map(Number);g.set(key(r+1,c),v);}
-  S.shift^=1;S.grid=g;const pr=present();fillRow(0,pr.length>=2?pr:COLORS);return true;
+  S.shift^=1;S.grid=g;const pr=present();fillRow(0,pr.length>=2?pr:COLORS);emit('row');return true;
 }
 function check(){
   if(S.state!=="play")return;
-  if(!S.grid.size){S.score+=500;S.fx.push({x:180,y:200,t:0,txt:'清光！+500',col:'#ffe27a'});addRow();addRow();addRow();}
+  if(!S.grid.size){S.score+=500;S.fx.push({x:180,y:200,t:0,txt:'清光！+500',col:'#ffe27a'});emit('clear');addRow();addRow();addRow();}
 }
 function end(t,p,win){S.state='ending';S.endMsg=[t,p];S.win=!!win;}
 // 分數不再一達標就結束：泡泡打完、彈珠全部落定才結算，分數決定星數

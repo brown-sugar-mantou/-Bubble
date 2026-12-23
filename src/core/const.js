@@ -13,3 +13,5 @@ const ZONE={top:326,bottom:650}; // 可擺放範圍：泡泡區（最低到 DEAD
 const PIN_TOP=360;                // 彈珠台原本的上緣：Boss 活動範圍、舊藍圖換算用
 const hashN=n=>{let x=Math.imul(n^0x9e3779b9,2654435761)>>>0;x^=x>>>15;x=Math.imul(x,2246822519)>>>0;x^=x>>>13;return x>>>0;};
 const clone=o=>JSON.parse(JSON.stringify(o));
+// 遊戲發生的事（射擊、撞釘、進洞…）：畫面和聲音自己來接；模擬跑關時不發
+let ON_EV=null;const emit=(...a)=>{if(ON_EV&&!SIM)ON_EV(...a);};

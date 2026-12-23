@@ -1,8 +1,8 @@
 // Boss：巡邏、衝下來騷擾、招式、受傷
 function bossDamage(dmg,x,y,src){
   const B=S.boss;if(!B||B.hp<=0)return;
-  if(B.guardT>0){S.fx.push({x:B.x,y:S.top-20,t:0,txt:'擋住了！',col:'#bfe3ff'});return;}
-  B.hp=Math.max(0,B.hp-dmg);B.flash=0.25;S.score+=dmg*20;S.fx.push({x:x,y:y,t:0,txt:'-'+dmg+(src?' '+src:''),col:'#ffb4a0'});
+  if(B.guardT>0){S.fx.push({x:B.x,y:S.top-20,t:0,txt:'擋住了！',col:'#bfe3ff'});emit('guard',B.x);return;}
+  B.hp=Math.max(0,B.hp-dmg);emit(B.hp<=0?'bossDown':src==='砲擊'?'cannon':'bossHit',B.x,B.y);B.flash=0.25;S.score+=dmg*20;S.fx.push({x:x,y:y,t:0,txt:'-'+dmg+(src?' '+src:''),col:'#ffb4a0'});
   if(B.hp<=0){S.fx.push({x:B.x,y:S.top-10,t:0,txt:'打倒了！',col:'#ffe27a'});
     if(S.state==='play'){const sb=S.shots*bossLeft(B);S.score+=sb;end('打倒 '+B.emo+' '+B.name+'！','剩 '+S.shots+' 發 ×'+bossLeft(B)+' = +'+sb,true);}
     else if(S.state==='ending'&&!S.win){S.win=true;S.endMsg=['驚險打倒 '+B.name+'！','最後的砲彈打倒了 Boss'];}}
@@ -35,8 +35,8 @@ function bossStep(dt){
       const open=HOLES.filter(h=>!(h.sealed>0));
       if(B.act==='sit'&&open.length){const h=open[Math.random()*open.length|0];B.hole=h;B.tx=h.x;B.ty=h.y-4;}
       else{if(B.act==='sit')B.act='block';const q=randPt();B.tx=q.x;B.ty=q.y;}
-      B.phase='warn';B.warnT=0.9;S.fx.push({x:B.x,y:topY+50,t:0,txt:'⚠ '+B.name+' 要衝下來了！',col:'#ffd0c0'});}
-  }else if(B.phase==='warn'){B.warnT-=dt;if(B.warnT<=0)B.phase='dive';}
+      B.phase='warn';emit('bossWarn');B.warnT=0.9;S.fx.push({x:B.x,y:topY+50,t:0,txt:'⚠ '+B.name+' 要衝下來了！',col:'#ffd0c0'});}
+  }else if(B.phase==='warn'){B.warnT-=dt;if(B.warnT<=0){B.phase='dive';emit('bossDive',B.x);}}
   else if(B.phase==='dive'){if(moveTo(B.tx,B.ty,B.speed*2.2)){B.phase='down';B.downT=B.stay;B.roamT=B.roam;
       if(B.act==='sit'&&B.hole)B.hole.sealed=B.stay+0.2;
       S.fx.push({x:B.x,y:B.y-40,t:0,txt:HARASS[B.act].replace(/（.*）/,''),col:'#ffd0c0'});}}

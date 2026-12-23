@@ -16,7 +16,7 @@ function tick(dt){
   HOLES.forEach(h=>{if(h.flash>0)h.flash-=dt;});PARTS.forEach(q=>{if(q.flash>0)q.flash-=dt;if(q.t==='spinner'&&(mode==='edit'||S.state==='play'||S.state==='ending'))q.a+=q.s.w*dt;});
   if(TR==='flicker'&&(mode==='edit'||S.state==='play'||S.state==='ending')){FL.t-=dt;if(FL.t<=0){FL.t=3;PEGS.forEach(p=>p.off=Math.random()<0.3);}}
   if(S.banner)S.banner.t+=dt;
-  if(S.state==='ending'&&!S.marbles.length&&!S.spawnQ.length&&!S.proj.length){if(SIM){S.state='end';SIM.done=true;}else finish();}
+  if(S.state==='ending'&&!S.marbles.length&&!S.spawnQ.length&&!S.proj.length){if(SIM){S.state='end';SIM.done=true;}else if((S.endT=(S.endT||0)+dt)>.8)finish();}
 }
 function botAim(){
   const cand=[];for(const [k,v] of S.grid){const [r,c]=k.split(',').map(Number);if(!(nbrs(r,c).some(([a,b])=>a>=r&&!S.grid.has(key(a,b)))||r===maxRow()))continue;
