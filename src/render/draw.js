@@ -10,7 +10,7 @@ const SKIN_ART=ART.pinball.filter(n=>n!=='ball_gold'&&n!=='hole_goldframe').conc
 const artUrl=n=>skin==='retro'&&SKIN_ART.includes(n)?'assets/sliced/retro/'+n+'.webp':'assets/sliced/'+(n.startsWith('icon')||n.startsWith('fairy')?'ui/icons':Object.keys(ART).find(k=>ART[k].includes(n)))+'/'+n+'.webp';
 const IM={},newIm=n=>{const i=new Image();i.src=artUrl(n);return i;};for(const k in ART)for(const n of ART[k])if(!SKIN_ART.includes(n))IM[n]=newIm(n);
 const SKIN_IM={}; // 每種風格第一次用到才下載
-function setSkin(s){skin=s;if(!SKIN_IM[s]){SKIN_IM[s]={};for(const n of SKIN_ART)SKIN_IM[s][n]=newIm(n);}Object.assign(IM,SKIN_IM[s]);FIT.clear();PEGIM=null;PEGw=0;BGkey='';}
+function setSkin(s){skin=s;if(!SKIN_IM[s]){SKIN_IM[s]={};for(const n of SKIN_ART)SKIN_IM[s][n]=newIm(n);}Object.assign(IM,SKIN_IM[s]);FIT.clear();PEGIM=null;PEGw=0;BGkey='';document.body.classList.toggle('sea',s==='sea');}
 const skinReady=s=>Promise.all(Object.values(SKIN_IM[s]||{}).map(i=>i.decode().catch(()=>{})));
 // 各風格的零件大小 [寬,高,往上移]；長條零件底下的厚度顏色
 const LOOK={sea:{bumper:[36,34,17],magnet:[25,37,6],gem:[22,34,6],flip:9.5,spinner:10,edge:['#4f3016','#7a4e28'],barrel:[35,59,-27],base:'#4a2f18',water:['rgba(10,70,95,.55)','rgba(20,95,115,.28)','rgba(20,95,115,0)'],wood:'#5a3618'},

@@ -20,7 +20,7 @@ function renderHub(){const h0=HARD;$('tSpd').textContent='彈珠速度：'+SPD()
   sideBtn('hAbyss',{img:'part_vortex',txt:'無盡深淵',lock:!beat,sub:beat?'第 '+P.abyss.cp+' 層':'第 100 關',go:()=>chooseBp(P.abyss.cp)});
   sideBtn('hHard',{img:h?'icon_map':'icon_flame',txt:h?'一般模式':'困難模式',hide:!beat,sub:h?'🌟 '+Object.values(P.hstars).reduce((a,b)=>a+b,0):'',go:()=>{hubHard=!hubHard;renderHub();mapScroll(curStage(hubHard));}});
   const g=$('hStages'),SB=h?P.hstars:P.stars,cur=curStage(h),on1=h?'🌟':'★';
-  if(!g.children.length){let H='';for(let i=0;i<11;i++)H+='<img class="bg" alt="" draggable="false" loading="lazy" src="assets/sliced/map/map_'+String(i).padStart(2,'0')+'.webp" style="top:'+i*CH_H+'px;height:'+Math.min(CH_H+1,MAP_H-i*CH_H)+'px">';g.innerHTML=H+'<img id="hHere" alt="" src="'+artUrl('fairy_point')+'">';g.style.height=MAP_H+'px';}
+  if(g.dataset.skin!==skin){g.dataset.skin=skin;let H='';for(let i=0;i<11;i++)H+='<img class="bg" alt="" draggable="false" loading="lazy" src="assets/sliced/'+(skin==='retro'?'retro/':'map/')+'map_'+String(i).padStart(2,'0')+'.webp" style="top:'+i*CH_H+'px;height:'+Math.min(CH_H+1,MAP_H-i*CH_H)+'px">';g.innerHTML=H+'<img id="hHere" alt="" src="'+artUrl('fairy_point')+'">';g.style.height=MAP_H+'px';}
   g.querySelectorAll('button').forEach(b=>b.remove());HARD=h;
   for(let n=1;n<=MAX_STAGE;n++){const bs=isBoss(n),st=SB[n]||0,open=stageOpen(n,h),b=document.createElement('button'),[x,y]=nodeXY(n);b.className='node'+(bs?' boss':'')+(n===cur&&open?' cur':open?'':' lock');b.style.left=x+'px';b.style.top=y+'px';b.dataset.n=n;
     const tr=!bs&&open&&traitOf(n)!=='none'?'<em>'+TRAITS[traitOf(n)].icon+'</em>':'',stars='<small class="st">'+(st?on1.repeat(st)+'☆'.repeat(3-st):'')+'</small>';

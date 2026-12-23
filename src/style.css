@@ -39,7 +39,7 @@ button.wide{width:100%;margin-bottom:8px}
 .pop .frame{width:100%}
 .pop .body{max-height:calc(var(--fh,720px) - 130px);overflow-y:auto;touch-action:pan-y;padding:4px 0 2px}
 /* 歡迎頁 */
-#home{background:#7f9a98 url(../assets/sliced/scene/home_bg.webp) center/cover}
+#home{background:#1c4a3a url(../assets/sliced/retro/home_bg.webp) center/cover}.sea #home{background:#7f9a98 url(../assets/sliced/scene/home_bg.webp) center/cover}
 #home>*{position:absolute;margin:0}
 #home h1{left:6px;top:9%;width:348px}#home h1 img{width:100%;display:block;filter:drop-shadow(0 10px 8px #0b161866)}
 #home .hc{width:182px;left:8px;bottom:23.5%}#home .hp{width:138px;left:192px;bottom:23.8%}#home .hf{width:122px;left:220px;bottom:44%;animation:fBob 2.4s ease-in-out infinite}
@@ -51,7 +51,7 @@ button.wide{width:100%;margin-bottom:8px}
 #home #hGoogle{left:64px;bottom:5.5%;width:232px;height:44px;border-radius:22px;background:#fff!important;border:1px solid #747775;color:#1f1f1f;text-shadow:none;align-items:center;justify-content:center;gap:10px;font-size:15px}
 #home #hGoogle:disabled{opacity:.6}#home #hWho{left:0;right:0;bottom:2%;text-align:center;font-size:13px;color:var(--lt);text-shadow:0 1px 3px #000}
 /* 關卡地圖 */
-#hub{background:#2f7f88;isolation:isolate}
+#hub{background:#17503f;isolation:isolate}
 #hScroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #hScroll::-webkit-scrollbar{display:none}
 #hStages{position:relative;width:360px;overflow:hidden}
@@ -173,4 +173,4 @@ button.wide{width:100%;margin-bottom:8px}
 .chip .ic{margin-right:5px;width:1.45em;height:1.45em}
 .ic.icB{width:1.7em;height:1.7em;vertical-align:-.45em}
 .pic.s{width:24px;height:22px;object-fit:contain;vertical-align:-6px;margin-right:4px}
-@media (min-aspect-ratio:3/4){#wrap{background:#c9b28a url(../assets/sliced/scene/bg_desktop.webp) center/cover}#cv{box-shadow:0 10px 40px rgba(40,20,5,.55)}}
+@media (min-aspect-ratio:3/4){#wrap{background:#1c0d08 url(../assets/sliced/retro/bg_desktop.webp) center/cover}.sea #wrap{background:#c9b28a url(../assets/sliced/scene/bg_desktop.webp) center/cover}#cv{box-shadow:0 10px 40px rgba(40,20,5,.55)}}
