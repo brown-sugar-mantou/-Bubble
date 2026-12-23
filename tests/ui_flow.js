@@ -50,11 +50,20 @@ run([
  ['不能寫存檔',SMALL,async pg=>{await enter(pg);await pg.click('#hSet');assert.match(await pg.textContent('#hSave'),/不讓網頁存檔/);
    await G(pg,()=>window.__proto._start(1));for(let i=0;i<4;i++){await G(pg,()=>window.__proto._shoot());await pg.waitForTimeout(700);}
    assert.ok(await G(pg,()=>window.__proto.S.fired)>=3);},{init:()=>{Storage.prototype.setItem=()=>{throw new Error('QuotaExceeded');};}}],
+ ['射擊手感：取消、交換、連點',SMALL,async pg=>{await enter(pg);await G(pg,()=>{window.__proto._start(3);S.banner=null;});
+   const [ox,oy,sc]=await G(pg,()=>{const r=document.getElementById('cv').getBoundingClientRect();return [r.left,r.top,r.width/360];}),at=(x,y)=>G(pg,([x,y])=>[180+(x-180)*BK,720-(720-y)*BK],[x,y]).then(([a,b])=>[ox+a*sc,oy+b*sc]),mv=async(x,y)=>pg.mouse.move(...await at(x,y),{steps:4}),fired=()=>G(pg,()=>S.fired);
+   await mv(180,676);await pg.mouse.down();await mv(120,300);assert.equal(await G(pg,()=>aimCancel()),false);await mv(182,674);assert.equal(await G(pg,()=>aimCancel()),true);await pg.mouse.up();assert.equal(await fired(),0,'拖回砲台＝取消');
+   await mv(150,300);await pg.mouse.down();await mv(180,676);await pg.mouse.up();assert.equal(await fired(),0,'從外面拖回來也是取消');
+   const q=()=>G(pg,()=>[S.cur,S.queue[0]]);await G(pg,()=>{S.cur='red';S.queue[0]='blue';});await mv(180,676);await pg.mouse.down();await pg.mouse.up();assert.deepEqual(await q(),['blue','red']);await mv(230,696);await pg.mouse.down();await pg.mouse.up();assert.deepEqual(await q(),['red','blue'],'點旁邊那顆也能換');
+   await G(pg,()=>{S.cur=S.queue[0]=S.queue[1]='red';});await mv(180,300);await pg.mouse.down();await pg.mouse.up();await mv(100,300);await pg.mouse.down();await pg.mouse.up();assert.equal(await fired(),1,'第一發還在飛');await pg.waitForFunction(()=>S.fired===2,null,{timeout:3000});}],
+ ['沒過關：直接重來，或換機台',SMALL,async pg=>{await enter(pg);await G(pg,()=>window.__proto._start(1));await finish(pg,0);await pg.click('#ovBtns button:has-text("再試一次")');assert.equal(await G(pg,()=>window.__proto.mode),'play');await finish(pg,0);await pg.click('#ovBtns button:has-text("換機台")');assert.match(await pg.textContent('#pTitle'),/第 1 關/);
+   await G(pg,()=>{const P=window.__proto.P;for(let i=1;i<=11;i++)P.stars[i]=3;P.bossKills={10:1};window.__proto._start(9);});await finish(pg,1);await pg.click('#ovBtns button:has-text("下一關")');assert.match(await pg.textContent('#pTitle'),/第 10 關/,'Boss 先看準備頁');
+   await G(pg,()=>{window.__proto._start(11);window.__proto.P.bps[0].pegs.length=3;});await finish(pg,1);await pg.click('#ovBtns button:has-text("下一關")');assert.match(await pg.textContent('#pTitle'),/第 12 關/,'機台不符合條件先跳準備頁');}],
  ['照順序解鎖',SMALL,async pg=>{await enter(pg);
    assert.equal((await btn(pg,1)).dis,false);assert.equal((await btn(pg,2)).dis,true);assert.match((await btn(pg,2)).txt,/🔒/);
    assert.equal(await G(pg,()=>document.querySelectorAll('#hStages > .node').length),100);
    assert.doesNotMatch(await pg.innerText('#hub'),/測試/);
-   await G(pg,()=>window.__proto._start(1));await finish(pg,1);await pg.click('#ovBtns button:has-text("下一關")');assert.match(await pg.textContent('#pTitle'),/第 2 關/);
+   await G(pg,()=>window.__proto._start(1));await finish(pg,1);await pg.click('#ovBtns button:has-text("下一關")');assert.deepEqual(await G(pg,()=>[window.__proto.mode,S.state,stage]),['play','play',2],'符合條件就直接開打');
    await hub(pg);assert.equal((await btn(pg,2)).dis,false);assert.equal((await btn(pg,3)).dis,true);
    await G(pg,()=>{const P=window.__proto.P;for(let i=1;i<=9;i++)P.stars[i]=i<=5?2:1;});await hub(pg);
    let b=await btn(pg,10);assert.equal(b.dis,true);assert.match(b.txt,/★14\/15/);
@@ -80,7 +89,7 @@ run([
    await G(pg,()=>{P.coins=0;__proto._start(5);});assert.equal(await G(pg,()=>S.shots-stageDef(5).shots),2);await G(pg,()=>{S.score=1000;S.bonusCoins=40;__proto._end(true);});await pg.waitForSelector('#over',{state:'visible'});assert.equal(await G(pg,()=>P.coins),140);
    await G(pg,()=>{hideOver();showPanel('badges');});await pg.click('#bSlots button >> nth=0');assert.equal(await G(pg,()=>P.badges.on.join()),'ammo');}],
  ['音效：點一下才啟動、開關、切到背景停、重開還在',PHONE,async pg=>{assert.equal(await G(pg,()=>AUDIO.state.ctx),'running','按了開始遊戲就要有聲音');await pg.waitForFunction(()=>AUDIO.state.music&&AUDIO.state.kit);await enter(pg);
-   const heard=await G(pg,async()=>{const got=new Set(),f=ON_EV;ON_EV=(n,...a)=>{got.add(n);f(n,...a);};__proto._start(5);for(let k=0;k<12&&!(got.has('hole')&&got.has('pop'));k++){__proto._shoot();for(let i=0;i<240;i++)tick(1/60);}ON_EV=f;const bad=[...got].filter(n=>!AUDIO.names.includes(n)&&!FXE[n]);return {got:[...got],bad};});
+   const heard=await G(pg,async()=>{const got=new Set(),f=ON_EV;ON_EV=(n,...a)=>{got.add(n);f(n,...a);};__proto._start(5);for(let k=0;k<24&&!(got.has('peg')&&got.has('pop'));k++){__proto._shoot();for(let i=0;i<240;i++)tick(1/60);}spawnMarble(HOLES[0].x,HOLES[0].y-14);S.marbles.at(-1).vx=0;for(let i=0;i<120;i++)tick(1/60);ON_EV=f;const bad=[...got].filter(n=>!AUDIO.names.includes(n)&&!FXE[n]);return {got:[...got],bad};});
    for(const n of ['shoot','bub','pop','marble','peg','hole'])assert.ok(heard.got.includes(n),n);assert.deepEqual(heard.bad,[]);
    const n0=await G(pg,()=>{let n=0;const f=ON_EV;ON_EV=()=>n++;simRun(3,{holes:[{t:'p100',x:180,y:600}],pegs:P.bps[0].pegs},{});ON_EV=f;return n;});assert.equal(n0,0,'模擬跑關不能出聲');
    await G(pg,()=>{hideOver();__proto._start(5);});await pg.click('#pauseBtn');await pg.click('#ovSnd [data-k="snd"]');await pg.click('#ovSnd [data-k="bgm"]');assert.match(await pg.innerText('#ovSnd'),/音樂：關[\s\S]*音效：關/);assert.equal(await G(pg,()=>AUDIO.state.music),false);

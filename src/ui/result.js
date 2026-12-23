@@ -26,10 +26,11 @@ function finish(){
   const unl=newly.length?'<div class="unl">新解鎖：'+newly.map(f=>f.txt).join('、')+'</div>':'';
   const fin=AB||HARD||DY?abTxt:S.win&&stage===MAX_STAGE?'<div class="unl">100 關全破！困難模式、無盡深淵、珍珠商店開放了</div>':'';
   const btns=[];
-  if(DY)btns.push(['再挑戰一次',()=>chooseBp(0,false,true),S.win?'ghost':'']);
-  else if(AB){if(S.win)btns.push(['下一層',()=>chooseBp(stage+1)]);else btns.push(['從第 '+P.abyss.cp+' 層重來',()=>chooseBp(P.abyss.cp)]);}
-  else{const h=HARD;if(S.win&&stage<MAX_STAGE){if(stageOpen(stage+1,h))btns.push(['下一關',()=>chooseBp(stage+1,h)]);else btns.push(['Boss 要 '+GATE+' 顆星（現在 '+chStars(stage+1,h)+'）',()=>{hideOver();showPanel('hub');},'sec']);}
-  btns.push([S.win?'重玩':'再試一次',()=>chooseBp(stage,h),S.win?'ghost':'']);}
+  if(DY)btns.push(['再挑戰一次',()=>goStage(0,false,true),S.win?'ghost':'']);
+  else if(AB){if(S.win)btns.push(['下一層',()=>(isBoss(stage+1)?chooseBp:goStage)(stage+1)]);else btns.push(['從第 '+P.abyss.cp+' 層重來',()=>goStage(P.abyss.cp)]);}
+  else{const h=HARD;if(S.win&&stage<MAX_STAGE){if(stageOpen(stage+1,h))btns.push(['下一關',()=>(isBoss(stage+1)?chooseBp:goStage)(stage+1,h)]);else btns.push(['Boss 要 '+GATE+' 顆星（現在 '+chStars(stage+1,h)+'）',()=>{hideOver();showPanel('hub');},'sec']);}
+  btns.push([S.win?'重玩':'再試一次',()=>goStage(stage,h),S.win?'ghost':'']);}
+  if(!S.win){const st=stage,h=HARD,again=AB?P.abyss.cp:st;btns.push(['換機台',()=>chooseBp(DY?0:again,h,!!DY),'ghost']);}
   btns.push(['地圖',()=>{hideOver();showPanel('hub');},'sec']);
   if(S.win){emit('win');[...stTxt].filter(c=>c!=='☆').forEach((_,i)=>setTimeout(()=>{if(mode==='result')AUDIO.play('star',i);},650+i*230));}else emit('lose');
   showOver(t,body,btns,stTxt,(firstKill?petCard(stage):'')+unl+fin);

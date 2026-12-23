@@ -35,7 +35,7 @@ function shade(x,y,rx,ry,a,rot){const o=ctx.globalAlpha;ctx.globalAlpha=o*a;if(r
 function oval(x,y,rx,ry,f){ctx.fillStyle=f;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill();}
 function box(x,y,w,h,r,f){ctx.fillStyle=f;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
 const grad=(c,x0,y0,x1,y1,...cs)=>{const g=c.createLinearGradient(x0,y0,x1,y1);cs.forEach((v,i)=>g.addColorStop(i/(cs.length-1),v));return g;};
-const pill=(tx,x,y,right,col)=>{ctx.font='800 12px '+FONT;const w=ctx.measureText(tx).width+16,l=right?x-w:x;box(l,y+3,w,20,10,'rgba(60,35,12,.5)');box(l,y,w,20,10,'#fbf1da');ctx.textAlign='center';ctx.fillStyle=col||'#3d2a1c';ctx.fillText(tx,l+w/2,y+14);};
+const pill=(tx,x,y,right,col)=>{ctx.font='800 12px '+FONT;const w=ctx.measureText(tx).width+16,l=right==='mid'?x-w/2:right?x-w:x;box(l,y+3,w,20,10,'rgba(60,35,12,.5)');box(l,y,w,20,10,'#fbf1da');ctx.textAlign='center';ctx.fillStyle=col||'#3d2a1c';ctx.fillText(tx,l+w/2,y+14);};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();});
 addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(S.paused)resumeGame();else pauseGame();}});
 // 圖片先縮成實際顯示大小存起來，之後每格直接貼，比每次從大圖縮小省時間
@@ -94,8 +94,12 @@ function drawBall(m){const k=ballK(m);
   if(k<1){ctx.strokeStyle='rgba(255,247,214,'+(1-k)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(m.x,m.y,MR*2.6*(1.6-k),0,7);ctx.stroke();}
   const d=MR*2.45*k,y=m.y-3;sprite(m.gold?'ball_gold':'ball_soda',m.x,y,d,d);oval(m.x-3*k,y-4*k,2.6*k,1.8*k,'rgba(255,255,255,.85)');}
 // 桌面上的東西照前後順序畫：後面的先畫，彈珠經過釘子後面會被擋到一點
+// 剛變出來的彈珠先從計分牌的小燈飛到定位（那時它本來就停著等，只是畫面，不影響玩法）
+const flyK=m=>{const h=SPD().hold;return mode!=='play'||!h||m.age==null||m.age>=h?0:1-m.age/h;};
+function drawFly(m){const k=flyK(m);if(!k)return;const e=k*k,x0=unbx(268),y0=unby(30),x=m.x+(x0-m.x)*e,y=m.y+(y0-m.y)*e;ctx.globalAlpha=.35;for(let i=1;i<4;i++){const q=Math.min(1,(k+i*.07))**2;ctx.fillStyle=m.gold?'#ffd36b':'#fff';ctx.beginPath();ctx.arc(m.x+(x0-m.x)*q,m.y+(y0-m.y)*q,MR*(1-i*.2),0,7);ctx.fill();}ctx.globalAlpha=1;
+  drawBall(Object.assign({},m,{x,y,age:9}));}
 function drawTable(list,dg){
-  const bad=(kind,i)=>dg&&dg.kind===kind&&dg.idx===i&&dg.why;trackSinks(list);
+  const bad=(kind,i)=>dg&&dg.kind===kind&&dg.idx===i&&dg.why;trackSinks(list);list=list.filter(m=>!flyK(m));
   HOLES.forEach((h,i)=>drawHole(h,bad('hole',i)));
   const dim=(p,fn)=>{if(p.off)ctx.globalAlpha=.22;fn();ctx.globalAlpha=1;};
   for(const p of PEGS)dim(p,()=>shade(p.x+9,p.y+7,17,6.5,.5,.42));PARTS.forEach(shadePart);list.forEach(shadeBall);
@@ -164,29 +168,42 @@ function drawBoard(){
     ctx.fillStyle='#fff';ctx.font='900 12px '+FONT;ctx.textAlign='center';ctx.fillText('封 '+Math.ceil(ho.sealed),ho.x,ho.y-1);}
   const playing=S.state==='play';
   const gd=S.tut?'full':guideOf(stage);
-  if(aim&&!S.shot&&playing&&gd!=='none'){
+  const cancel=playing&&aimCancel();
+  if(aim&&playing&&!inCannon(aim)&&(gd==='full'||gd==='wall')){const t=traceAim(gd==='full');ctx.fillStyle='rgba(255,255,255,.9)';
+    for(const [x,y] of t.pts){ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill();}
+    if(t.cell){ctx.globalAlpha=.35;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(t.cell.x,t.cell.y,R-1,0,7);ctx.fill();ctx.globalAlpha=.65;bub(S.bombNext?'bomb':S.cur,t.cell.x,t.cell.y);ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(t.cell.x,t.cell.y,R-1,0,7);ctx.stroke();}
+  }else if(aim&&playing&&!inCannon(aim)&&gd==='short'){
     const a=clampA(Math.atan2(aim.y-CANNON.y,aim.x-CANNON.x));
     let x=CANNON.x,y=CANNON.y-30,vx=Math.cos(a),vy=Math.sin(a);ctx.fillStyle='rgba(255,255,255,.9)';
-    for(let i=0,n=gd==='short'?10:70;i<n;i++){x+=vx*9;y+=vy*9;if(x<R||x>W-R){if(gd!=='full')break;vx=-vx;}if(y<S.top)break;
-      if(i%2===0){if(gd==='short')ctx.globalAlpha=1-i/n*.7;ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill();}}ctx.globalAlpha=1;
+    for(let i=0;i<10;i++){x+=vx*9;y+=vy*9;if(x<R||x>W-R)break;
+      if(i%2===0){ctx.globalAlpha=1-i/10*.7;ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill();}}ctx.globalAlpha=1;
   }
-  let ang=0;if(aim&&playing)ang=clampA(Math.atan2(aim.y-CANNON.y,aim.x-CANNON.x))+Math.PI/2;
+  let ang=0;if(aim&&playing&&!inCannon(aim))ang=clampA(Math.atan2(aim.y-CANNON.y,aim.x-CANNON.x))+Math.PI/2;
   drawCannon(ang);if(S.state==='idle')return;
-  if(playing&&!S.shot)bub(S.bombNext?'bomb':S.cur,CANNON.x,CANNON.y+10,0.8);
-  S.queue.forEach((q,i)=>{const x=CANNON.x+50+i*22,y=CANNON.y+24-(i?0:4);shade(x+3,y+8,13,6,.45);bub(q,x,y,i?0.5:0.68);});
-  ctx.font='700 10px '+FONT;ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('點砲台交換',CANNON.x-60,CANNON.y+24);
+  drawQueue(playing);if(cancel)pill('放開＝取消',CANNON.x,CANNON.y-58,'mid','#b3261e');
   if(TR==='windL'||TR==='windR'){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;const dir=TR==='windL'?-1:1,ph=(performance.now()/1000*120)%W;
     for(let k=0;k<6;k++){const y=360+k*50,x=((dir>0?ph:W-ph)+k*67)%W;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dir*22,y);ctx.stroke();}}
   if(S.trait&&S.trait!=='none')pill(TRAITS[S.trait].name,W-10,DEAD-24,true);
   if(S.crabNeed)pill('小螃蟹 '+S.rescued+'／'+S.crabNeed,W-10,DEAD-(S.trait&&S.trait!=='none'?50:24),true);
   if(S.dbl>0)pill('×2 剩 '+S.dbl+' 顆',10,DEAD-24,false,'#1f7a71');
   if((S.combo||0)>=2)pill('連擊 '+S.combo,10,DEAD-(S.dbl>0?50:24),false,'#b9560c');
+  S.marbles.forEach(drawFly);
   if(S.shot){shade(S.shot.x+7,S.shot.y+12,19,17,.45);bub(S.shot.color,S.shot.x,S.shot.y);}
-  for(const t of S.fx){const a=1-t.t/1.1;if(a<=0)continue;if(!t.txt){drawPetFx(t);continue;}ctx.globalAlpha=a;ctx.font='900 17px '+FONT;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#3d2a1c';ctx.strokeText(plain(t.txt),t.x,t.y-t.t*30);ctx.fillStyle=t.col;ctx.fillText(plain(t.txt),t.x,t.y-t.t*30);ctx.globalAlpha=1;}
+  for(const t of S.fx){const a=1-t.t/1.1;if(a<=0)continue;if(!t.txt){drawPetFx(t);continue;}ctx.globalAlpha=a;ctx.font='900 17px '+FONT;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#3d2a1c';const tx=plain(t.txt),hw=ctx.measureText(tx).width/2+12,fx=Math.max(hw,Math.min(W-hw,t.x));ctx.strokeText(tx,fx,t.y-t.t*30);ctx.fillStyle=t.col;ctx.fillText(tx,fx,t.y-t.t*30);ctx.globalAlpha=1;}
   drawJuice();
   if(S.banner&&S.banner.t<2.4){const a=Math.min(1,(2.4-S.banner.t)/0.5);ctx.globalAlpha=a;ctx.fillStyle='rgba(61,42,28,.85)';ctx.beginPath();ctx.roundRect(30,440,W-60,66,14);ctx.fill();
     ctx.fillStyle='#ffe27a';ctx.font='900 18px '+FONT;ctx.textAlign='center';ctx.fillText(plain(S.banner.txt),W/2,468);ctx.fillStyle='#f6ebd2';ctx.font='600 13px '+FONT;ctx.fillText(S.banner.sub,W/2,492);ctx.globalAlpha=1;}
 }
+// 砲台裡的泡泡和排隊的泡泡：射出後往前遞補、交換時兩顆繞一圈換位置。只畫還射得到的，最後一發仍留一顆可以交換
+function drawQueue(playing){const at=i=>i<0?[CANNON.x,CANNON.y+10,.8]:[CANNON.x+50+i*22,CANNON.y+24-(i?0:4),i?.5:.68],ez=k=>k*k*(3-2*k),L=ez(JU.load),X=ez(JU.swap),n=S.bombNext?1:0,left=S.shots-1-n;
+  const put=(v,i)=>{let [x,y,s]=at(i);if(L>0&&!n){const [a,b,c]=at(i+1);x+=(a-x)*L;y+=(b-y)*L;s+=(c-s)*L;}
+    if(X>0&&i<1){const [a,b,c]=at(i<0?0:-1);x+=(a-x)*X;y+=(b-y)*X+Math.sin(X*Math.PI)*(i<0?-26:12);s+=(c-s)*X;}
+    if(i>=0)shade(x+3,y+8,13,6,.45);bub(v,x,y,Math.round(s*20)/20);};
+  for(let i=S.queue.length-1;i>=0;i--)if(i<Math.max(1,left)&&S.shots>0)put(S.queue[i],i);
+  if(playing&&S.shots>0)put(n?'bomb':S.cur,-1);
+  // 交換的圖示：砲台和旁邊那顆之間的雙向箭頭
+  if(playing&&S.shots>0&&!n&&S.queue.length){const x=CANNON.x+37,y=CANNON.y+2,r=13,a0=-2.55,a1=-.35;ctx.lineCap='round';for(const [w,c] of [[5,'#fff6e0'],[2.4,'#7a2a16']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.arc(x,y,r,a0,a1);ctx.stroke();
+    for(const [a,d] of [[a0,-1],[a1,1]]){const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r,t=a+d*Math.PI/2;ctx.beginPath();ctx.moveTo(px-Math.cos(t-.7)*6,py-Math.sin(t-.7)*6);ctx.lineTo(px,py);ctx.lineTo(px-Math.cos(t+.7)*6,py-Math.sin(t+.7)*6);ctx.stroke();}}ctx.lineCap='butt';}}
 function drawCannon(ang){shade(CANNON.x+9,CANNON.y+30,48,17,.6);ctx.save();ctx.translate(CANNON.x,CANNON.y+12);ctx.rotate(ang);const b=LOOK[skin].barrel;sprite('launcher_barrel',0,b[2]+JU.recoil*9,b[0],b[1]);ctx.restore();sprite('launcher_base',CANNON.x,CANNON.y+14,60,60);}
 // 寵物大招：貓的橫斬光、柴犬的爆炸、兔子的染色圈
 function drawPetFx(t){const k=t.t/(t.slash?.55:.5);if(k<0||k>=1)return;ctx.save();
@@ -200,7 +217,7 @@ function hudTxt(t,x,y,px,fill,line,max){ctx.font='900 '+px+'px '+FONT;ctx.textAl
 function drawHud(){const ink='#3d2414';
   hudTxt(TUT?'新手關':DAILY?'每日挑戰':(HARD?'困難 ':'')+(stage>100?'深淵 '+stage+' 層':'第 '+stage+' 關'),74,31.3,15.5,ink,null,104);
   sprite('icon_shots',150,26,21,21);hudTxt(S.shots,176,31.8,17,S.shots<=5?'#c4301c':ink,null,32);
-  hudTxt('彈珠',223,31.2,14.5,ink);for(let i=0;i<3;i++)sprite(i<S.carry?'hud_lamp_on':'hud_lamp_off',252+i*16.5,26,16,16);
+  hudTxt('彈珠',223,31.2,14.5,ink);for(let i=0;i<3;i++){const x=252+i*16.5,f=JU.lamp;if(f>0){ctx.globalAlpha=f*.8;ctx.fillStyle=grad(ctx,0,14,0,38,'#fff3b0','#ffb347');ctx.beginPath();ctx.arc(x,26,7+f*4,0,7);ctx.fill();ctx.globalAlpha=1;}sprite(f>0||i<S.carry?'hud_lamp_on':'hud_lamp_off',x,26,16+f*3,16+f*3);}
   if(S.boss){const B=S.boss;tube(B.hp/B.max,B.guardT>0?'blue':'red');hudTxt(B.name+'  HP '+B.hp+' ／ '+B.max,W/2,62.6,13,'#fff6e0','#3a0f08',300);}
   else drawStarBar(S.score,S.target);
 }

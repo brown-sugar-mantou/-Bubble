@@ -20,6 +20,12 @@ t('關卡形狀：20 種都放得下、都連到最上排、有空間給射偏�
   assert.equal(used.size,20,'前 22 關要看到全部 20 種');assert.ok(ids.includes(e('shapeOf(237)')));e('HARD=true');assert.notEqual(e('shapeOf(5)'),e('HARD=false;shapeOf(5)'));e('DAILY=dailyOf()');assert.ok(ids.includes(e('shapeOf(30)')));e('DAILY=null');
   for(const n of [5,33,35,85,99,151]){e('stage='+n+';newGame()');assert.equal(e('floating().length'),0);if(n<40&&n>30)assert.equal(e('[...S.grid.values()].filter(v=>v==="crab").length'),5);}
   e('S.grid=new Map();S.shift=1;S.state="play";check()');assert.ok(e('S.grid.size')>=36,'清光換下一個形狀');assert.equal(e('floating().length'),0);});
+t('落點預覽跟真的黏住的位置一樣（含反彈）',()=>{const e=load().ev;let n=0;e('var LC=landCell,LAST=null');e('landCell=s=>{const b=LC(s);LAST=b&&cellXY(b[0],b[1]);return b;}');
+  for(const st of [3,12,20,25])for(let i=0;i<60;i++){e(`stage=${st};newGame();aim={x:10+${i}*5.8,y:${100+i%7*70}}`);const p=e('traceAim(true).cell');e('LAST=null;fire()');let g=0;while(e('!!S.shot')&&g++<200)e('stepShot(1/60)');const q=e('LAST');
+    if(p){n++;assert.ok(q&&Math.hypot(p.x-q.x,p.y-q.y)<.01,st+' '+i);}}
+  assert.ok(n>150,n);e('aim={x:5,y:400}');assert.equal(e('traceAim(false).cell'),null,'撞牆就停');});
+t('連點先記住、換了顏色就作廢',()=>{const e=load().ev;e('stage=3;newGame();aim={x:180,y:200};shootOrQueue()');assert.equal(e('S.fired'),1);e('aim={x:60,y:200};shootOrQueue();flushAim()');assert.equal(e('S.fired'),1);
+  e('while(S.shot)stepShot(1/60);S.nextAim.c=S.cur;flushAim()');assert.equal(e('S.fired'),2);e('S.nextAim={x:9,y:9,c:"沒有"};S.shot=null;flushAim()');assert.equal(e('S.fired'),2);assert.equal(e('S.nextAim'),null);});
 t('升級價',()=>{eq('upCost("hole","p100",1)',225);eq('upCost("hole","p300",1)',420);});
 t('條件與特性',()=>{eq('JSON.stringify(stageConds(31))','[{"t":"minPegs","n":28},{"t":"lane"}]');eq('traitOf(12)','windL');});
 t('新存檔',()=>{eq('holeCap()',2);eq('P.bps[0].holes.length',2);eq('P.tut',0);eq('SAVE_KEY','bubblePin.v1');});

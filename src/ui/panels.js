@@ -89,6 +89,8 @@ function chooseBp(n,h,d){
   for(let k=0;k<bpSlots();k++){const bp=P.bps[k],b=document.createElement('button');b.className='card';b.appendChild(bpThumb(bp));b.insertAdjacentHTML('beforeend','<b>藍圖 '+(k+1)+'</b><small>'+(bp.last?bp.last.toLocaleString()+' 分':'')+(pass(k)?'':' ❌')+'</small>');b.onclick=()=>pick(k);row.appendChild(b);}
   pick(sel);showPanel('pick');$('pBox').scrollTop=0;
 }
+// 下一關、再試一次：現在的機台符合條件就直接開打，不符合才跳準備頁
+function goStage(n,h,d){HARD=!!h&&n<=100;DAILY=d?dailyOf():null;const k=DAILY?DAILY.ref:n;if(curBp<bpSlots()&&P.bps[curBp]&&stageConds(k).every(c=>checkCond(P.bps[curBp],c).ok))startStage(k);else chooseBp(n,h,d);}
 function startStage(n){if(TUT)tutFinish();hideOver();hidePanels();stage=n;newGame();}
 // 結果視窗
 const ov=$('over');
