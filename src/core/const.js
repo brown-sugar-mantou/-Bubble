@@ -3,9 +3,8 @@
 const W=360,H=720,R=16,D=R*2,ROWH=R*Math.sqrt(3),TOP=72,DEAD=318;
 const COLORS=['red','blue','yellow'];
 const MR=9,G=980,REST=0.55;
-// 彈珠速度（可在測試區切換）：g=重力倍率、rest=撞釘反彈、peg=撞釘後整體減速、gap=泡泡變彈珠的間隔、hold=彈珠成形停留秒數、vmax=最高速
-const SPEEDS={orig:{name:'原本',g:1,rest:.55,peg:1,gap:.18,hold:0,vmax:9999},slow:{name:'慢一點',g:.72,rest:.45,peg:.9,gap:.35,hold:.3,vmax:620},slower:{name:'更慢',g:.55,rest:.4,peg:.85,gap:.5,hold:.45,vmax:500}};
-const SPD=()=>SPEEDS[(typeof P!=='undefined'&&P&&P.spd)||'slow']||SPEEDS.slow;
+// 彈珠速度（固定一種，關卡難度都用它量）：g=重力倍率、rest=撞釘反彈、peg=撞釘後整體減速、gap=泡泡變彈珠的間隔、hold=彈珠成形停留秒數、vmax=最高速
+const SPEED={g:.72,rest:.45,peg:.9,gap:.35,hold:.3,vmax:620},SPD=()=>SPEED;
 const CANNON={x:180,y:676};
 const HR=MR*2;            // 洞口半徑 = 彈珠直徑
 const PEG_R=8,PEG_CAP=36;

@@ -10,7 +10,7 @@ function mapScroll(n){const s=$('hScroll');s.scrollTop=nodeXY(n)[1]-s.clientHeig
 function mapTitle(){const s=$('hScroll'),y=s.scrollTop+s.clientHeight*.55,c=Math.max(1,Math.min(10,Math.ceil((MAP_H-MAP_BOT-y)/CH_H))),t='第 '+c+' 章　'+CH_NAME[c-1];if($('hTitle').textContent!==t)$('hTitle').textContent=t;}
 // 旁邊的入口：圖示＋一行字；還沒開放就灰掉
 function sideBtn(id,o){const b=$(id);b.style.display=o.hide?'none':'block';b.disabled=!!o.lock;b.innerHTML='<span class="slot"><img alt="" src="'+artUrl(o.img)+'"></span><b>'+o.txt+'</b>'+(o.sub?'<small>'+o.sub+'</small>':'');b.onclick=o.go||null;}
-function renderHub(){const h0=HARD;$('tSpd').textContent='彈珠速度：'+SPD().name;renderNav();
+function renderHub(){const h0=HARD;renderNav();
   const ts=totalStars();$('hStars').textContent='⭐ '+ts;$('hCoins').textContent='🪙 '+P.coins;$('hPearls').textContent='🦪 '+(P.pearls||0);
   const nx=FEAT.find(f=>f.s>ts);$('hNext').style.display=nx?'block':'none';
   if(nx){const prev=[...FEAT].reverse().find(f=>f.s<=ts),base=prev?prev.s:0;$('hNext').innerHTML='<i style="width:'+Math.round((ts-base)/(nx.s-base)*100)+'%"></i><span>⭐ '+nx.s+' 解鎖 '+nx.txt+'</span>';}

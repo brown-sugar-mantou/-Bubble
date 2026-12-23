@@ -184,7 +184,12 @@ button.wide{width:100%;margin-bottom:8px}
 #ovBtns button{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}
 .stars{font-size:44px;line-height:1.3;height:66px;margin-top:4px}.stars:empty{display:none}
 .stars .ic{margin:0 3px;filter:drop-shadow(0 4px 3px #5a381877);vertical-align:middle}.stars .ic:nth-child(2){transform:scale(1.2) translateY(-3px)}
-.snd{display:flex;gap:8px;margin:8px 0 6px}.sndPick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}.sndPick button{padding:8px 2px;font-size:14px;white-space:nowrap}#setSnd [data-kit]{min-width:0}.sndPick.two{grid-template-columns:repeat(2,1fr)}.snd button{flex:1}.snd [aria-pressed=false]{filter:grayscale(1) brightness(.88)}
+#setSnd,#ovSnd{margin:6px 0 14px;padding-bottom:10px;border-bottom:1px solid #b99a6455}#ovSnd{border:0;padding:0;margin:8px 0 12px}
+button.sw,button.swPick{display:flex;align-items:center;width:100%;min-height:46px;padding:0 6px;color:var(--ink);text-shadow:none;text-align:left}
+.sw b{flex:1;font-size:17px}.sw i{position:relative;width:74px;height:34px;border-radius:17px;font:700 14px/34px var(--f);color:#fff;text-align:left;padding-left:13px;box-sizing:border-box;background:linear-gradient(#0d5a68,#1a8494);box-shadow:0 0 0 2px #c79a3c,0 0 0 3px #7a5518,inset 0 3px 5px #0007}
+.sw i::after{content:'';position:absolute;top:2px;left:42px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff7da,#e9c367 45%,#a87423);box-shadow:0 2px 4px #0008}
+.sw[aria-checked=false] i{background:linear-gradient(#8b8377,#aaa295);padding-left:44px}.sw[aria-checked=false] i::after{left:2px;background:radial-gradient(circle at 35% 28%,#fff,#d3cabb 50%,#8f8678)}
+.swPick{font-size:15px}.swPick span{width:52px;opacity:.7}.swPick b{flex:1;font-size:16px}.swPick em{font-style:normal;color:#9a4a22;font-size:18px;padding:0 6px}button.swPick{background:#fffaf0a8;border-radius:12px;box-shadow:inset 0 0 0 1px #b99a6488;padding:0 8px 0 12px;margin-bottom:8px}.swPick.off{opacity:.45}
 #over .stars .ic{animation:starIn .42s cubic-bezier(.2,1.7,.4,1) backwards;animation-delay:.6s}#over .stars .ic:nth-child(2){--e:scale(1.2) translateY(-3px);animation-delay:.83s}#over .stars .ic:nth-child(3){animation-delay:1.06s}
 @keyframes starIn{0%{opacity:0;transform:scale(2.4) rotate(-40deg)}100%{opacity:1;transform:var(--e,none)}}
 .unl{background:#d9c194;box-shadow:inset 0 2px 5px #7a4b1c66;border-radius:12px;padding:7px 10px;margin:8px 0;color:#6e3a0c}

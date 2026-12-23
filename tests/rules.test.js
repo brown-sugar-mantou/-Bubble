@@ -40,7 +40,8 @@ t('壞掉的存檔：內層也要修好，好的部分留著',()=>{
     if(typeof c==='object'&&c&&!Array.isArray(c))assert.equal(e('P.coins'),5,JSON.stringify(c));}
   assert.equal(boot({bps:[null,5,good]})('P.bps[0].holes[0].t'),'p300');assert.equal(boot({coins:'500'})('P.coins'),500);assert.equal(boot({stars:{1:'3',2:1}})('totalStars()'),4);
   assert.equal(boot({stars:{1:2}})('P.tut'),1,'有進度但沒有新手關記錄：不用重玩');assert.equal(boot({coins:3})('P.tut'),0);});
-t('好的存檔不會被改到',()=>{const e=load().ev;e('P.coins=9;P.stars={1:3,2:1};P.bonusStars=60;P.lv.p100=3;P.tut=1;P.daily.best={20260101:500};P.pb={bp4:1};P.owned.flip=1;P.spd="slower";P.bps[0].parts=[{t:"flip",x:100,y:500,a:.5}];normalize();persist()');
+t('以前調過彈珠速度：回到統一速度，其他不變',()=>{const e=boot({spd:'orig',coins:7,tut:1});assert.deepEqual([e('P.spd'),e('P.coins'),e('SPD().g')],[undefined,7,.72]);});
+t('好的存檔不會被改到',()=>{const e=load().ev;e('P.coins=9;P.stars={1:3,2:1};P.bonusStars=60;P.lv.p100=3;P.tut=1;P.daily.best={20260101:500};P.pb={bp4:1};P.owned.flip=1;P.bps[0].parts=[{t:"flip",x:100,y:500,a:.5}];normalize();persist()');
   const raw=e('localStorage.getItem("bubblePin.v1")'),a=JSON.parse(boot(raw)('JSON.stringify(P)'));const b=JSON.parse(raw);for(const k in b)assert.deepEqual(a[k],b[k],k);});
 t('寵物：打倒前 4 章 Boss 各解鎖一隻，沒解鎖的不能帶',()=>{const e=load().ev;assert.equal(e('petNow()'),null);e('P.bossKills={20:1}');assert.equal(e('petNow()'),'shiba');
   e('P.bossKills={10:1,20:1};P.pet="hamster"');assert.equal(e('petNow()'),'cat');e('P.pet="shiba"');assert.equal(e('petNow()'),'shiba');

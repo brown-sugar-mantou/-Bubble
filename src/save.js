@@ -20,7 +20,7 @@ function repair(o){const d=defaultProg(),isO=v=>!!v&&typeof v==='object'&&!Array
   for(const k of ['coins','bonusStars','pearls','t'])out[k]=num(o[k],0,0,1e15);out.dayOff=num(o.dayOff,0,0,9999);out.v=num(o.v,1,1,9);
   out.stars=nums(o.stars,3);out.hstars=nums(o.hstars,3);out.bossKills=nums(o.bossKills,1);
   out.owned=named(o.owned,d.owned,HT_ALL.concat(PT_ALL),0);out.lv=named(o.lv,d.lv,HT_ALL.concat(PT_ALL),1);
-  out.tut=o.tut==null?null:num(o.tut,0,0,1);if(!own(SPEEDS,o.spd))delete out.spd;
+  out.tut=o.tut==null?null:num(o.tut,0,0,1);delete out.spd; // 以前可以調彈珠速度，現在統一
   if(!['cat','shiba','rabbit','hamster'].includes(o.pet))delete out.pet;out.petUsed=num(o.petUsed,0,0,1);out.snd=num(o.snd,1,0,1);out.bgm=num(o.bgm,1,0,1);if(!['A','B','C','D','E','F'].includes(o.song))out.song='A';if(!['classic','wood','bell','water'].includes(o.kit))out.kit='classic';
   {const b=isO(o.badges)?o.badges:{},w=isO(b.own)?b.own:{};out.badges={own:{},on:[]};for(const k in BADGES)if(own(w,k)&&w[k])out.badges.own[k]=1;
     out.badges.on=[...new Set(Array.isArray(b.on)?b.on:[])].filter(k=>own(BADGES,k)&&out.badges.own[k]).slice(0,BADGE_AT.length);}

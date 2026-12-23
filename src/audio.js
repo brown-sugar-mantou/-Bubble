@@ -56,9 +56,8 @@ for(const e of ['pointerdown','pointerup','touchend','keydown'])addEventListener
 document.addEventListener('visibilitychange',()=>AUDIO.hide());
 // 按鈕聲：錢變少就是買東西；換音效的按鈕自己會示範，不加按鈕聲
 {let c0=0;addEventListener('click',()=>{c0=P.coins+(P.pearls||0)*1e6;},true);addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.dataset.kit)AUDIO.play(P.coins+(P.pearls||0)*1e6<c0?'buy':'click');});}
-// 設定視窗：開關＋全部選項；暫停視窗（small）：開關＋按一下換下一個
-function sndBtns(box,small){const draw=()=>{box.innerHTML='';const add=(to,txt,cls,fn,data)=>{const b=document.createElement('button');b.className=cls;b.textContent=txt;for(const k in data)k==='on'?b.setAttribute('aria-pressed',data.on):b.dataset[k]=data[k];b.onclick=()=>{fn();draw();};to.appendChild(b);};
-    for(const [k,t,L,key,cur,set] of [['bgm','音樂',SONGS,'song',P.song,AUDIO.song],['snd','音效',KITS,'kit',P.kit,AUDIO.kit]]){const row=document.createElement('div'),ids=Object.keys(L),live=P[k]!==0;row.className='snd';box.appendChild(row);
-      add(row,t+'：'+(live?'開':'關'),'ghost',()=>AUDIO.set(k,!live),{k,on:live});
-      if(small)add(row,L[cur]+' ▸','ghost',()=>set(ids[(ids.indexOf(cur)+1)%ids.length]),{[key]:'next'});
-      else{const g=document.createElement('div');g.className='sndPick'+(ids.length===4?' two':'');box.appendChild(g);for(const i of ids)add(g,L[i],live&&i===cur?'sec':'ghost',()=>set(i),{[key]:i,on:live&&i===cur});}}};draw();}
+// 設定視窗和暫停視窗共用：滑動開關＋一行選單（按一下換下一個並馬上播；關著時按選單會順便打開）
+function sndBtns(box){const draw=()=>{box.innerHTML='';const add=(cls,html,data,fn)=>{const b=document.createElement('button');b.className='bare '+cls;b.innerHTML=html;Object.assign(b.dataset,data);b.onclick=()=>{const f=Object.keys(data)[0];fn();draw();const n=box.querySelector(f==='k'?'[data-k="'+data.k+'"]':'[data-'+f+']');if(n)n.focus({preventScroll:true});};box.appendChild(b);return b;};
+    for(const [k,t,L,key,sub,cur,set] of [['bgm','音樂',SONGS,'song','曲目',P.song,AUDIO.song],['snd','音效',KITS,'kit','音色',P.kit,AUDIO.kit]]){const ids=Object.keys(L),live=P[k]!==0;
+      const b=add('sw','<b>'+t+'</b><i>'+(live?'開':'關')+'</i>',{k},()=>AUDIO.set(k,!live));b.setAttribute('role','switch');b.setAttribute('aria-checked',live);b.setAttribute('aria-label',t);
+      add('swPick'+(live?'':' off'),'<span>'+sub+'</span><b>'+L[cur]+'</b><em>▸</em>',{[key]:cur},()=>set(ids[(ids.indexOf(cur)+1)%ids.length]));}};draw();}

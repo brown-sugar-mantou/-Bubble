@@ -27,7 +27,6 @@ $('tCheat').onclick=()=>{P.coins+=500;P.bonusStars+=5;while(P.bps.length<bpSlots
 $('tSkip').onclick=()=>{for(let n=1;n<=100;n++)if(!(P.stars[n]>=2))P.stars[n]=2;P.bossKills=P.bossKills||{};for(let n=10;n<=100;n+=10)P.bossKills[n]=1;P.coins+=30000;P.pearls=(P.pearls||0)+30;
   while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[0]));persist();renderHub();};
 $('pauseBtn').onclick=()=>pauseGame();
-$('tSpd').onclick=()=>{const ks=Object.keys(SPEEDS),i=ks.indexOf(P.spd||'slow');P.spd=ks[(i+1)%ks.length];persist();renderHub();};
 $('tDay').onclick=()=>{P.dayOff=(P.dayOff||0)+1;persist();renderHub();};
 $('tTut').onclick=()=>{P.tut=0;persist();tutStart();};
 $('tReset').onclick=()=>showOver('清除全部進度？','清掉就救不回來。',[['不要清除',hideOver],['確定清除',()=>{hideOver();P=defaultProg();normalize();persist();tutStart();},'ghost']]);
