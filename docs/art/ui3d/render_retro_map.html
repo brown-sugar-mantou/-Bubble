@@ -1,0 +1,49 @@
+<meta charset=utf-8><script>
+// 關卡地圖：10 章一次畫完再切片，章節之間沒有接縫。座標要和 src/ui/map.js 的 NODE_XY、CH_H 一致
+const W=360,CH=600,N=10,TOP=130,BOT=110,H=CH*N+TOP+BOT,K=2;
+const XY=[[181,40],[98,90],[62,155],[120,212],[204,236],[280,286],[294,358],[222,404],[130,420],[181,506]];
+const node=n=>{const c=Math.floor(n/10),i=n%10,[x,y]=XY[i];return [c%2?W-x:x,H-BOT-c*CH-y];};
+// 每章漆色（由下往上＝第 1 章到第 10 章）：[底, 光芒]
+const COL=[['#17503f','#226650'],['#5c2347','#743058'],['#15586a','#1f6f82'],['#232f66','#303e7f'],['#7a2a18','#933a22'],['#26394f','#344a64'],['#1d5f38','#2b7548'],['#4a4a1c','#5e5d28'],['#1b4a86','#285c9e'],['#6a1a22','#84262c']];
+const load=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error(s));i.src=s;});
+let sd=11;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+(async()=>{const [wd,pad,nail,...IT]=await Promise.all(['retro_floor.png','ui/pad.png','R/peg_shell.webp','R/part_bumper.webp','R/hole_p300.webp','R/hole_double.webp','R/part_gem.webp','R/hole_ammo.webp','R/part_magnet.webp','R/part_spinner.webp','R/part_flip.webp'].map(load));
+const mk=()=>{const c=document.createElement('canvas');c.width=W*K;c.height=H*K;const g=c.getContext('2d');g.scale(K,K);g.imageSmoothingQuality='high';return [c,g];};const [c,g]=mk();
+const P=[...Array(100)].map((_,i)=>node(i));const path=(a,b)=>{const p=new Path2D();p.moveTo(...P[a]);for(let i=a+1;i<=b;i++){const [u,v]=[P[i-1],P[i]],s=P[i-2]||u,e=P[i+1]||v;p.bezierCurveTo(u[0]+(v[0]-s[0])/6,u[1]+(v[1]-s[1])/6,v[0]-(e[0]-u[0])/6,v[1]-(e[1]-u[1])/6,...v);}return p;};
+
+// 每章一塊漆面：光芒從 Boss 台座放射，下緣是圓弧加金、米、紅線（跟彈珠台同一種畫法）
+const edge=k=>H-BOT-k*CH+36;
+for(let k=0;k<N;k++){const B=k?edge(k):H+80,cx=P[k*10+9][0],cy=P[k*10+9][1];const area=o=>{g.beginPath();g.moveTo(0,-10);g.lineTo(W,-10);g.lineTo(W,B-26+o);g.quadraticCurveTo(W/2,B+30+o,0,B-26+o);g.closePath();};
+ if(k)for(const [o,f] of [[11,'#8f1d12'],[7.5,'#f3e0b2'],[4,'#c8921f']]){area(o);g.fillStyle=f;g.fill();}
+ g.save();area(0);g.clip();g.fillStyle=COL[k][0];g.fillRect(0,-10,W,B+60);g.fillStyle=COL[k][1];for(let i=0;i<18;i++){const a=i*Math.PI/9+.08;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,900,a,a+Math.PI/18);g.fill();}
+ const v=g.createRadialGradient(cx,cy,30,cx,cy,330);v.addColorStop(0,'rgba(255,228,150,.34)');v.addColorStop(1,'rgba(255,228,150,0)');g.fillStyle=v;g.fillRect(0,cy-340,W,680);
+ // 章節底部壓暗，看得出漆面往下弧
+ const d=g.createLinearGradient(0,B-150,0,B+20);d.addColorStop(0,'rgba(0,0,0,0)');d.addColorStop(1,'rgba(0,0,0,.3)');g.fillStyle=d;g.fillRect(0,B-150,W,180);g.restore();}
+// 漆面透出的木紋
+const wood=document.createElement('canvas');wood.width=W*K;wood.height=640*K;wood.getContext('2d').drawImage(wd,40,60,676,1202,0,0,W*K,640*K);
+const tile=(x,al)=>{x.save();x.globalAlpha=al;for(let y=0,q=0;y<H;y+=640,q++){x.save();x.translate(0,y+(q%2?640:0));x.scale(1,q%2?-1:1);x.drawImage(wood,0,0,W,640);x.restore();}x.restore();};
+g.globalCompositeOperation='multiply';tile(g,.3);g.globalCompositeOperation='source-over';
+// 手繪星星
+const star=(x,y,r,f,s)=>{g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.42:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}g.closePath();g.fillStyle=f;g.fill();if(s){g.lineWidth=1.3;g.strokeStyle=s;g.stroke();}};
+for(let k=0;k<N;k++){const X=x=>k%2?W-x:x,B=y=>H-BOT-k*CH-y;g.globalAlpha=.8;for(const [x,y,r] of [[332,196,9],[28,300,8],[338,470,8],[30,452,9]])star(X(x),B(y),r,'#e0b14a','#f3e0b2');g.globalAlpha=1;}
+// 木軌道：陰影、銅邊、紅漆、米線、木面
+const roads=[];for(let k=0;k<N;k++)roads.push([path(k*10,k*10+9),82]);const bridge=path(0,99);roads.push([bridge,40]);
+const discs=[];for(let k=0;k<N;k++)discs.push([...P[k*10+9],80]);discs.push([P[0][0],P[0][1],54]);
+const blob=(x,k)=>{x.lineCap=x.lineJoin='round';for(const [p,w0] of roads){x.lineWidth=w0+k;x.stroke(p);}for(const [a,b,r] of discs){x.beginPath();x.ellipse(a,b,r+k/2,(r+k/2)*.9,0,0,7);x.fill();}};
+const layer=(col,k,bl,al,dx=0,dy=0)=>{const [a,h]=mk();h.fillStyle=h.strokeStyle=col;blob(h,k);g.save();g.setTransform(1,0,0,1,dx*K,dy*K);if(bl)g.filter=`blur(${bl*K}px)`;g.globalAlpha=al;g.drawImage(a,0,0);g.restore();a.width=0;};
+layer('#0a0402',14,9,.6,7,10);layer('#4a2a08',14,0,1,0,4);layer('#6b4a12',14,0,1);layer('#e9bf5e',12.4,0,1,-.4,-.5);layer('#a97a24',10.4,0,1);layer('#8f1d12',8.6,0,1);layer('#c23a28',8,0,1,.5,.6);layer('#f3e0b2',2.6,0,1);
+const [l,h]=mk();h.fillStyle=h.strokeStyle='#000';blob(h,-1);h.globalCompositeOperation='source-atop';tile(h,1);h.fillStyle='rgba(255,214,140,.10)';h.fillRect(0,0,W,H);
+const [e,eg]=mk();eg.drawImage(l,0,0,W,H);eg.globalCompositeOperation='source-in';eg.fillStyle='#4a2208';eg.fillRect(0,0,W,H);const [m2,mg]=mk();mg.fillStyle=mg.strokeStyle='#000';blob(mg,-16);eg.globalCompositeOperation='destination-out';eg.filter=`blur(${6*K}px)`;eg.drawImage(m2,0,0,W,H);
+h.globalAlpha=.42;h.drawImage(e,0,0,W,H);h.globalAlpha=1;g.drawImage(l,0,0,W,H);
+// 銅釘和零件：放在漆面空白處
+const shadow=(x,y,rx,ry,al=.6)=>{g.save();g.translate(x,y);g.scale(1,ry/rx);const r=g.createRadialGradient(0,0,0,0,0,rx);r.addColorStop(0,`rgba(10,4,2,${al})`);r.addColorStop(1,'rgba(10,4,2,0)');g.fillStyle=r;g.fillRect(-rx,-rx,rx*2,rx*2);g.restore();};
+const pin=(x,y)=>{shadow(x+7,y+3,14,6);g.drawImage(nail,x-12,y-22,24,24);};
+const put=(im,x,y,w,rot=0)=>{const hh=w*im.height/im.width;shadow(x+6,y+hh*.36,w*.62,w*.3);g.save();g.translate(x,y);g.rotate(rot);g.drawImage(im,-w/2,-hh/2,w,hh);g.restore();};
+for(let k=0;k<N;k++){const X=x=>k%2?W-x:x,B=y=>H-BOT-k*CH-y;
+ const L=[[330,150],[312,128],[346,128],[330,106]];if(!k)L.length=4;for(const [x,y] of [...L,[20,404],[38,384],[56,364],[150,322],[170,340],[190,322]].sort((a,b)=>b[1]-a[1]))pin(X(x),B(y));
+ const big=IT[[0,3,1,4,5,2,6,0,3,1][k]],sm=IT[[7,6,7,6,7,6,7,6,7,6][k]];put(big,X(206),B(150),big===IT[3]?30:big===IT[6]?56:big===IT[0]||big===IT[5]?46:52,big===IT[6]?.5:0);put(sm,X(34),B(516),52,k%2?-.7:.7);}
+// 路線的點：小鋼珠；關卡點影子；Boss 台座
+g.lineCap='round';g.setLineDash([.1,12]);g.lineWidth=6.6;g.strokeStyle='#3a1a0899';g.translate(.6,1.6);g.stroke(bridge);g.translate(-.6,-1.6);g.lineWidth=5.6;g.strokeStyle='#8a6420';g.stroke(bridge);g.lineWidth=4.4;g.strokeStyle='#f4d68a';g.translate(-.3,-.4);g.stroke(bridge);g.translate(.3,.4);g.setLineDash([]);
+P.forEach(([x,y],i)=>{if(i%10===9){shadow(x+8,y+30,74,34,.75);g.drawImage(pad,x-61,y-42,122,110.2);}else shadow(x+5,y+15,34,19,.72);});
+window.S=[];const cut=document.createElement('canvas');cut.width=W*K;const n=Math.ceil(H/CH);window.slice=i=>{const y=i*CH,hh=Math.min(CH,H-y);cut.height=hh*K;cut.getContext('2d').drawImage(c,0,y*K,W*K,hh*K,0,0,W*K,hh*K);return cut.toDataURL('image/png');};window.count=n;document.title='ok';})();
+</script>

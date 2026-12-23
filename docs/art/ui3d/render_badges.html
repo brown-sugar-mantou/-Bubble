@@ -1,0 +1,43 @@
+<!-- 徽章（琺瑯別針）：銅框＋凹下的琺瑯面＋現有的 3D 零件圖；用 export 方式同 render_ui.html -->
+<script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type=module>
+import * as T from 'three';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';import {TTFLoader} from 'three/addons/loaders/TTFLoader.js';import {Font} from 'three/addons/loaders/FontLoader.js';
+const R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;
+const env=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.03).texture;const font=new Font(await new TTFLoader().loadAsync('f.ttf'));
+const M=(c,o={})=>new T.MeshPhysicalMaterial({color:c,roughness:.32,metalness:0,clearcoat:.55,clearcoatRoughness:.1,envMapIntensity:.2,...o});
+const gold=M('#d9a441',{metalness:1,roughness:.24,clearcoat:.3,envMapIntensity:.95}),rose=M('#c98a5a',{metalness:1,roughness:.3,envMapIntensity:.85});
+const ivory=M('#fff3dc',{roughness:.28,sheen:.5}),teal=M('#07616f'),tealD=M('#0a3f4b'),coral=M('#cf2a18',{roughness:.25}),stone=M('#8c8a86',{roughness:.7,clearcoat:.15}),amber=M('#f7a21b',{roughness:.22});
+// 細木紋貼圖（深胡桃木）
+function wood(a,b){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');g.fillStyle=a;g.fillRect(0,0,1024,512);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+ for(let i=0;i<900;i++){const y=r()*512,w=.4+r()*2;g.strokeStyle=r()<.5?b:'rgba(255,205,140,.10)';g.globalAlpha=.08+r()*.25;g.lineWidth=w;g.beginPath();g.moveTo(0,y);for(let x=0;x<=1024;x+=64)g.lineTo(x,y+Math.sin(x/170+y/60)*6+Math.sin(x/420+i%5)*5);g.stroke();}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.repeat.set(1/400,1/200);return t;}
+const walnut=M('#ffffff',{map:wood('#5e2f14','#260f05'),roughness:.38,clearcoat:.25,clearcoatRoughness:.3,envMapIntensity:.14});
+function rr(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);return s;}
+const ex=(s,d,b,m,z=0)=>{const e=new T.Mesh(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b*.9,bevelOffset:-b*.9,bevelSegments:10,curveSegments:40}),m);e.position.z=z;return e;};
+const ring=(w,h,r,t,d,b,m,z)=>{const s=rr(w,h,r);s.holes.push(new T.Path(rr(w-2*t,h-2*t,Math.max(1,r-t)).getPoints(40)));return ex(s,d,b,m,z);};
+function shot(name,w,h,fn,k=3,tilt=.18){const S=new T.Scene();S.environment=env;S.environmentRotation.set(-.6,.9,0);const L=new T.DirectionalLight('#fff1d8',1.9);L.position.set(-260,420,520);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-w,right:w,top:h,bottom:-h,near:1,far:2000});L.shadow.radius=6;L.shadow.normalBias=1;const L2=new T.DirectionalLight('#7fd4e6',.7);L2.position.set(300,-200,200);S.add(L,L2);
+ const G=new T.Group();fn(G);G.traverse(o=>{if(o.isMesh&&!o.userData.flat)o.castShadow=o.receiveShadow=true;});G.rotation.x=-tilt;S.add(G);const C=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,1,3000);C.position.z=1200;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.setPixelRatio(1);R.setSize(w*k,h*k);R.setClearColor(0,0);R.render(S,C);out[name]=R.domElement.toDataURL('image/png');}
+const out=window.out={};
+
+const tex=async n=>{const t=await new T.TextureLoader().loadAsync('A2/'+n+'.webp');t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;};
+const pic=async(G,n,x,y,w,z=16,rot=0,crop)=>{const t=await tex(n),h=w*t.image.height/t.image.width;if(crop){t.repeat.set(1,crop);t.offset.set(0,1-crop);}const H=crop?h*crop:h;
+  // 影子落在琺瑯面上
+  const s=new T.Mesh(new T.PlaneGeometry(w*1.02,H*1.02),new T.MeshBasicMaterial({map:t,color:0,transparent:true,opacity:.32,depthWrite:false}));s.position.set(x+5,y-7,z-3);s.rotation.z=rot;s.userData.flat=1;
+  const m=new T.Mesh(new T.PlaneGeometry(w,H),new T.MeshBasicMaterial({map:t,transparent:true,toneMapped:false,depthWrite:false}));m.position.set(x,y,z);m.rotation.z=rot;m.userData.flat=1;s.renderOrder=1;m.renderOrder=2;G.add(s,m);};
+const disc=(G,c1,c2)=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),q=g.createRadialGradient(210,170,20,256,256,270);q.addColorStop(0,c1);q.addColorStop(1,c2);g.fillStyle=q;g.fillRect(0,0,512,512);
+  g.translate(256,256);g.fillStyle='rgba(255,240,200,.13)';for(let i=0;i<16;i++){g.beginPath();g.moveTo(0,0);g.arc(0,0,300,i*Math.PI/8,i*Math.PI/8+Math.PI/16);g.fill();}
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const d=new T.Mesh(new T.CircleGeometry(88,96),M('#ffffff',{map:t,roughness:.22,clearcoat:.9,envMapIntensity:.25}));G.add(d);
+  const r=new T.Mesh(new T.TorusGeometry(92,10,32,128),gold);r.position.z=6;G.add(r);const r2=new T.Mesh(new T.TorusGeometry(80,2.4,16,128),gold);r2.position.z=3;G.add(r2);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6+Math.PI/12,b=new T.Mesh(new T.SphereGeometry(4.2,24,16),M('#ffe7b0',{roughness:.2}));b.position.set(Math.cos(a)*92,Math.sin(a)*92,15);G.add(b);}};
+const dots=(G,pts)=>pts.forEach(([x,y,r])=>{const b=new T.Mesh(new T.SphereGeometry(r,24,16),gold);b.position.set(x,y,8);G.add(b);});
+const B={
+ gold:['#2f8f5e','#0d4a31',async G=>{await pic(G,'icon_coin',-22,-22,82,14,.2);await pic(G,'icon_coin',24,20,88,20,-.15);}],
+ wall:['#4a7fd0','#152f6b',async G=>{dots(G,[[-58,-46,3],[-40,-28,3.6],[-22,-10,4.2],[-4,8,4.8]]);const b=new T.Mesh(new T.SphereGeometry(27,64,48),M('#ffc23a',{metalness:1,roughness:.12,envMapIntensity:1.5}));b.position.set(27,34,30);G.add(b);
+   const w=ex(rr(12,104,5),6,3,M('#b9321f'),2);w.position.x=62;G.add(w);}],
+ slide:['#46b6c4','#0c4f60',async G=>{for(const [x,y,h] of [[-38,52,30],[2,44,44],[40,58,26]]){for(const d of [-7,7]){const b=ex(rr(4,h,2),2,1,ivory,2);b.position.set(x+d,y,2);G.add(b);}}await pic(G,'bubble_blue',-38,14,50,14);await pic(G,'bubble_yellow',39,24,50,16);await pic(G,'bubble_red',1,-30,66,20);}],
+ spark:['#8a5bc4','#371b66',async G=>{for(let i=0;i<10;i++){const a=i*Math.PI/5+.3,b=ex(rr(i%2?16:24,5,2.4),3,1.4,i%2?coral:amber,3);b.position.set(Math.cos(a)*64,Math.sin(a)*64,3);b.rotation.z=a;G.add(b);}await pic(G,'bubble_bomb',0,0,96,20);}],
+ cheer:['#f0a04a','#a3470f',async G=>{await pic(G,'pet_cat_cheer',0,2,150,20);}],
+ ammo:['#e25a43','#7d150c',async G=>{await pic(G,'icon_shots',0,0,122,20);}]};
+for(const k in B){const H=new T.Group();disc(H,B[k][0],B[k][1]);await B[k][2](H);shot('badge_'+k,216,216,G=>{G.add(H);},2.4,.0);}
+window.done=1;
+</script>

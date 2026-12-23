@@ -1,0 +1,10 @@
+<meta charset=utf-8><style>body{margin:0;width:400px;height:860px;overflow:hidden;position:relative;background:#2b160b}body>*{position:absolute}</style>
+<!-- 綠漆放射牆 -->
+<div style="left:0;top:0;width:400px;height:560px;overflow:hidden"><img src=retro_top.png style="position:absolute;left:-90px;top:-20px;width:580px;height:590px"><div style="position:absolute;inset:0;background:radial-gradient(75% 60% at 50% 78%,#ffe6a066,#ffe6a000 70%),linear-gradient(#04161099,#04161000 45%)"></div></div>
+<!-- 木桌面：透視 -->
+<div style="left:0;top:548px;width:400px;height:312px;overflow:hidden;perspective:520px;perspective-origin:50% -60px;background:#7a4218"><div style="position:absolute;left:-400px;top:0;width:1200px;height:900px;transform-origin:50% 0;transform:rotateX(62deg);background:url(retro_floor.png) 50% 0/440px 790px"></div><div style="position:absolute;inset:0;background:linear-gradient(#3a180566,#3a180500 22%,#2a100400 30%,#200b03b3 70%,#1a0802f2),radial-gradient(60% 40% at 50% 18%,#ffe2a044,#ffe2a000)"></div></div>
+<div style="left:0;top:560px;width:400px;height:300px;background:linear-gradient(#200b0300 25%,#200b0399 62%,#1a0802e6)"></div>
+<!-- 紅漆橫木 -->
+<canvas id=r width=800 height=88 style="left:0;top:508px;width:400px;height:44px;box-shadow:0 7px 9px #1a0803aa"></canvas><canvas id=c width=800 height=1720 style="left:0;top:0;width:400px;height:860px"></canvas>
+<script src=bulbs.js></script><script>const f=new Image();f.onload=()=>{const q=document.getElementById('r').getContext('2d');q.save();q.rotate(-Math.PI/2);q.drawImage(f,14,250,121,840,-88,0,88,800);q.restore();q.fillStyle='rgba(255,220,170,.10)';q.fillRect(0,0,800,30);
+const g=document.getElementById('c').getContext('2d');g.scale(2,2);bulbs(g,[[-20,18,205,10,30],[195,10,425,20,32]],7,6.2);document.title='ok';};f.src='retro_frame.png';</script>

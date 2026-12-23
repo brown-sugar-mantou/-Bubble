@@ -1,0 +1,47 @@
+<script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type=module>
+import * as T from 'three';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';import {TTFLoader} from 'three/addons/loaders/TTFLoader.js';import {Font} from 'three/addons/loaders/FontLoader.js';
+const R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;
+const env=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.03).texture;const font=new Font(await new TTFLoader().loadAsync('f.ttf'));
+const M=(c,o={})=>new T.MeshPhysicalMaterial({color:c,roughness:.32,metalness:0,clearcoat:.55,clearcoatRoughness:.1,envMapIntensity:.2,...o});
+const gold=M('#d9a441',{metalness:1,roughness:.24,clearcoat:.3,envMapIntensity:.95}),rose=M('#c98a5a',{metalness:1,roughness:.3,envMapIntensity:.85});
+const ivory=M('#fff3dc',{roughness:.28,sheen:.5}),teal=M('#07616f'),tealD=M('#0a3f4b'),coral=M('#cf2a18',{roughness:.25}),stone=M('#8c8a86',{roughness:.7,clearcoat:.15}),amber=M('#f7a21b',{roughness:.22});
+// 細木紋貼圖（深胡桃木）
+function wood(a,b){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');g.fillStyle=a;g.fillRect(0,0,1024,512);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+ for(let i=0;i<900;i++){const y=r()*512,w=.4+r()*2;g.strokeStyle=r()<.5?b:'rgba(255,205,140,.10)';g.globalAlpha=.08+r()*.25;g.lineWidth=w;g.beginPath();g.moveTo(0,y);for(let x=0;x<=1024;x+=64)g.lineTo(x,y+Math.sin(x/170+y/60)*6+Math.sin(x/420+i%5)*5);g.stroke();}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.repeat.set(1/400,1/200);return t;}
+const walnut=M('#ffffff',{map:wood('#5e2f14','#260f05'),roughness:.38,clearcoat:.25,clearcoatRoughness:.3,envMapIntensity:.14});
+function rr(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);return s;}
+const ex=(s,d,b,m,z=0)=>{const e=new T.Mesh(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b*.9,bevelOffset:-b*.9,bevelSegments:10,curveSegments:40}),m);e.position.z=z;return e;};
+const ring=(w,h,r,t,d,b,m,z)=>{const s=rr(w,h,r);s.holes.push(new T.Path(rr(w-2*t,h-2*t,Math.max(1,r-t)).getPoints(40)));return ex(s,d,b,m,z);};
+function shot(name,w,h,fn,k=3,tilt=.18){const S=new T.Scene();S.environment=env;S.environmentRotation.set(-.6,.9,0);const L=new T.DirectionalLight('#fff1d8',1.9);L.position.set(-260,420,520);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-w,right:w,top:h,bottom:-h,near:1,far:2000});L.shadow.radius=6;L.shadow.normalBias=1;const L2=new T.DirectionalLight('#7fd4e6',.7);L2.position.set(300,-200,200);S.add(L,L2);
+ const G=new T.Group();fn(G);G.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});G.rotation.x=-tilt;S.add(G);const C=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,1,3000);C.position.z=1200;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.setPixelRatio(1);R.setSize(w*k,h*k);R.setClearColor(0,0);R.render(S,C);out[name]=R.domElement.toDataURL('image/png');}
+const out=window.out={};
+
+const chrome=M('#dfe3e6',{metalness:1,roughness:.16,envMapIntensity:1.15,clearcoat:.4}),brass=M('#d8a03a',{metalness:1,roughness:.2,envMapIntensity:1.05}),dark=M('#120a05',{roughness:.9,clearcoat:0,side:T.BackSide,envMapIntensity:.05}),red=M('#b81d12',{roughness:.22}),cream=M('#f5e6c4'),blue=M('#1f62a8'),grn=M('#1d7a55'),blk=M('#1b1a1c',{roughness:.3});
+const lathe=(p,m,z=0)=>{const g=new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),96);g.rotateX(Math.PI/2);const o=new T.Mesh(g,m);o.position.z=z;return o;}; // 軸朝鏡頭
+const arc=(cx,cz,r,a0,a1,n=10)=>Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return [Math.max(0,cx+Math.cos(a)*r),cz+Math.sin(a)*r];});
+
+// 導流板：等寬長條，跟碰撞形狀一致
+shot('part_flip',54,11,G=>{G.add(ex(rr(52,9.4,4.7),2.4,1.3,M('#a5170d',{roughness:.45,clearcoat:.2})),ex(rr(47.6,5.6,2.8),3.4,.9,M('#f3e3bf'),1.6));for(const x of [-20,20]){const o=lathe([[2,0],[1.9,.8],[1.2,1.3],[0,1.4]],brass,6);o.position.x=x;G.add(o);const s=ex(rr(2.6,.45,.2),.2,.1,M('#5a3a0c'),7.3);s.position.x=x;s.rotation.z=.6;G.add(s);}},12,0);
+// ---- 桌面：亮光漆木板＋手繪漆面 ----
+const rnd=(s=>()=>(s=s*16807%2147483647)/2147483647)(11);
+{const c=document.createElement('canvas');c.width=1080;c.height=2160;const g=c.getContext('2d');g.scale(3,3);
+ const ld=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s;}),W=await ld('retro_floor.png'),U=await ld('retro_top.png');
+ g.imageSmoothingQuality='high';g.drawImage(W,42,0,672,1344,0,0,360,720);g.fillStyle='rgba(170,100,36,.05)';g.fillRect(0,0,360,720);
+ // 上半：墨綠漆＋放射光芒，下緣是圓弧
+ const dome=(k)=>{g.beginPath();g.moveTo(0,0);g.lineTo(360,0);g.lineTo(360,318+k);g.quadraticCurveTo(180,392+k,0,318+k);g.closePath();};
+ for(const [k,f] of [[14,'#8f1d12'],[10,'#f3e0b2'],[6,'#c8921f']]){dome(k);g.fillStyle=f;g.fill();}
+ g.save();dome(0);g.clip();g.drawImage(U,-8,0,376,372);g.fillStyle='rgba(6,44,32,.22)';g.fillRect(0,0,360,400);
+ const v=g.createRadialGradient(180,340,40,180,300,330);v.addColorStop(0,'rgba(255,236,170,.26)');v.addColorStop(.6,'rgba(255,236,170,0)');v.addColorStop(1,'rgba(0,18,12,.42)');g.fillStyle=v;g.fillRect(0,0,360,400);g.restore();
+ // 下半：手繪圖案（淡，不搶洞口和釘子）
+ const star=(x,y,r,f,s)=>{g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.42:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}g.closePath();g.fillStyle=f;g.fill();if(s){g.lineWidth=1.4;g.strokeStyle=s;g.stroke();}};
+ g.globalAlpha=.85;for(const [r,f] of [[128,'#8f1d12'],[124,'#f3e0b2'],[120,'#b32a1b'],[103,'#c8921f'],[100,'#f1dfb4']]){g.beginPath();g.arc(180,742,r,Math.PI,0);g.fillStyle=f;g.fill();}
+ for(let i=0;i<7;i++){const a=Math.PI+Math.PI*(i+1)/8;star(180+Math.cos(a)*111.5,742+Math.sin(a)*111.5,5.4,'#f0c24a');}
+ g.lineWidth=2.4;for(const s of [1,-1]){const X=x=>s>0?x:360-x;g.strokeStyle='#8f1d12';g.beginPath();g.moveTo(X(12),372);g.lineTo(X(12),640);g.quadraticCurveTo(X(12),700,X(56),706);g.stroke();g.lineWidth=1;g.strokeStyle='#1d5c49';g.beginPath();g.moveTo(X(16.5),376);g.lineTo(X(16.5),638);g.quadraticCurveTo(X(17),694,X(58),700);g.stroke();g.lineWidth=2.4;star(X(30),668,8,'#b32a1b','#f3e0b2');}
+ g.globalAlpha=.3;g.globalCompositeOperation='multiply';g.drawImage(W,42,700,672,644,0,360,360,345);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+out.floor_beach=c.toDataURL();}
+{const c=document.createElement('canvas');c.width=c.height=8;out.top_lagoon=c.toDataURL();}
+
+document.title='ok';
+</script>

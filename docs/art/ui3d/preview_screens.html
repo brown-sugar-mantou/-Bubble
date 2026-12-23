@@ -1,0 +1,59 @@
+<meta charset=utf-8><link rel=stylesheet href=node_modules/@fontsource/huninn/chinese-traditional.css><link rel=stylesheet href=node_modules/@fontsource/fredoka/latin-600.css><style>
+*{box-sizing:border-box;margin:0}body{display:flex;gap:16px;background:#14100c;width:1202px;font:600 15px Fredoka,Huninn;color:#4a2c18}
+.s{position:relative;width:390px;height:780px;overflow:hidden;flex:none}.s>*{position:absolute}img,canvas{display:block}
+.bg{background-size:100% 100%;display:flex;align-items:center;justify-content:center}
+.lt{color:#fff6e2;text-shadow:0 1px 0 #0006,0 2px 5px #0009}.chip{gap:4px;width:104px;height:36px;background-image:url(ui/chip.png);font-size:15px;padding-bottom:2px}
+.sh{filter:drop-shadow(0 6px 6px #1a0d0588)}.gnd{border-radius:50%;background:radial-gradient(#1a0d05aa,#1a0d0500 70%)}
+.num{font-size:22px;color:#fff6e2;text-shadow:0 -1px 0 #0007,0 1px 1px #fff4}
+</style>
+<div class=s><img src=A/scene/bg_desktop.webp style="height:830px;left:-800px;top:-20px;filter:blur(2.2px) saturate(1.05)"><div style="inset:0;background:radial-gradient(120% 55% at 50% 22%,#fff0cf66,#fff0 60%),linear-gradient(#0a2a3300 55%,#170b04cc)"></div>
+<img src=ui/logo.png style="width:392px;left:-1px;top:64px;filter:drop-shadow(0 12px 10px #0b161866)">
+<div class=gnd style="left:8px;top:556px;width:200px;height:46px"></div><div class=gnd style="left:196px;top:566px;width:160px;height:40px"></div>
+<img src=A/boss/boss_crab.webp style="width:196px;left:8px;top:396px"><img src=A/pets/pet_cat_idle.webp style="width:150px;left:203px;top:444px"><img src=A/ui/icons/fairy_cheer.webp style="width:134px;left:236px;top:306px;filter:drop-shadow(0 10px 8px #0005)">
+<img src=A/bubbles/bubble_blue.webp style="width:46px;left:34px;top:328px"><img src=A/bubbles/bubble_red.webp style="width:30px;left:92px;top:366px"><img src=A/bubbles/bubble_yellow.webp style="width:36px;left:192px;top:338px">
+<div class="bg lt" style="background-image:url(ui/btn.png);width:252px;height:89px;left:69px;top:614px;font-size:29px;letter-spacing:4px;padding-bottom:7px">開始遊戲</div>
+<div style="left:75px;top:708px;width:240px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font:500 15px Roboto,Fredoka,Huninn;color:#1f1f1f;border:1px solid #747775"><svg width=18 height=18 viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>使用 Google 登入</div></div>
+<div class=s id=m></div><div class=s id=q></div>
+<script>
+const Y=y=>248+(y-196)*.835;const N=[[196,676],[108,640],[70,572],[132,516],[222,494],[300,448],[318,376],[250,322],[146,304],[196,190]].map(([x,y])=>[x,Y(y)]);
+const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s;});
+(async()=>{const [w,f,sh]=await Promise.all(['A/scene/top_lagoon.webp','A/pinball/floor_beach.webp','A/pinball/peg_shell.webp'].map(load));
+const c=document.createElement('canvas');c.width=780;c.height=1560;const g=c.getContext('2d');g.scale(2,2);
+// 深水：取潟湖上半部的水紋，加深
+for(let y=-10;y<800;y+=240){g.save();if((y/240|0)%2){g.translate(0,y*2+250);g.scale(1,-1);}g.drawImage(w,0,0,w.width,w.height*.42,-60,y,520,250);g.restore();}
+g.globalCompositeOperation='multiply';const d=g.createLinearGradient(0,0,0,780);d.addColorStop(0,'#2f8fa0');d.addColorStop(1,'#4fb0b4');g.fillStyle=d;g.fillRect(0,0,390,780);g.globalCompositeOperation='source-over';
+const P=new Path2D();P.moveTo(...N[0]);for(let i=1;i<N.length;i++){const [a,b]=[N[i-1],N[i]],p=N[i-2]||a,q=N[i+1]||b;P.bezierCurveTo(a[0]+(b[0]-p[0])/6,a[1]+(b[1]-p[1])/6,b[0]-(q[0]-a[0])/6,b[1]-(q[1]-a[1])/6,...b);}
+const blob=(x,k)=>{x.lineCap=x.lineJoin='round';x.lineWidth=92+k;x.stroke(P);for(const [a,b0,r] of [[196,196,78],[205,690,74],[70,590,58],[310,410,60],[330,650,34],[40,330,30],[70,470,20]]){const b=Y(b0);x.beginPath();for(let t=0;t<=6.3;t+=.1){const R=r+k/2+Math.sin(t*3+a)*r*.09+Math.sin(t*5+b)*r*.06;x.lineTo(a+Math.cos(t)*R,b+Math.sin(t)*R*.86);}x.fill();}};
+const layer=(col,k,bl,al)=>{g.save();g.filter=`blur(${bl}px)`;g.globalAlpha=al;g.strokeStyle=g.fillStyle=col;blob(g,k);g.restore();};
+layer('#7fe0d6',62,22,.75);layer('#c9f5ea',26,9,.75);layer('#ffffff',9,1.6,.95);layer('#d8bd8d',2,1,1);
+const l=document.createElement('canvas');l.width=780;l.height=1560;const h=l.getContext('2d');h.scale(2,2);h.fillStyle=h.strokeStyle='#000';blob(h,-3);h.globalCompositeOperation='source-in';h.drawImage(f,f.width*.12,f.height*.45,f.width*.76,f.height*.42,0,0,390,390);h.globalCompositeOperation='source-atop';h.drawImage(f,f.width*.12,f.height*.42,f.width*.76,f.height*.42,0,390,390,390);h.drawImage(f,f.width*.12,f.height*.42,f.width*.76,f.height*.42,0,0,390,392);
+g.drawImage(l,0,0,390,780);
+// 沙洲內緣濕沙、小路
+g.save();g.clip((()=>{const p=new Path2D();p.rect(0,0,390,780);return p;})());g.setLineDash([.1,13]);g.lineCap='round';g.lineWidth=7;g.strokeStyle='#7a5330aa';g.translate(0,1.5);g.stroke(P);g.translate(0,-1.5);g.lineWidth=6;g.strokeStyle='#fff3d8';g.stroke(P);g.restore();
+// 從沙灘底圖剪左右的石頭草叢
+const rock=(sx,sy,sw,shh,x,y,s,fl)=>{const t=document.createElement('canvas');t.width=300;t.height=300;const u=t.getContext('2d');u.drawImage(f,sx*f.width,sy*f.height,sw*f.width,shh*f.height,0,0,300,300);u.globalCompositeOperation='destination-in';const r=u.createRadialGradient(150,150,60,150,150,148);r.addColorStop(0,'#000');r.addColorStop(1,'#0000');u.fillStyle=r;u.fillRect(0,0,300,300);g.save();g.translate(x,Y(y));g.scale(fl?-1:1,1);g.drawImage(t,-s/2,-s/2,s,s*1);g.restore();};
+rock(.80,.60,.2,.10,352,430,92);rock(.80,.60,.2,.10,34,606,86,1);rock(.80,.60,.2,.10,262,180,84);rock(.0,.60,.2,.10,128,216,72);rock(.80,.60,.2,.10,334,652,66);rock(0,.60,.2,.10,40,330,52);
+for(const [x,y,s] of [[150,700,22],[262,706,18],[96,532,16],[338,340,18],[206,262,15]]){g.save();g.shadowColor='#2a140788';g.shadowBlur=5;g.shadowOffsetX=4;g.shadowOffsetY=5;g.drawImage(sh,x,Y(y),s,s);g.restore();}
+const v=g.createRadialGradient(195,390,210,195,390,520);v.addColorStop(0,'#04202800');v.addColorStop(1,'#041c24aa');g.fillStyle=v;g.fillRect(0,0,390,780);
+const S=[3,3,2,3,3,3],st=k=>[0,1,2].map(i=>`<img src=A/ui/icons/icon_star_${i<k?'on':'off'}.webp width=${i===1?19:16} style="margin:${i===1?'3px -1px 0':'0'};filter:drop-shadow(0 1px 1px #0008)">`).join('');
+let H=`<img src="${c.toDataURL('image/jpeg',.93)}" style="width:390px;left:0;top:0">`;
+N.forEach(([x,y],i)=>{const n=i+1;if(n===10){H+=`<div class=gnd style="left:${x-70}px;top:${y+2}px;width:150px;height:64px"></div><img src=ui/pad.png style="width:128px;left:${x-64}px;top:${y-26}px"><img src=A/boss/boss_crab.webp style="width:112px;left:${x-56}px;top:${y-86}px;filter:drop-shadow(0 4px 3px #0009)">`;return;}
+ const cur=n===7,z=cur?70:58;H+=`<div class=gnd style="left:${x-z*.5}px;top:${y+2}px;width:${z*1.15}px;height:${z*.6}px"></div><div class="bg num" style="left:${x-z/2}px;top:${y-z*.54}px;width:${z}px;height:${z*78/72}px;background-image:url(ui/${cur?'nCur':n>7?'nLock':'nOpen'}.png);padding-bottom:${z*.17}px;font-size:${cur?27:22}px">${n>7?'<img src=A/ui/icons/icon_lock.webp width=22 style="opacity:.9">':n}</div>`;
+ if(n<7)H+=`<div style="left:${x-26}px;top:${y+17}px;width:52px;display:flex;justify-content:center">${st(S[i])}</div>`;});
+H+=`<img src=A/ui/icons/fairy_point.webp style="width:80px;left:288px;top:${Y(376)-116}px;filter:drop-shadow(0 8px 5px #0007)">
+<div class=bg style="left:-15px;top:-14px;width:420px;height:84px;background-image:url(ui/bar.png);filter:drop-shadow(0 5px 6px #0009)"></div>
+<div class="bg chip lt" style="left:8px;top:12px"><img src=A/ui/icons/icon_star_on.webp width=22>17</div><div class="bg chip lt" style="left:112px;top:12px"><img src=A/ui/icons/icon_coin.webp width=22>1,240</div><div class="bg chip lt" style="left:216px;top:12px"><img src=A/ui/icons/icon_pearl.webp width=22>3</div><img class=sh src=A/ui/icons/icon_settings.webp style="width:42px;left:336px;top:7px">
+<div class="bg lt" style="left:102px;top:72px;width:186px;height:52px;background-image:url(ui/title.png);font-size:16px;letter-spacing:1px;padding-bottom:3px;filter:drop-shadow(0 4px 4px #0008)">第 1 章　貝殼灣</div>
+<div class=bg style="left:326px;top:134px;width:56px;height:56px;background-image:url(ui/slot.png);filter:drop-shadow(0 4px 4px #0007)"><img src=A/pinball/hole_dragon.webp width=40 style="margin-top:-6px"></div><div class=lt style="left:318px;top:188px;width:72px;text-align:center;font-size:12px">每日挑戰</div>
+<div class=bg style="left:-15px;top:700px;width:420px;height:104px;background-image:url(ui/bar.png);filter:drop-shadow(0 -4px 7px #000a)"></div>`;
+[['商店','ui/icons/icon_coin'],['工坊','pinball/part_bumper'],['地圖','ui/icons/icon_settings'],['寵物','pets/pet_cat_idle'],['徽章','ui/icons/icon_star_gold']].forEach(([t,i],k)=>{const on=k===2,z=on?66:52,x=43+k*76;H+=`<div class=bg style="left:${x-z/2}px;top:${on?690:706}px;width:${z}px;height:${z}px;background-image:url(ui/slot.png);filter:drop-shadow(0 3px 3px #0008)"><img src=A/${i}.webp style="height:${z*.62}px;margin-top:-${z*.09}px"></div><div class=lt style="left:${x-35}px;top:757px;width:70px;text-align:center;font-size:12.5px;${on?'color:#ffd98a':''}">${t}</div>`;});
+m.innerHTML=H;
+q.innerHTML=H+`<div style="inset:0;background:#0a0603b8;backdrop-filter:blur(3px)"></div><img src=ui/panel.png style="width:358px;height:548px;left:16px;top:112px;filter:drop-shadow(0 16px 18px #000b)">
+<div class="bg lt" style="left:85px;top:84px;width:220px;height:62px;background-image:url(ui/title.png);font-size:25px;letter-spacing:2px;padding-bottom:4px;filter:drop-shadow(0 5px 5px #0008)">第 7 關</div><div class=bg style="left:327px;top:96px;width:50px;height:50px;background-image:url(ui/close.png);filter:drop-shadow(0 3px 3px #0008)"></div>
+<div style="left:0;top:160px;width:390px;display:flex;justify-content:center;align-items:flex-end;gap:10px">${[60,74,60].map((z,i)=>`<div style="text-align:center;font-size:14px;color:#7a5532"><img src=A/ui/icons/icon_star_off.webp width=${z} style="margin:auto;filter:drop-shadow(0 3px 2px #5a381866)">${['1,420','2,130','2,840'][i]}</div>`).join('')}</div>
+<div style="left:46px;top:274px;width:298px;height:66px;border-radius:16px;background:#e8d2a6;box-shadow:inset 0 2px 5px #7a4b1c77,0 1px 0 #fff9;display:flex;align-items:center;gap:12px;padding:0 14px"><img src=A/pinball/part_bumper.webp width=44><div style="font-size:17px">彈簧祭<div style="font-size:13px;color:#7a5532;margin-top:2px">彈珠碰彈簧墊 +30 分</div></div></div>
+<div style="left:50px;top:356px;font-size:16px">選機台</div>
+${[0,1,2].map(i=>`<div style="left:${46+i*101}px;top:382px;width:96px;height:126px;border-radius:14px;background:url(b1.png) ${i*45}% 50%/auto 112%;box-shadow:${i?'0 0 0 2px #b08a5a,0 4px 7px #0005':'0 0 0 3px #f6d27a,0 0 0 6px #b3782a,0 6px 10px #0007'};${i?'filter:brightness(.82) saturate(.8)':''}"></div><div style="left:${46+i*101}px;top:${i?513:515}px;width:96px;text-align:center;font-size:13.5px;color:${i?'#8a6a48':'#4a2c18'}">藍圖 ${i+1}</div>`).join('')}
+<div class="bg lt" style="background-image:url(ui/btn.png);width:236px;height:84px;left:77px;top:544px;font-size:28px;letter-spacing:6px;padding-bottom:7px">開始</div>`;
+await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));document.title='ok';})();
+</script>

@@ -1,0 +1,48 @@
+<script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type=module>
+import * as T from 'three';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';import {TTFLoader} from 'three/addons/loaders/TTFLoader.js';import {Font} from 'three/addons/loaders/FontLoader.js';
+const R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;
+const env=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.03).texture;const font=new Font(await new TTFLoader().loadAsync('f.ttf'));
+const M=(c,o={})=>new T.MeshPhysicalMaterial({color:c,roughness:.32,metalness:0,clearcoat:.55,clearcoatRoughness:.1,envMapIntensity:.2,...o});
+const gold=M('#d9a441',{metalness:1,roughness:.24,clearcoat:.3,envMapIntensity:.95}),rose=M('#c98a5a',{metalness:1,roughness:.3,envMapIntensity:.85});
+const ivory=M('#fff3dc',{roughness:.28,sheen:.5}),teal=M('#07616f'),tealD=M('#0a3f4b'),coral=M('#cf2a18',{roughness:.25}),stone=M('#8c8a86',{roughness:.7,clearcoat:.15}),amber=M('#f7a21b',{roughness:.22});
+// 細木紋貼圖（深胡桃木）
+function wood(a,b){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');g.fillStyle=a;g.fillRect(0,0,1024,512);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+ for(let i=0;i<900;i++){const y=r()*512,w=.4+r()*2;g.strokeStyle=r()<.5?b:'rgba(255,205,140,.10)';g.globalAlpha=.08+r()*.25;g.lineWidth=w;g.beginPath();g.moveTo(0,y);for(let x=0;x<=1024;x+=64)g.lineTo(x,y+Math.sin(x/170+y/60)*6+Math.sin(x/420+i%5)*5);g.stroke();}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.repeat.set(1/400,1/200);return t;}
+const walnut=M('#ffffff',{map:wood('#5e2f14','#260f05'),roughness:.38,clearcoat:.25,clearcoatRoughness:.3,envMapIntensity:.14});
+function rr(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);return s;}
+const ex=(s,d,b,m,z=0)=>{const e=new T.Mesh(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b*.9,bevelOffset:-b*.9,bevelSegments:10,curveSegments:40}),m);e.position.z=z;return e;};
+const ring=(w,h,r,t,d,b,m,z)=>{const s=rr(w,h,r);s.holes.push(new T.Path(rr(w-2*t,h-2*t,Math.max(1,r-t)).getPoints(40)));return ex(s,d,b,m,z);};
+function shot(name,w,h,fn,k=3,tilt=.18){const S=new T.Scene();S.environment=env;S.environmentRotation.set(-.6,.9,0);const L=new T.DirectionalLight('#fff1d8',1.9);L.position.set(-260,420,520);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-w,right:w,top:h,bottom:-h,near:1,far:2000});L.shadow.radius=6;L.shadow.normalBias=1;const L2=new T.DirectionalLight('#7fd4e6',.7);L2.position.set(300,-200,200);S.add(L,L2);
+ const G=new T.Group();fn(G);G.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});G.rotation.x=-tilt;S.add(G);const C=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,1,3000);C.position.z=1200;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.setPixelRatio(1);R.setSize(w*k,h*k);R.setClearColor(0,0);R.render(S,C);out[name]=R.domElement.toDataURL('image/png');}
+const out=window.out={};
+const word=(t,size)=>{const sh=font.generateShapes(t,size);const g=new T.ShapeGeometry(sh);g.computeBoundingBox();const b=g.boundingBox;return {sh,cx:(b.min.x+b.max.x)/2,cy:(b.min.y+b.max.y)/2};};
+// 外擴字形：金邊
+const fat=(sh,d,o,b,m)=>new T.Mesh(new T.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelOffset:o,bevelSegments:10,curveSegments:24}),m);
+shot('logo',520,300,G=>{for(const [t,s,y,mat] of [['Jia',104,66,coral],['Bubble',112,-52,ivory]]){const w=word(t,s),g=new T.Group();
+  const a=fat(w.sh,16,7,5,tealD),b=fat(w.sh,10,3.2,3.5,gold),c=fat(w.sh,9,-2.6,4.6,mat);a.position.z=0;b.position.z=17;c.position.z=30;g.add(a,b,c);g.position.set(-w.cx,y-w.cy,0);G.add(g);}},4,.1);
+shot('btn',260,92,G=>{G.add(ex(rr(250,76,38),12,7,gold),ex(rr(236,62,31),12,10,coral,14));});
+shot('btn2',120,52,G=>{G.add(ex(rr(114,44,22),8,5,gold),ex(rr(106,36,18),8,6,teal,9));});
+shot('close',56,56,G=>{G.add(ex(rr(50,50,25),8,5,gold),ex(rr(41,41,20),8,6,coral,9));for(const a of [1,-1]){const m=ex(rr(22,5.5,2.7),3,2,ivory,24);m.rotation.z=a*Math.PI/4;G.add(m);}});
+for(const [n,m,r] of [['nOpen',teal,gold],['nCur',coral,gold],['nLock',stone,rose]])shot(n,72,78,G=>{G.add(ex(rr(64,64,32),14,6,r),ex(rr(50,50,25),6,7,m,16));},4,.5);
+shot('pad',124,112,G=>{G.add(ex(rr(112,112,56),12,6,walnut),ring(112,112,56,9,6,4,gold,18),ex(rr(92,92,46),2,3,tealD,17));},4,.9);
+shot('panel',350,560,G=>{G.add(ex(rr(344,552,30),16,9,walnut),ring(326,534,24,4.5,3,2,gold,24),ex(rr(308,516,18),2,3,M('#f3e2bf',{roughness:.8,clearcoat:.08,envMapIntensity:.2}),26));},3,.02);
+shot('title',230,64,G=>{G.add(ex(rr(224,54,18),12,7,walnut),ring(212,42,13,3,3,2,gold,18),ex(rr(205,35,10),1,1.5,tealD,26));},3);
+shot('bar',420,84,G=>{G.add(ex(rr(460,72,8),12,8,walnut));const l=ex(rr(460,3.5,1.7),3,1.6,gold,20);l.position.y=27;const l2=l.clone();l2.position.y=-27;G.add(l,l2);},3,.12);
+shot('chip',110,38,G=>{G.add(ex(rr(104,32,16),6,4,gold),ex(rr(98,26,13),2,3,tealD,8));});
+shot('slot',74,74,G=>{G.add(ex(rr(66,66,18),9,6,gold),ex(rr(57,57,14),4,4,ivory,11));},4,.2);
+for(const [n,m,r] of [['b_red',coral,gold],['b_teal',teal,gold],['b_ivory',M('#efdcb4',{roughness:.4}),gold],['b_stone',stone,rose]])shot(n,150,54,G=>{G.add(ex(rr(144,47,23),8,5,r),ex(rr(135,38,19),8,6,m,9));},4,.16);
+const P=(p,h)=>{const s=new T.Shape();p.forEach((q,i)=>i?s.lineTo(...q):s.moveTo(...q));s.closePath();return s;};
+const badge=(G,s,m,o=3.5)=>G.add(fat([s],5,o,3,gold),(()=>{const f=fat([s],5,-1.2,3,m);f.position.z=8;return f;})());
+const green=M('#3f8f2f'),I=(n,f,tl=.15)=>shot(n,74,74,f,3,tl);
+I('icon_wind',G=>badge(G,P([[-24,7],[2,7],[2,18],[25,0],[2,-18],[2,-7],[-24,-7]]),teal));
+I('icon_check',G=>badge(G,P([[-23,1],[-14,10],[-5,1],[14,20],[23,11],[-5,-17]]),green));
+I('icon_cross',G=>badge(G,P([[-19,11],[-11,19],[0,8],[11,19],[19,11],[8,0],[19,-11],[11,-19],[0,-8],[-11,-19],[-19,-11],[-8,0]]),coral));
+I('icon_flame',G=>{const s=new T.Shape();s.moveTo(0,-24);s.bezierCurveTo(24,-24,24,0,12,10);s.bezierCurveTo(10,4,7,4,6,2);s.bezierCurveTo(8,14,0,22,-5,26);s.bezierCurveTo(-4,14,-20,8,-20,-8);s.bezierCurveTo(-20,-18,-10,-24,0,-24);badge(G,s,coral);const q=new T.Shape();q.moveTo(0,-19);q.bezierCurveTo(12,-19,11,-8,3,1);q.bezierCurveTo(1,-4,-10,-6,-9,-12);q.bezierCurveTo(-8,-18,-4,-19,0,-19);const f=ex(q,4,2,amber,18);G.add(f);});
+I('icon_calendar',G=>{G.add(ex(rr(50,48,10),5,4,gold),ex(rr(44,42,7),3,3,ivory,8));const b=ex(rr(44,13,5),3,2.5,coral,13);b.position.y=15;G.add(b);for(const x of [-12,12]){const r=ex(rr(5,14,2.4),4,2,gold,18);r.position.set(x,22,18);G.add(r);}
+ for(let i=0;i<6;i++){const d=ex(rr(8,7,2),1,1.5,i===4?coral:teal,13);d.position.x=(i%3-1)*13;d.position.y=i<3?1:-11;G.add(d);}});
+I('icon_map',G=>{G.add(ex(rr(56,56,28),6,5,gold),ex(rr(45,45,22),2,3,ivory,10));for(const [s,m] of [[1,coral],[-1,teal]]){const n=ex(P([[-6,0],[6,0],[0,18*s]].map(q=>q)),3,2,m,15);n.rotation.z=-.6;G.add(n);}const c=ex(rr(7,7,3.5),3,2,gold,20);G.add(c);});
+I('pause',G=>{G.add(ex(rr(56,56,28),8,5,gold),ex(rr(46,46,23),8,6,teal,9));for(const x of [-7,7]){const m=ex(rr(7,22,3),3,2,ivory,24);m.position.x=x;G.add(m);}});
+document.title='ok';
+</script>
