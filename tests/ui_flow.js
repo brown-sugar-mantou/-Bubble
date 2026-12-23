@@ -73,6 +73,12 @@ run([
    const f=await G(pg,()=>{S.charge=100;return [S.grid.size,S.shots,S.pet];});assert.equal(f[2],'shiba');await pg.waitForSelector('#petBtn.rdy');await pg.click('#petBtn',{force:true});
    const g=await G(pg,()=>[S.grid.size,S.shots,S.petUses,P.petUsed]);assert.ok(g[0]<f[0]);assert.deepEqual(g.slice(1),[f[1],1,1],'放大招不能順便射一發');
    await pg.click('#pauseBtn');await G(pg,()=>{S.charge=100;});assert.equal(await G(pg,()=>petUlt()),false,'暫停不能放');}],
+ ['徽章：開格子、買、裝卸、進關生效、重開還在',PHONE,async pg=>{await enter(pg);const row=k=>pg.locator('[data-badge="'+k+'"] button');await G(pg,()=>{P.coins=20000;});await pg.click('#nBadges');assert.equal(await row('gold').isDisabled(),true,'40 顆星才開');
+   await G(pg,()=>{P.bonusStars=95;showPanel('badges');});await row('gold').click();await row('wall').click();assert.equal(await G(pg,()=>P.coins),16500);assert.equal(await G(pg,()=>P.badges.on.join()),'gold,wall','買了有空格就裝上');
+   await row('ammo').click();assert.match(await row('ammo').innerText(),/格子滿了/);await row('wall').click();await row('ammo').click();assert.equal(await G(pg,()=>P.badges.on.join()),'gold,ammo');
+   await pg.reload();await pg.waitForFunction(()=>window.__proto);assert.equal(await G(pg,()=>badgesOn().join()),'gold,ammo');
+   await G(pg,()=>{P.coins=0;__proto._start(5);});assert.equal(await G(pg,()=>S.shots-stageDef(5).shots),2);await G(pg,()=>{S.score=1000;S.bonusCoins=40;__proto._end(true);});await pg.waitForSelector('#over',{state:'visible'});assert.equal(await G(pg,()=>P.coins),140);
+   await G(pg,()=>{hideOver();showPanel('badges');});await pg.click('#bSlots button >> nth=0');assert.equal(await G(pg,()=>P.badges.on.join()),'ammo');}],
  ['測試按鈕藏起來',SMALL,async pg=>{await enter(pg);for(const id of ['tCheat','tSkip','tDay','tReset','tTut'])assert.equal(await pg.isVisible('#'+id),false,id);
    await pg.click('#hSet');const sp=()=>pg.textContent('#tSpd');
    assert.match(await sp(),/慢一點/);await pg.click('#tSpd');assert.match(await sp(),/更慢/);await pg.click('#tSpd');assert.match(await sp(),/原本/);await pg.click('#tSpd');assert.match(await sp(),/慢一點/);}],
@@ -126,7 +132,7 @@ run([
    await pg.reload();await pg.waitForFunction(()=>window.__proto);assert.equal(await G(pg,()=>skin),'sea','重開要記得');await hub(pg);await pg.click('#hShop');await pg.click('#tabSkin');await btn('retro').click();assert.deepEqual(await G(pg,()=>[P.coins,P.skin]),[500,'retro']);await pg.click('#nMap');assert.match(await bg(),/retro\/home_bg.*retro\/map_00/);
    assert.equal(await G(pg,()=>repair({skin:'sea',skins:{}}).skin),'retro','沒買過的不能用');}],
  ['歡迎頁和底部選單',PHONE,async pg=>{assert.equal(await pg.isVisible('#home'),true);assert.equal(await G(pg,()=>window.__proto.TUT),null,'按開始之前不會進新手關');await G(pg,()=>{window.__proto.P.tut=1;window.__proto.P.stars={1:3};});
-   await pg.click('#hGo');assert.equal(await pg.isVisible('#hub'),true);await pg.click('#hShop');assert.equal(await pg.isVisible('#shop'),true);await pg.click('#nPets');assert.equal(await pg.isVisible('#pets'),true);assert.equal(await pg.isVisible('#shop'),false);await pg.click('#nBadges');assert.equal(await pg.textContent('#ovT'),'徽章');await pg.click('#ovBtns button');
+   await pg.click('#hGo');assert.equal(await pg.isVisible('#hub'),true);await pg.click('#hShop');assert.equal(await pg.isVisible('#shop'),true);await pg.click('#nPets');assert.equal(await pg.isVisible('#pets'),true);assert.equal(await pg.isVisible('#shop'),false);await pg.click('#nBadges');assert.equal(await pg.isVisible('#badges'),true);assert.equal(await pg.isVisible('#pets'),false);
    await pg.click('#hWork');assert.equal(await pg.isVisible('#ed'),true);assert.equal(await pg.isVisible('#nav'),false);await pg.click('#edCancel');await pg.click('#hSet');await pg.click('#tHome');assert.equal(await pg.isVisible('#home'),true);},{home:true}],
  ['選機台：點卡片換一台，按開始才開打',SMALL,async pg=>{await enter(pg);await G(pg,()=>{const P=window.__proto.P;P.stars={1:2};P.bonusStars=60;while(P.bps.length<3)P.bps.push(JSON.parse(JSON.stringify(P.bps[0])));P.bps[1].pegs.splice(0,5);});await hub(pg);await pg.click('[data-n="2"]');
    const px=await G(pg,()=>[...document.querySelectorAll('.bps canvas')].map(c=>c.toDataURL().length));assert.ok(px.length>=2&&px[0]>9000&&px[0]!==px[1],'縮圖要畫出各自的機台 '+px);

@@ -33,6 +33,17 @@ t('寵物：充能、每關最多 2 次、四種大招',()=>{const e=load().ev,g
   go('hamster');cast();e('S.marbles=[];for(let i=0;i<5;i++)spawnMarble(100,400)');assert.ok(e('S.marbles.every(m=>m.gold)'));assert.equal(e('S.goldLeft'),0);
   e('S.state="end"');assert.equal(cast(),false);for(const p of ['cat','shiba','rabbit','hamster'])for(const st of [5,20,35,65,95]){go(p,st);for(let i=0;i<2;i++){assert.equal(cast(),true);assert.ok(e('S.grid.size')>0,p+st);if(e('S.state')!=='play')break;}}
   e('S.grid=new Map();S.grid.set(key(0,0),"red");S.state="play";S.petUses=0;S.pet="cat";S.boss=null');assert.equal(cast(),true);assert.ok(e('S.grid.size')>10,'清光要補泡泡');});
+t('徽章：格子、存檔檢查',()=>{const e=load().ev;e('P.badges={own:{ammo:1,gold:1},on:["ammo","gold"]};P.bonusStars=39');assert.equal(e('badgesOn().length'),0);e('P.bonusStars=40');assert.equal(e('badgesOn().join()'),'ammo');e('P.bonusStars=140');assert.equal(e('badgeSlots()'),3);
+  const b=x=>JSON.parse(boot({badges:x})('JSON.stringify(P.badges)')),N={own:{},on:[]};for(const x of [null,5,[],{on:'ammo'},{on:['ammo']},{own:{__proto__x:1,toString:1},on:['toString']}])assert.deepEqual(b(x),N);assert.deepEqual(b({own:{ammo:1,gold:0},on:['ammo','ammo','gold',null]}),{own:{ammo:1},on:['ammo']});});
+t('徽章：六種效果',()=>{const e=load().ev,go=(L,n=5)=>e(`P.bonusStars=200;P.bossKills={10:1};P.badges={own:{},on:${JSON.stringify(L)}};stage=${n};newGame();S.combo=0;`),pop=(c,o='{}')=>e(`S.combo=${c};{const ks=[...S.grid.keys()].filter(k=>+k.split(',')[0]===maxRow()).slice(0,3);ks.forEach(k=>popAt(k));popOut(ks,${o});}`);
+  for(const n of [5,20]){go([],n);const a=e('S.shots');go(['ammo'],n);assert.equal(e('S.shots'),a+2);}
+  go(['gold']);pop(2);assert.equal(e('S.bonusCoins'),0);pop(3);assert.equal(e('S.bonusCoins'),5);go([]);pop(4);assert.equal(e('S.bonusCoins'),0);
+  go(['spark']);pop(5);assert.equal(e('S.bombNext'),true);e('S.bombNext=false');pop(5);assert.equal(e('S.bombNext'),false,'每關一次');
+  go([]);pop(1);const c=e('S.charge');go(['cheer']);pop(1);assert.ok(Math.abs(e('S.charge')/c-1.45)<1e-9);
+  const slide=L=>{go(L);e('{const ks=[...S.grid.keys()].filter(k=>k[0]==="0");ks.forEach(k=>popAt(k));popOut(ks);}');return e('S.spawnQ.length');};assert.equal(slide(['slide']),slide([])+1);
+  const wall=(L,w)=>{go(L);e(`S.grid=new Map([["0,0","red"],["0,1","red"],["0,9","blue"],["1,8","blue"]]);S.goldLeft=0;land({x:cellXY(0,2).x,y:cellXY(0,2).y,color:"red",wall:${w}})`);return e('S.spawnQ.map(q=>!!q.gold).join()');};assert.equal(wall(['wall'],1),'true');assert.equal(wall(['wall'],0),'false');assert.equal(wall([],1),'false');
+  e('S.marbles=[];S.goldLeft=2;spawnMarble(100,400,true)');assert.equal(e('S.marbles[0].gold&&S.goldLeft'),2,'不會吃掉倉鼠的金彈珠');
+  go(['wall']);e('S.grid=new Map([["0,5","red"]]);aim={x:-400,y:500};S.combo=0;fire();for(let i=0;i<25&&S.shot;i++){stepShot(1/60);if(S.shot&&S.shot.wall)S.sawWall=1;}');assert.equal(e('S.sawWall'),1);});
 t('自由擺放：泡泡區以外都能放，釘子會讓開',()=>{const e=load().ev,ok=(b,l)=>assert.equal(e(`(()=>{const b=${b};for(const [k,L] of [['hole',b.holes],['part',b.parts],['peg',b.pegs]])for(let i=0;i<L.length;i++){const w=validAt(k,i,L[i].x,L[i].y,objR(k,L[i]),b);if(w)return k+i+w;}return '';})()`),'',l);
   // 每種零件、洞口放到桌面各處（含最上面那段、砲台兩側），釘子數量不變、結果都合法
   e('var B0=defaultBp()');for(const [kind,ty] of [...e('PT_ALL').map(k=>['part',k]),['hole','p300']])for(const [x,y] of [[60,345],[180,350],[300,400],[120,440],[180,470],[250,520],[60,560],[310,470]]){

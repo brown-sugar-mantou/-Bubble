@@ -14,7 +14,7 @@ cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&mode==='play'
 function syncDebug(){$('dbg').style.display=/[?&]debug=1(&|$)/.test(location.search)||location.hash==='#debug'?'flex':'none';}
 syncDebug();addEventListener('hashchange',syncDebug);
 $('hGo').onclick=()=>P.tut?showPanel('hub'):tutStart();$('tHome').onclick=()=>showPanel('home');
-$('hShop').onclick=()=>showPanel('shop');$('nMap').onclick=()=>showPanel('hub');$('nPets').onclick=()=>showPanel('pets');$('nBadges').onclick=()=>soon('徽章');
+$('hShop').onclick=()=>showPanel('shop');$('nMap').onclick=()=>showPanel('hub');$('nPets').onclick=()=>showPanel('pets');$('nBadges').onclick=()=>showPanel('badges');
 $('hSet').onclick=()=>showPanel('set');for(const id of ['pBack','setBack'])$(id).onclick=()=>{const y=$('hScroll').scrollTop;showPanel('hub');$('hScroll').scrollTop=y;};
 for(const id of ['pick','set'])$(id).addEventListener('click',e=>{if(e.target.id===id)$(id==='pick'?'pBack':'setBack').click();});
 $('hWork').onclick=()=>openWorkshop(0);

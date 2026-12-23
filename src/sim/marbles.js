@@ -8,7 +8,7 @@ function applyLayout(bp,trait){
   PEGS=bp.pegs.map(p=>({x:p.x,y:p.y,r:PEG_R}));
 }
 // ===== 彈珠（遊戲與工坊試跑共用）=====
-function spawnMarble(x,y){const gold=S.nextGold||S.goldLeft>0||(DAILY&&DAILY.rule==='goldRush')||Math.random()<.15;if(!S.nextGold&&S.goldLeft>0)S.goldLeft--;S.nextGold=false;S.marbles.push({x,y,vx:(Math.random()-.5)*60,vy:20,gold,hold:SPD().hold,age:0});S.made++;}
+function spawnMarble(x,y,g){const gold=g||S.nextGold||S.goldLeft>0||(DAILY&&DAILY.rule==='goldRush')||Math.random()<.15;if(!g){if(!S.nextGold&&S.goldLeft>0)S.goldLeft--;S.nextGold=false;}S.marbles.push({x,y,vx:(Math.random()-.5)*60,vy:20,gold,hold:SPD().hold,age:0});S.made++;}
 function stepMarbles(list,dt,onHole,onLost,onPart){
   const sp=SPD(),n=6,h=dt/n,g=(TR==='heavy'?G*1.35:G)*sp.g,wind=((TR==='windL'?-150:TR==='windR'?150:0)+GUST)*sp.g;
   for(let it=0;it<n;it++)for(const m of list){

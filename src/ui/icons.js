@@ -6,6 +6,6 @@ function iconify(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TE
   for(const n of L){const f=document.createDocumentFragment();for(const t of n.data.split(ICON_RE)){if(!t)continue;const k=ICONS[t];if(!k){f.append(t);continue;}
       const i=document.createElement('i');i.className='ic'+(k.startsWith('boss')?' icB':'');i.style.backgroundImage='url('+artUrl(k)+')';i.textContent=t;f.append(i);}
     n.replaceWith(f);}}
-for(const id of ['hub','nav','shop','pets','pick','ed','over','coach']){const el=$(id);iconify(el);new MutationObserver(()=>iconify(el)).observe(el,{childList:true,subtree:true,characterData:true});}
+for(const id of ['hub','nav','shop','pets','badges','pick','ed','over','coach']){const el=$(id);iconify(el);new MutationObserver(()=>iconify(el)).observe(el,{childList:true,subtree:true,characterData:true});}
 // 洞口、零件的小圖（商店、工坊用）
 const artImg=(t,cls)=>'<img class="'+cls+'" alt="" src="'+artUrl((HT[t]?'hole_':'part_')+(HOLE_ART[t]||t))+'">';

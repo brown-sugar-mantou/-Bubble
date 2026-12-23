@@ -32,7 +32,6 @@ function renderHub(){const h0=HARD;$('tSpd').textContent='彈珠速度：'+SPD()
 // 底部選單：地圖和商店共用
 function renderNav(){$('nWork').src=artUrl('part_bumper');$('nPetImg').src=petArt(petNow()||'cat');const at={shop:'hShop',pets:'nPets',badges:'nBadges'}[curPanel]||'nMap';for(const b of document.querySelectorAll('#nav button'))b.classList.toggle('on',b.id===at);
   const w=$('hWork');w.disabled=!has('workshop');w.querySelector('small').textContent=has('workshop')?'':'⭐ 2';}
-function soon(t){showOver(t,'下一階段開放。',[['知道了',hideOver]]);}
 $('hScroll').addEventListener('scroll',mapTitle,{passive:true});
 // 電腦：滑鼠按住拖曳也能捲（手機本來就可以）；拖過就不算點到關卡
 function dragScroll(el){let d=null,moved=false;
@@ -40,4 +39,4 @@ function dragScroll(el){let d=null,moved=false;
   addEventListener('pointermove',e=>{if(!d)return;if(!(e.buttons&1)){d=null;return;}const v=e.clientY-d.y;if(Math.abs(v)>6)moved=true;if(moved)el.scrollTop=d.s-v/sc;});
   addEventListener('pointerup',()=>{d=null;});el.addEventListener('dragstart',e=>e.preventDefault());
   el.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false;}},true);}
-for(const id of ['hScroll','sList','pBox'])dragScroll($(id));
+for(const id of ['hScroll','sList','pBox','bList'])dragScroll($(id));

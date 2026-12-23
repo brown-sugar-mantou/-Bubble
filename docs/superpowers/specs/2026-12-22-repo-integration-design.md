@@ -187,6 +187,8 @@
 
 - 徽章不計入目標分數的校正（它是玩家額外變強的方式）。
 
+**已完成（2026-12-23）**：在底部選單的「徽章」頁買和裝（不放商店）。價格照模擬測到的效果排：連擊淘金 1,500、神射手反彈 2,000、雪崩 3,000、煙火 3,500、夥伴應援 4,500、滿載彈藥 6,000。單顆最多讓過關率 +4 點左右，雪崩＋煙火＋滿載彈藥約 +5 點（`node tests/balance_pets.js 3,5,8 60 badges`）。圖是用現有 3D 零件算的琺瑯別針（`docs/art/ui3d/render_badges.html`），舊的平面徽章圖已刪。
+
 ### 7.3 音效
 
 `audio.js` 原樣留下，接上原型的事件：射擊→`playShoot`、交換→`playSwap`、黏住→`playStick`、消除→`playPop(連擊, 顆數)`、彈珠撞釘子→`playBounce`、彈簧墊→`playBumper`、落洞→`playBucket`、Boss 砲擊→`playCannon`、炸彈→`playBomb`、打倒 Boss／3 星→`playJackpot`。設定裡可以關音效、關音樂。

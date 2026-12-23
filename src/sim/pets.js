@@ -11,7 +11,7 @@ const petOpen=id=>!!(P.bossKills||{})[petStage(id)];
 // 現在帶的寵物；沒選過就帶第一隻已解鎖的
 const petNow=()=>P.pet&&petOpen(P.pet)?P.pet:PET_ORDER.find(petOpen)||null;
 const petReady=()=>!!S.pet&&S.state==='play'&&S.petUses<PET_MAX&&S.charge>=PET_FULL;
-function petCharge(n){if(!S.pet||S.petUses>=PET_MAX)return;S.charge=Math.min(PET_FULL,S.charge+n*(2+Math.max(0,S.combo-1))*PETS[S.pet].rate);}
+function petCharge(n){if(!S.pet||S.petUses>=PET_MAX)return;S.charge=Math.min(PET_FULL,S.charge+n*(2+Math.max(0,S.combo-1))*PETS[S.pet].rate*(hasBadge('cheer')?1.45:1));}
 function petUlt(){
   if(!petReady()||S.paused)return false;
   S.charge=0;S.petUses++;S.petCast=1;S.banner=null;

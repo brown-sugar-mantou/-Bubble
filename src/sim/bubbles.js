@@ -8,12 +8,14 @@ function newGame(){
      cur:null,queue:[],bombNext:false,shot:null,marbles:[],pops:[],fx:[],proj:[],spawnQ:[],fired:0,state:'play',made:0,landed:0,lost:0,top:bs?TOP+78:TOP,boss:null};
   if(bs){const b=bossDef(stage);S.boss=Object.assign(b,{max:b.hp,x:180,y:TOP+38,dir:1,t:b.every,guardT:0,gustT:0,flash:0,last:'',phase:'top',diveT:b.diveEvery*0.7,act:null,tx:0,ty:0,downT:0,roamT:0,hole:null});}
   for(let r=0;r<(bs?4:d.rows);r++)fillRow(r,COLORS);
+  S.badges=SIM?SIM.badges:badgesOn();S.bonusCoins=0;S.sparked=false;
   S.pet=SIM?SIM.pet:petNow();S.charge=0;S.petUses=0;S.goldLeft=0;
   S.combo=0;placeSpecials(); // 救援關多一個要求，分數目標打 85 折
   S.cur=pick();S.queue=[pick(),pick(),pick()];mode='play';S.trait=tr;
   if(tr!=='none')S.banner={t:0,txt:TRAITS[tr].icon+' '+TRAITS[tr].name,sub:TRAITS[tr].desc};
   if(DAILY){const R=DAILY_RULES[DAILY.rule];S.target=Math.round(targetOf(DAILY.ref)/50)*50;if(DAILY.rule==='double')S.shots=15;if(DAILY.rule==='goldRush')S.shots=16;
     S.banner={t:0,txt:R.name,sub:R.desc};}
+  if(hasBadge('ammo'))S.shots+=2;
   {const g=GIM_CH[chapterOf(stage)];if(g&&stage%10===1&&!HARD&&!DAILY&&!bs)S.banner={t:0,txt:GIM_INFO[g][0],sub:GIM_INFO[g][1]};}
   if(stage===11&&!HARD&&!DAILY)S.banner={t:0,txt:'🪨 新機關：石頭泡泡',sub:'打不破！消掉它上面的泡泡，讓它掉下去'};
   if(bs)S.banner={t:0,txt:S.boss.name,sub:'射穿泡泡打它；彈珠落洞會發射砲彈！'};
@@ -67,7 +69,7 @@ function stepShot(dt){
   const s=S.shot;if(!s)return;
   for(let i=0;i<4;i++){
     s.x+=s.vx*dt/4;s.y+=s.vy*dt/4;
-    if(s.x<R+2){s.x=R+2;s.vx=-s.vx;} if(s.x>W-R-2){s.x=W-R-2;s.vx=-s.vx;}
+    if(s.x<R+2){s.x=R+2;s.vx=-s.vx;s.wall=1;} if(s.x>W-R-2){s.x=W-R-2;s.vx=-s.vx;s.wall=1;}
     if(s.y<=S.top+R){if(S.boss&&S.boss.phase==='top'&&Math.abs(s.x-S.boss.x)<46)return bossHit(s);return land(s);}
     for(const [k,] of S.grid){const p=xyk(k);if((p.x-s.x)**2+(p.y-s.y)**2<(D*0.86)**2)return land(s);}
   }
@@ -115,7 +117,7 @@ function land(s){
     if(m==='chain'||m==='fog'){S.grid.set(kk,colorOf(v));S.fx.push({x:xyk(kk).x,y:xyk(kk).y,t:0,txt:m==='chain'?'解鎖':'現形',col:'#fff7d6'});}}}
   const hit=removed.length>0||thawed>0;
   if(hit){S.combo=(S.combo||0)+1;}else S.combo=0;
-  if(removed.length)popOut(removed);
+  if(removed.length)popOut(removed,{gold:!!s.wall&&hasBadge('wall')});
   if(hit)S.missStreak=0;
   else S.missStreak++; // 失誤格已移除：射空只會中斷連擊
   tickGimmicks();
@@ -124,7 +126,7 @@ function land(s){
 // 泡泡快沒了就補兩排
 function refill(){if(S.grid.size<=12&&(maxRow()<0||cellXY(maxRow(),0).y+ROWH*2+R<DEAD)){addRow();addRow();}}
 // 泡泡消掉之後：沒支撐的一起掉、算分、換彈珠。ult＝寵物大招（不充能、不重複給連擊獎勵），crabs＝被大招直接救到的螃蟹
-function popOut(removed,{ult=false,crabs=0}={}){
+function popOut(removed,{ult=false,crabs=0,gold=false}={}){
   const mult=1+0.1*Math.min(10,Math.max(0,S.combo-1));
   const fall=floating();crabs+=fall.filter(k=>S.grid.get(k)==='crab').length;fall.forEach(k=>popAt(k,true));
   if(crabs){S.rescued=(S.rescued||0)+crabs;S.score+=500*crabs;S.fx.push({x:180,y:260,t:0,txt:'🦀 救出 '+S.rescued+'／'+S.crabNeed+'！+'+500*crabs,col:'#ffe27a'});}
@@ -134,8 +136,11 @@ function popOut(removed,{ult=false,crabs=0}={}){
   const cx=all.reduce((a,k)=>a+xyk(k).x,0)/all.length,cy=all.reduce((a,k)=>a+xyk(k).y,0)/all.length;
   S.carry+=all.length;let m=Math.floor(S.carry/3)*(DAILY&&DAILY.rule==='double'?2:1);S.carry%=3;
   if(!ult&&S.combo>=5&&S.combo%5===0){m++;S.fx.push({x:cx,y:cy-30,t:0,txt:'🔥 連擊 '+S.combo+'！+1 彈珠',col:'#ffb347'});}
-  for(let i=0;i<m;i++)S.spawnQ.push({t:i*SPD().gap,x:cx+(Math.random()-.5)*30,y:cy});
-  if(m)S.fx.push({x:cx,y:cy-10,t:0,txt:'彈珠 ×'+m,col:'#fff7d6'});
+  if(fall.length>=6&&hasBadge('slide')){m++;S.fx.push({x:cx,y:cy+22,t:0,txt:'雪崩 +1 彈珠',col:'#d6f5ff'});}
+  if(!ult&&S.combo>=3&&hasBadge('gold')){S.bonusCoins+=5;S.fx.push({x:cx,y:cy+44,t:0,txt:'+5 金幣',col:'#ffd36b'});}
+  if(!ult&&S.combo===5&&!S.sparked&&hasBadge('spark')){S.sparked=true;S.bombNext=true;S.fx.push({x:180,y:DEAD+40,t:0,txt:'煙火！下一發炸彈',col:'#ffb347'});}
+  for(let i=0;i<m;i++)S.spawnQ.push({gold,t:i*SPD().gap,x:cx+(Math.random()-.5)*30,y:cy});
+  if(m)S.fx.push({x:cx,y:cy-10,t:0,txt:(gold?'金彈珠 ×':'彈珠 ×')+m,col:'#fff7d6'});
   if(!ult)petCharge(all.length);
 }
 // 每射一發：變色、倒數、增生

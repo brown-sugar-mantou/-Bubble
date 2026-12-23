@@ -6,7 +6,7 @@ function finish(){
   const before=totalStars(),[t,p]=S.endMsg;
   const B=S.boss,firstKill=B&&S.win&&!DAILY&&!(P.bossKills||{})[stage];
   const BL=B?bossStarLines():null,st=!S.win?0:B?1+(S.score>=BL[0]?1:0)+(S.score>=BL[1]?1:0):starsFor(S.score,S.target);
-  const DY=!!DAILY,dFirst=DY&&S.win&&P.daily.done!==DAILY.key,AB=stage>100,replay=DY?!dFirst:AB?stage<=P.abyss.best:HARD?(P.hstars[stage]||0)>0:(P.stars[stage]||0)>0,coins=DY?(dFirst?Math.floor(S.score/10):0):Math.floor(S.score/10*(replay?0.5:1))+(firstKill?200+B.c*50:0);
+  const DY=!!DAILY,dFirst=DY&&S.win&&P.daily.done!==DAILY.key,AB=stage>100,replay=DY?!dFirst:AB?stage<=P.abyss.best:HARD?(P.hstars[stage]||0)>0:(P.stars[stage]||0)>0,coins=DY?(dFirst?Math.floor(S.score/10):0):Math.floor(S.score/10*(replay?0.5:1))+(firstKill?200+B.c*50:0)+(DY&&!dFirst?0:Math.floor((S.bonusCoins||0)*(replay?0.5:1)));
   if(firstKill){P.bossKills=P.bossKills||{};P.bossKills[stage]=1;}
   let abTxt='';const totalH=()=>Object.values(P.hstars).reduce((a,b)=>a+b,0);
   if(AB){if(S.win){if(stage>P.abyss.best)P.abyss.best=stage;if(isBoss(stage))P.abyss.cp=stage+1;if(firstKill){P.pearls+=3;abTxt='<div class="unl">🦪 珍珠 +3・等級上限 +1</div>';}}}

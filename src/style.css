@@ -67,8 +67,8 @@ button.wide{width:100%;margin-bottom:8px}
 .side .slot{margin:0 auto;width:54px;height:54px}
 .side b,.side small{display:block;font-size:12px;font-weight:500;line-height:1.25;text-shadow:0 1px 2px #000,0 0 4px #000}
 .side small{color:#ffe3a3;font-size:11px;white-space:nowrap}
-.side:disabled,#nav button:disabled,#nav .soon{color:#d9d4c8;text-shadow:0 1px 2px #000}
-.side:disabled .slot,#nav button:disabled .slot,#nav .soon .slot{filter:grayscale(.85) brightness(.75)}
+.side:disabled,#nav button:disabled{color:#d9d4c8;text-shadow:0 1px 2px #000}
+.side:disabled .slot,#nav button:disabled .slot{filter:grayscale(.85) brightness(.75)}
 #hDaily{right:2px;top:140px}#hAbyss{right:2px;top:234px}#hHard{left:2px;top:140px}
 .node{position:absolute;width:56px;height:61px;margin:-33px 0 0 -28px;background:url(../assets/sliced/ui/kit/nOpen.webp) center/100% 100%!important;color:var(--lt)}
 .node>b{position:absolute;left:0;right:0;top:0;height:73%;display:flex;align-items:center;justify-content:center;font:600 21px/1 Fredoka;text-shadow:0 -1px 0 #0008,0 1px 1px #fff4} /* 圓面中心在按鈕圖的 36.7% 高，不是正中間 */
@@ -110,7 +110,7 @@ button.wide{width:100%;margin-bottom:8px}
 #sList .info .muted{font-size:12.5px;line-height:1.3;display:block}
 .sec2{text-align:center;font-size:18px;margin:14px 0 2px}
 /* 寵物頁 */
-#pets{background:#2b160b url(../assets/sliced/ui/kit/bar.webp) center/900px 185%;padding:14px 10px 0}
+#pets,#badges{background:#2b160b url(../assets/sliced/ui/kit/bar.webp) center/900px 185%;padding:14px 10px 0}
 #petList{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;height:calc(100% - 156px);grid-auto-rows:minmax(0,290px)}
 .pet{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 8px 6px;border-radius:18px;background:linear-gradient(#f3e8cf,#dfc99e);box-shadow:inset 0 0 0 2px #a5804f,inset 0 2px 8px #fff8,0 5px 9px #0008;color:var(--ink);overflow:hidden}
 .pet.on{box-shadow:inset 0 0 0 4px var(--gold),0 5px 9px #0008}
@@ -134,6 +134,15 @@ button.wide{width:100%;margin-bottom:8px}
 @keyframes petCut{0%{opacity:0;transform:translateX(-90px)}18%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateX(50px)}}
 @media (prefers-reduced-motion:reduce){#petBtn.rdy{animation:none}}
 .newPet{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:4px 8px;text-align:left;font-size:13px;line-height:1.4}.newPet img{width:78px;height:78px;object-fit:contain}.newPet b{display:block;font-weight:500;font-size:16px}.newPet button{grid-column:1/3}
+/* 徽章頁 */
+#badges .bar{margin:4px 0 0}#badges .chip{min-width:110px;font-size:14px}
+#bSlots{display:flex;justify-content:center;gap:14px;margin:10px 0 8px}#bSlots button{width:96px;text-align:center;color:var(--lt);font-size:13px}
+#bSlots img,#bSlots .cup{display:block;width:82px;height:82px;margin:0 auto 4px}#bSlots img{filter:drop-shadow(0 5px 5px #0009)}
+#bSlots .cup{border-radius:50%;background:radial-gradient(circle,#1a0c05 55%,#3a2010);box-shadow:inset 0 5px 10px #000c,0 0 0 3px #8a5a24,0 1px 0 4px #d9a44166}#bSlots b{font-weight:500}#bSlots .empty b{color:#cbb48c}
+#bList{height:calc(100% - 322px);overflow-y:auto;touch-action:pan-y;scrollbar-width:none;border-radius:14px;padding:2px}
+#bList .row{display:flex;align-items:center;gap:9px;padding:4px 8px;margin-bottom:5px;border-radius:15px;background:linear-gradient(#f3e8cf,#dfc99e);box-shadow:inset 0 0 0 2px #a5804f,0 3px 5px #0007;color:var(--ink)}#bList .row.on{box-shadow:inset 0 0 0 3px var(--gold),0 3px 5px #0007}
+#bList img{width:50px;height:50px}#bList .row div{flex:1}#bList b{display:block;font-weight:500;font-size:16px}#bList span{display:block;font-size:12.5px;line-height:1.3;color:var(--soft)}
+#bList button{width:88px;flex:none;font-size:14px;min-height:40px;padding:5px 2px 8px;border-image-width:0 17px;white-space:nowrap}
 /* 關卡視窗 */
 .goal{display:flex;justify-content:center;align-items:flex-end;gap:12px;text-align:center;font-size:14px;color:var(--soft)}
 .goal img{display:block;width:52px;margin:0 auto 2px;filter:drop-shadow(0 3px 2px #5a381866)}.goal div:nth-child(2) img{width:64px}

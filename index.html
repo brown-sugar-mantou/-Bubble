@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="assets/sliced/bubbles/bubble_rainbow.png?v=527a4bb3">
 <link rel="apple-touch-icon" href="assets/sliced/bubbles/bubble_rainbow.png?v=527a4bb3">
 <link rel="manifest" href="manifest.webmanifest?v=c120f5ab">
-<link rel="stylesheet" href="src/style.css?v=09ab42d1">
+<link rel="stylesheet" href="src/style.css?v=a26bf406">
 </head>
 <body>
 <div id="wrap"><canvas id="cv"></canvas></div>
@@ -42,13 +42,15 @@
   </div>
   <!-- 寵物 -->
   <div id="pets" class="panel full"><div class="plaque">寵物</div><div id="petList"></div></div>
+  <!-- 徽章 -->
+  <div id="badges" class="panel full"><div class="plaque">徽章</div><div class="bar"><span class="chip" id="bCoins"></span><span class="chip" id="bStars"></span></div><div id="bSlots"></div><div id="bList"></div></div>
   <!-- 底部選單 -->
   <div id="nav">
     <button class="bare" id="hShop"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_coin.webp"></span><b>商店</b></button>
     <button class="bare" id="hWork"><span class="slot"><img alt="" id="nWork" src="assets/sliced/retro/part_bumper.webp"></span><b>工坊</b><small></small></button>
     <button class="bare" id="nMap"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_map.webp"></span><b>地圖</b></button>
     <button class="bare" id="nPets"><span class="slot"><img alt="" id="nPetImg" src="assets/sliced/pets/pet_cat_idle.webp"></span><b>寵物</b></button>
-    <button class="bare soon" id="nBadges"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_star_gold.webp"></span><b>徽章</b></button>
+    <button class="bare" id="nBadges"><span class="slot"><img alt="" src="assets/sliced/ui/badges/badge_ammo.webp"></span><b>徽章</b></button>
   </div>
   <!-- 選機台（疊在地圖上） -->
   <div id="pick" class="panel full pop"><div class="frame"><div class="plaque" id="pTitle"></div><button class="bare close" id="pBack" aria-label="關閉"></button><div class="body" id="pBox"><div id="pList"></div></div></div></div>
@@ -89,25 +91,27 @@
 <div id="fairy"><img class="fp" alt="" src="assets/sliced/ui/icons/fairy_point.webp"><img class="fc" alt="" src="assets/sliced/ui/icons/fairy_cheer.webp"></div>
 <div id="over"><div class="box"><h2 class="plaque" id="ovT"></h2><div id="ovS" class="stars"></div><p id="ovP"></p><div id="ovU"></div><div id="ovBtns"></div></div></div>
 <script src="src/core/const.js?v=4de078e7"></script>
-<script src="src/rules/catalog.js?v=2576a54d"></script>
+<script src="src/rules/catalog.js?v=03a0fad9"></script>
 <script src="src/rules/stages.js?v=43d7a2cf"></script>
 <script src="src/rules/endgame.js?v=72c47253"></script>
-<script src="src/save.js?v=e957951f"></script>
-<script src="src/sim/marbles.js?v=dd85b81e"></script>
-<script src="src/sim/bubbles.js?v=f9c69c74"></script>
-<script src="src/sim/pets.js?v=4f77acaa"></script>
+<script src="src/rules/badges.js?v=9597a9e6"></script>
+<script src="src/save.js?v=1e0dd4ca"></script>
+<script src="src/sim/marbles.js?v=065781c8"></script>
+<script src="src/sim/bubbles.js?v=72b621f6"></script>
+<script src="src/sim/pets.js?v=48bd63ac"></script>
 <script src="src/sim/boss.js?v=1a388973"></script>
 <script src="src/sim/blueprint.js?v=b6a002e8"></script>
-<script src="src/sim/run.js?v=95c353be"></script>
+<script src="src/sim/run.js?v=1f5ae381"></script>
 <script src="src/render/draw.js?v=bbb14f9c"></script>
-<script src="src/ui/icons.js?v=ad9e30b0"></script>
+<script src="src/ui/icons.js?v=405488fc"></script>
 <script src="src/ui/workshop.js?v=bd879825"></script>
-<script src="src/ui/result.js?v=e80a3c95"></script>
-<script src="src/ui/map.js?v=c37f6540"></script>
-<script src="src/ui/panels.js?v=5982db36"></script>
+<script src="src/ui/result.js?v=8020b4d6"></script>
+<script src="src/ui/map.js?v=3c8d15dc"></script>
+<script src="src/ui/panels.js?v=7c8b8896"></script>
+<script src="src/ui/badges.js?v=f7207448"></script>
 <script src="src/ui/pets.js?v=b1b87046"></script>
 <script src="src/ui/tutorial.js?v=09807dba"></script>
-<script src="src/main.js?v=36f86eb4"></script>
+<script src="src/main.js?v=cb407b47"></script>
 <script src="src/cloud.js?v=b671e731"></script>
 <script src="src/auth.js?v=badf141f"></script>
 </body>

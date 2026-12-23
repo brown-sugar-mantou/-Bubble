@@ -2,7 +2,7 @@
 let SIM=null;
 function tick(dt){
   if(S.paused)return;
-  if(S.spawnQ&&S.spawnQ.length){S.spawnQ.forEach(q=>q.t-=dt);const due=S.spawnQ.filter(q=>q.t<=0);S.spawnQ=S.spawnQ.filter(q=>q.t>0);if(mode==='play')due.forEach(q=>spawnMarble(q.x,q.y));}
+  if(S.spawnQ&&S.spawnQ.length){S.spawnQ.forEach(q=>q.t-=dt);const due=S.spawnQ.filter(q=>q.t<=0);S.spawnQ=S.spawnQ.filter(q=>q.t>0);if(mode==='play')due.forEach(q=>spawnMarble(q.x,q.y,q.gold));}
   if(mode==='edit'&&E)stepEdit(dt);
   else if(S.state==='play'||S.state==='ending'){stepShot(dt);stepMarbles(S.marbles,dt,scoreHole,lostMarble,partScore);}
   S.pops.forEach(p=>{p.t+=dt;if(p.fall){p.vy+=G*dt;p.y+=p.vy*dt;}});S.pops=S.pops.filter(p=>p.t<0.8);
@@ -28,7 +28,7 @@ function botAim(){
 function simRun(n,build,o){o=o||{};
   const saveP=P,saveStage=stage,saveMode=mode;P=JSON.parse(JSON.stringify(P));P.lv=build.lv||{};P.bossKills={};for(let i=1;i<=(build.kills||0);i++)P.bossKills[i*10]=1;
   P.bps=[{holes:build.holes,pegs:build.pegs||clone(P.bps[0].pegs),parts:(build.parts||[]).map((q,i)=>Object.assign({a:0},q)),last:0}];
-  HARD=!!o.hard;SIM={done:false,jit:o.jit==null?24:o.jit,cool:o.cool||1.8,pet:o.pet||null};stage=n;curBp=0;newGame();if(o.noTarget)S.target=Infinity;if(o.bossInf&&S.boss){S.boss.hp=1e6;S.boss.max=1e6;}S.banner=null;
+  HARD=!!o.hard;SIM={done:false,jit:o.jit==null?24:o.jit,cool:o.cool||1.8,pet:o.pet||null,badges:o.badges||[]};stage=n;curBp=0;newGame();if(o.noTarget)S.target=Infinity;if(o.bossInf&&S.boss){S.boss.hp=1e6;S.boss.max=1e6;}S.banner=null;
   let g=0,cool=0;while(!SIM.done&&g++<30000){if(o.pet)petUlt();if(S.state==='play'&&!S.shot&&S.shots>0&&(cool-=1/60)<=0){botAim();fire();cool=SIM.cool;}tick(1/60);}
-  const r={maxY:Math.round(Math.max(0,...[...S.grid.keys()].map(k=>xyk(k).y))),grid:S.grid.size,score:S.score,target:S.target,win:S.win,rescued:S.rescued,need:S.crabNeed,made:S.made,landed:S.landed,lost:S.lost,shots:S.shots,time:Math.round(S.time),hp:S.boss?S.boss.hp:null,fired:S.fired,ults:S.petUses,bl:S.boss?bossStarLines():null};
+  const r={maxY:Math.round(Math.max(0,...[...S.grid.keys()].map(k=>xyk(k).y))),grid:S.grid.size,score:S.score,target:S.target,win:S.win,rescued:S.rescued,need:S.crabNeed,made:S.made,landed:S.landed,lost:S.lost,shots:S.shots,time:Math.round(S.time),hp:S.boss?S.boss.hp:null,fired:S.fired,ults:S.petUses,coins:S.bonusCoins,bl:S.boss?bossStarLines():null};
   SIM=null;HARD=false;P=saveP;stage=saveStage;mode=saveMode;idleBoard();applyLayout(P.bps[curBp],'none');return r;}

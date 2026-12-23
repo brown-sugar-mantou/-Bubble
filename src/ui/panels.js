@@ -5,13 +5,14 @@ function fixBp(k,n){const conds=stageConds(n),nb=autoFix(P.bps[k],conds),ok=cond
 function condsHtml(bp,conds){return conds.map(c=>{const r=checkCond(bp,c);return '<span class="'+(r.ok?'good':'bad')+'">'+(r.ok?'✅':'❌')+' '+r.txt+'</span>';}).join('<br>');}
 // ===== 介面面板 =====
 let curPanel=null;
-const PANELS=['home','hub','shop','pets','pick','set','ed'];
+const PANELS=['home','hub','shop','pets','badges','pick','set','ed'];
 // 選機台和設定是疊在地圖上的小視窗，地圖留在後面
 function showPanel(id){if(skin!==P.skin)setSkin(P.skin);const pop=id==='pick'||id==='set',fresh=$('hub').style.display!=='block';curPanel=id;for(const p of PANELS)$(p).style.display=p===id||(p==='hub'&&pop)?'block':'none';
-  $('nav').style.display=id==='hub'||id==='shop'||id==='pets'||pop?'flex':'none';
+  $('nav').style.display=id==='hub'||id==='shop'||id==='pets'||id==='badges'||pop?'flex':'none';
   if(id!=='ed'){mode='menu';E=null;idleBoard();applyLayout(P.bps[0]);}
   if(id==='hub'){HARD=false;DAILY=null;}
   if(id==='hub'||pop){renderHub();if(id==='hub'||fresh)mapScroll(id==='pick'&&!DAILY&&pickN<=MAX_STAGE?pickN:curStage(hubHard));}
+  if(id==='badges'){renderBadges();renderNav();}
   if(id==='pets'){renderPets();renderNav();}
   if(id==='shop'){shopTab='part';renderShop();renderNav();$('sBody').scrollTop=0;}}
 function hidePanels(){curPanel=null;for(const p of PANELS)$(p).style.display='none';$('nav').style.display='none';}
