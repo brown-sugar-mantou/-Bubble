@@ -1,5 +1,5 @@
 // 介面上的小圖示：文字照舊寫 🪙 ★ 🔒，顯示時換成美術圖（文字還在，只是看不到）
-const ICONS={'🪙':'icon_coin','🦪':'icon_pearl','⭐':'icon_star_on','★':'icon_star_on','☆':'icon_star_off','🌟':'icon_star_gold','🔒':'icon_lock','✅':'icon_check','❌':'icon_cross','🔥':'icon_flame','🌬':'icon_wind','🕳':'hole_p100','🔹':'hole_p100','✨':'peg_shell','💰':'hole_p300','🪨':'bubble_stone','🗿':'bubble_stone','🌸':'part_bumper','🚫':'hole_ammo','✌️':'ball_soda'};
+const ICONS={'🪙':'icon_coin','🦪':'icon_pearl','⭐':'icon_star_on','★':'icon_star_on','☆':'icon_star_off','🌟':'icon_star_gold','🔒':'icon_lock','✅':'icon_check','❌':'icon_cross','🔥':'icon_flame','🌬':'icon_wind','🕳':'hole_p100','🔹':'hole_p100','✨':'peg_shell','💰':'hole_p300','🪨':'bubble_stone','🗿':'bubble_stone','🌸':'part_bumper','🚫':'hole_ammo','✌️':'ball_soda','🏮':'goal_lantern_on','🎯':'goal_bingo','🍡':'goal_candy','🐟':'goal_fish','🗝':'goal_key'};
 BOSSES.forEach((b,i)=>ICONS[b[1]]=BOSS_ART[i]);
 const ICON_RE=new RegExp('('+Object.keys(ICONS).join('|')+')','u');
 function iconify(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];for(let n;(n=w.nextNode());)if(ICON_RE.test(n.data)&&!n.parentElement.closest('.ic,select,style,script'))L.push(n);

@@ -63,4 +63,4 @@ function projStep(dt){
   for(const pj of S.proj){pj.t+=dt/0.5;if(pj.t>=1&&!pj.done){pj.done=true;if(B)bossDamage(pj.dmg,B.x,B.y-20,'砲擊');}}
   S.proj=S.proj.filter(pj=>!pj.done);
 }
-function lostMarble(m){S.lost++;S.fx.push({x:m.x,y:H-24,t:0,txt:'漏球',col:'#ffd0c0'});}
+function lostMarble(m){S.lost++;S.fx.push({x:m.x,y:H-24,t:0,txt:'漏球',col:'#ffd0c0'});if(S.goal)goalLost(m);}

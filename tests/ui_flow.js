@@ -43,6 +43,18 @@ run([
    await pg.keyboard.press('Escape');assert.equal(await G(pg,()=>window.__proto.S.paused),false,'再按一次要能繼續');
    await G(pg,()=>window.__proto._shootAt(window.__proto.TUT.spot.x,window.__proto.TUT.spot.y));
    await pg.waitForFunction(()=>window.__proto.TUT.i===1);}],
+ ['特別關：準備頁、玩、計分牌、暫停、結算、地圖',SMALL,async pg=>{await enter(pg);await G(pg,()=>{for(let i=1;i<=100;i++)P.stars[i]=2;for(let i=10;i<100;i+=10)(P.bossKills=P.bossKills||{})[i]=1;delete P.stars[8];window.ERR=[];addEventListener('error',e=>ERR.push(e.message));});
+   for(const [n,name,line] of [[4,'點燈籠','全亮'],[8,'賓果','6 條'],[14,'糖葫蘆','4 串'],[24,'撈金魚','24 隻'],[34,'找鑰匙','3 把']]){await G(pg,n=>{hideOver();chooseBp(n);},n);const t=await pg.innerText('#pick');assert.ok(t.includes(name)&&t.includes(line),n+t);
+     const b=await pg.locator('#pGo').boundingBox(),v=pg.viewportSize();assert.ok(b.y+b.height<=v.height,n+' 開始鍵要看得到');await pg.click('#pGo');
+     for(let k=0;k<3;k++){await G(pg,()=>window.__proto._shoot());await pg.waitForTimeout(450);}assert.equal(await G(pg,()=>S.goal.id),await G(pg,n=>GOAL_AT[n],n));
+     await pg.click('#pauseBtn');assert.ok((await pg.innerText('#over')).includes(name));await pg.click('#ovBtns button:has-text("繼續")');}
+   // 沒做到一顆星：可以直接重來；做滿三顆星：馬上過關
+   await G(pg,()=>{S.goal.n=0;S.shots=0;S.marbles=[];S.spawnQ=[];S.shot=null;});await pg.waitForSelector('#over',{state:'visible'});assert.ok((await pg.innerText('#over')).includes('還差 1 把'));
+   await pg.click('#ovBtns button:has-text("再試一次")');assert.deepEqual(await G(pg,()=>[mode,stage]),['play',34]);
+   const last=await G(pg,()=>P.bps[0].last);await G(pg,()=>{hideOver();startStage(8);for(const i of [0,1,2,3,4,5])scoreHole(HOLES[i],{gold:false});for(const i of [6,7,8])scoreHole(HOLES[i],{gold:false});});await pg.waitForSelector('#over',{state:'visible'});
+   assert.equal(await G(pg,()=>P.stars[8]),3);assert.match(await pg.innerText('#over'),/賓果 8 條/);assert.equal(await G(pg,()=>P.bps[0].last),last,'固定機台的分數不算進玩家的藍圖');
+   await G(pg,()=>{hideOver();startStage(3);S.score=9999;S.shots=0;});await pg.waitForSelector('#over',{state:'visible'});await pg.click('#ovBtns button:has-text("下一關")');assert.match(await pg.textContent('#pTitle'),/第 4 關/,'特別關先看說明');
+   await hub(pg);assert.equal(await G(pg,()=>[...document.querySelectorAll('#hStages > .node')].filter((b,i)=>GOAL_AT[i+1]&&b.querySelector('em .ic')).length),20);assert.deepEqual(await G(pg,()=>ERR),[]);}],
  ['一般關結算',SMALL,async pg=>{await enter(pg);await G(pg,()=>window.__proto._start(12));await finish(pg,1.8);
    assert.equal(await pg.textContent('#ovT'),'第 12 關過關！');assert.equal(await pg.textContent('#ovS'),'★★☆');
    await pg.click('#ovBtns button:has-text("地圖")');assert.equal(await pg.isVisible('#hub'),true);

@@ -18,6 +18,7 @@ const FXE={
   boom:(x,y)=>{puff(x,y,7,['#ffb347','#5a4a40','#ffe08a'],230);quake(8);},
   cannon:(x,y)=>{puff(x,y,8,['#ffdf8a','#ff9f4a'],180);quake(4);},bossHit:(x,y)=>{puff(x,y,6,DUST.any,150);quake(2.5);},
   bossDown:(x,y)=>{for(const c of [DUST.gold,DUST.red,DUST.blue])puff(x,y,16,c,320,{up:120,d:1.1,r:4.5,g:520,star:1});quake(11);},
+  goal:(x,y,id)=>id==='lantern'?puff(x,y,4,DUST.gold,90,{g:-60,d:.4,r:2}):id==='fish'?puff(x,y,9,['#bfe9ff','#fff','#ffb27a'],150,{up:90,d:.6}):puff(x,y,16,DUST.gold,210,{up:110,d:.9,r:4,star:1}),cell:(x,y)=>puff(x,y-4,6,DUST.gold,110,{up:50,star:1}),keyOut:(x,y)=>puff(x,y,8,DUST.gold,140,{star:1}),
   crab:()=>puff(180,250,14,DUST.gold,220,{up:80,star:1}),clear:()=>{for(const x of [90,180,270])puff(x,200,12,DUST.gold,220,{d:.9,star:1});},
   win:()=>{for(const x of [60,180,300])puff(x,330,12,DUST[COLORS[x/120|0]],300,{up:260,d:1.3,g:480,r:4});},ult:()=>quake(3)};
 ON_EV=(n,...a)=>{if(FXE[n])FXE[n](...a);AUDIO.play(n,...a);};

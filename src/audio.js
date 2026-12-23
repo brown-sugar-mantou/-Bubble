@@ -26,6 +26,7 @@ const AUDIO=(()=>{
     boom:(x,y,i)=>v('boom',.46,1.1-i*.1,i*.08,x),bomb:x=>v('boom',.56,jit(.06),0,x),cannon:x=>{if(gap('cannon',.06))v('boom',.36,1.3,0,x);},
     bossHit:x=>{if(gap('bh',.06))v('thump',.46,jit(),0,x);},guard:x=>v('ice',.3,.75,0,x),bossWarn:()=>v('warn',.4),bossDive:x=>v('dive',.32,1,0,x),
     bossDown:x=>{v('boom',.56,.85,0,x);v('win',.36,1,.15);},crab:()=>v('crab',.28),petReady:()=>v('ready',.3),ult:()=>v('ult',.42),
+    goal:(x,y,id)=>{const r=climb();if(id==='lantern')v('ice',.17,.9+r*.05,0,x);else if(id==='fish'){v('pop2',.3,1.25,0,x);note(r,.3,.04,x);}else{[3,5,8].forEach((n,i)=>note(n,.34,i*.08,x));v('coin',.24,1,.1,x);}},cell:x=>v('ready',.18,1.15,.05,x),keyOut:x=>{v('ice',.26,1.2,0,x);note(8,.26,.05,x);},
     row:()=>v('wood',.26,.75),clear:()=>[0,3,5].forEach((n,i)=>note(n,.34,i*.07)),
     win:()=>{v('win',.44);v('coin',.24,1,.5);},lose:()=>v('lose',.34),star:i=>note([3,5,8][i],.42),click:()=>v('click',.22),buy:()=>v('cash',.4)};
   // 音樂：前後各多留 .5 秒，中間一段無縫循環

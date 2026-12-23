@@ -4,7 +4,7 @@ const BOSS_ART=['crab','octopus','puffer','squid','lobster','shark','turtle','cr
 const HOLE_ART={time:'double'}; // 洞口代號和圖檔名不同的
 const ART={bubbles:['bubble_red','bubble_blue','bubble_yellow','bubble_bomb','bubble_rainbow','bubble_stone','gim_ice','gim_chain','gim_cham','gim_grow','gim_countdown','gim_fog','gim_crab'],
   pinball:['peg_shell','ball_soda','ball_gold','floor_beach','hole_p100','hole_p300','hole_ammo','hole_double','hole_bomb','hole_dragon','hole_goldframe','part_bumper','part_magnet','part_gem','part_vortex','part_flip','part_spinner'],
-  'ui/launcher':['launcher_base','launcher_barrel'],'ui/icons':['icon_shots','icon_star_on','icon_star_off'],scene:['frame_cabinet','top_lagoon'],boss:BOSS_ART,vfx:['vfx_bomb_boom'],
+  'ui/launcher':['launcher_base','launcher_barrel'],'ui/icons':['icon_shots','icon_star_on','icon_star_off'],scene:['frame_cabinet','top_lagoon'],boss:BOSS_ART,vfx:['vfx_bomb_boom'],goal:['goal_lantern_on','goal_lantern_off','goal_fish','goal_key','goal_candy','goal_bingo'],
   hud:['hud_plate','hud_fill_gold','hud_fill_green','hud_fill_red','hud_fill_blue','hud_medal_on','hud_medal_off','hud_lamp_on','hud_lamp_off']};
 // 會跟著風格換的圖：海洋版在原本的資料夾，傳統版在 retro/，檔名相同
 const SKIN_ART=ART.pinball.filter(n=>n!=='ball_gold'&&n!=='hole_goldframe').concat(ART['ui/launcher'],'frame_cabinet','top_lagoon','hud_plate');let skin='retro';
@@ -32,6 +32,8 @@ const unbx=x=>180+(x-180)/BK,unby=y=>H-(H-y)/BK;                // 畫面座標 
 const onBoard=fn=>{ctx.save();ctx.transform(BK,0,0,BK,180*(1-BK),H*(1-BK));ctx.beginPath();ctx.rect(-2,64,W+4,H);ctx.clip();fn();ctx.restore();};
 const SHADE=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(50,28,10,1)');r.addColorStop(.55,'rgba(50,28,10,.7)');r.addColorStop(1,'rgba(50,28,10,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return c;})();
 function shade(x,y,rx,ry,a,rot){const o=ctx.globalAlpha;ctx.globalAlpha=o*a;if(rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.drawImage(SHADE,-rx,-ry,rx*2,ry*2);ctx.restore();}else ctx.drawImage(SHADE,x-rx,y-ry,rx*2,ry*2);ctx.globalAlpha=o;}
+const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,206,92,.95)');r.addColorStop(.45,'rgba(255,178,60,.5)');r.addColorStop(1,'rgba(255,160,40,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return c;})();
+const glow=(x,y,r,a=1)=>{const o=ctx.globalAlpha;ctx.globalAlpha=o*a;ctx.drawImage(GLOW,x-r,y-r,r*2,r*2);ctx.globalAlpha=o;};
 function oval(x,y,rx,ry,f){ctx.fillStyle=f;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill();}
 function box(x,y,w,h,r,f){ctx.fillStyle=f;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
 const grad=(c,x0,y0,x1,y1,...cs)=>{const g=c.createLinearGradient(x0,y0,x1,y1);cs.forEach((v,i)=>g.addColorStop(i/(cs.length-1),v));return g;};
@@ -46,14 +48,20 @@ function fit(n,w,h){const i=IM[n];if(!i||!i.complete||!i.naturalWidth)return nul
 function sprite(n,x,y,w,h,ang){const i=fit(n,w,h);if(!i)return;if(!ang){ctx.drawImage(i,x-w/2,y-h/2,w,h);return;}ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.drawImage(i,-w/2,-h/2,w,h);ctx.restore();}
 // 素材畫布比泡泡本體大多少：泡泡本體在原圖直徑 615，框是 2×半徑
 const BUBW={bubble_bomb:860/534,bubble_rainbow:698/671},GIMW=D*760/615;
-function bub(v,x,y,s=1){if(v==='stone')return sprite('bubble_stone',x,y,D*640/615*s,D*640/615*s);if(v==='crab')return sprite('gim_crab',x,y,D*1.06*s,D*1.06*s);
+function bub(v,x,y,s=1){if(v==='stone')return sprite('bubble_stone',x,y,D*640/615*s,D*640/615*s);if(v==='crab')return sprite('gim_crab',x,y,D*1.06*s,D*1.06*s);if(v==='key')return bubKey(x,y,s);
   const col=colorOf(v),m=modOf(v);if(m==='fog')return sprite('gim_fog',x,y,D*1.2*s,D*1.2*s);const w=D*(BUBW['bubble_'+col]||640/615)*s;sprite('bubble_'+col,x,y,w,w);if(m)drawMod(m,x,y,s);}
 function drawMod(m,x,y,s){if(m==='ice'){ctx.globalAlpha*=.45;oval(x,y,R*.9*s,R*.9*s,'#dff3ff');ctx.globalAlpha/=.45;sprite('gim_ice',x,y,D*1.12*s,D*1.12*s);}
   else if(m.startsWith('cd')){const n=+m.slice(2),w=36*s;sprite('gim_countdown',x+3*s,y+3*s,w,w);ctx.fillStyle=n<=2?'#c0261a':'#3d2a1c';ctx.font='900 '+Math.round(14*s)+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n,x+3*s,y+4*s);ctx.textBaseline='alphabetic';}
   else sprite('gim_'+m,x,y,GIMW*s,GIMW*s);}
+// 裝著鑰匙的玻璃泡泡
+function bubKey(x,y,s){const r=R*s;glow(x,y,r*1.5,.55+.25*Math.sin(performance.now()/300));oval(x,y,r-.5,r-.5,'rgba(255,240,196,.5)');sprite('goal_key',x,y,r*1.7,r*1.7,.6);ctx.strokeStyle='rgba(255,250,228,.95)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r-1.2,0,7);ctx.stroke();oval(x-r*.38,y-r*.5,r*.24,r*.14,'rgba(255,255,255,.9)');}
+// 燈籠（釘子變的）：撞一下會晃，亮了有光暈；要撞兩下的先半亮
+function drawLantern(p){const k=p.lit/S.goal.hits,w=p.wob?(performance.now()-p.wob)/500:1,a=w<1?Math.sin(w*16)*.32*(1-w):0,x=p.x-a*9,y=p.y-1;if(k>0)glow(p.x,p.y,k<1?19:27,k<1?.5:.85+.1*Math.sin(performance.now()/380+p.x));
+  sprite(k<1?'goal_lantern_off':'goal_lantern_on',x,y,29,29,a);if(k>0&&k<1){ctx.globalAlpha=.25+.45*k;sprite('goal_lantern_on',x,y,29,29,a);ctx.globalAlpha=1;}}
 const redRing=(x,y,r)=>{ctx.strokeStyle='#d33';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();};
 let PEGIM=null,PEGw=0;
-function drawPeg(p,bad){if(skin==='retro'){const w=p.wob?(performance.now()-p.wob)/260:1;sprite('peg_shell',p.x+(w<1?Math.sin(w*19)*2.2*(1-w):0),p.y-9.5,24,24);if(bad)redRing(p.x,p.y-3,15);return;}
+function drawPeg(p,bad){if(p.lit!=null&&S.goal&&S.goal.hits)return drawLantern(p);
+  if(skin==='retro'){const w=p.wob?(performance.now()-p.wob)/260:1;sprite('peg_shell',p.x+(w<1?Math.sin(w*19)*2.2*(1-w):0),p.y-9.5,24,24);if(bad)redRing(p.x,p.y-3,15);return;}
   const s=IM.peg_shell,k=cv.width/W*BK;
   if(s.complete&&s.naturalWidth&&PEGw!==cv.width){PEGw=cv.width;PEGIM=document.createElement('canvas');PEGIM.width=Math.ceil(32*k);PEGIM.height=Math.ceil(36*k);const g=PEGIM.getContext('2d');g.scale(k,k);g.imageSmoothingQuality='high';
     for(const [y,rx,ry,x,c] of [[28,9.5,5.2,16,'#5f3d1e'],[25.6,9.5,5.2,16,'#c28f55'],[25,7.4,3.8,15,'#dcae74']]){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();}g.drawImage(s,1.5,1.5,29,29);}
@@ -64,7 +72,8 @@ function drawHole(ho,bad){
   if(P.pb&&P.pb.goldRing){const i=fit('hole_goldframe',58,45);oval(x,y+4.5,28.5,21.5,'#6b4a12');if(i)ctx.drawImage(i,x-w*.58,y-h*.58,w*1.16,h*1.16);}
   const im=fit(name,50,39);if(im)ctx.drawImage(im,x-w/2,y-h/2,w,h);
   const L=SINK.filter(k=>k.h===ho);if(L.length){ctx.save();ctx.beginPath();ctx.ellipse(x,y-1.5,18.2,13.6,0,0,7);ctx.clip();
-    for(const k of L){const t=k.q;ctx.globalAlpha=1-t*t;sprite(k.gold?'ball_gold':'ball_soda',k.x+(x-k.x)*Math.min(1,t*2),k.y+(y+t*15-k.y)*Math.min(1,t*2),MR*2.4*(1-t*.45),MR*2.4*(1-t*.45));}ctx.restore();ctx.globalAlpha=1;}
+    for(const k of L){const t=k.q;ctx.globalAlpha=1-t*t;sprite(k.n,k.x+(x-k.x)*Math.min(1,t*2),k.y+(y+t*15-k.y)*Math.min(1,t*2),MR*2.4*(1-t*.45),MR*2.4*(1-t*.45));}ctx.restore();ctx.globalAlpha=1;}
+  if(ho.on){glow(x,y,38,.95);sprite('goal_lantern_on',x,y-1,31,31);}
   if(gl>0){ctx.globalAlpha=gl*.8;ctx.strokeStyle='#fff3c4';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y,w*.5,h*.5,0,0,7);ctx.stroke();ctx.globalAlpha=1;}
   if(bad){ctx.strokeStyle='#d33';ctx.lineWidth=3.5;ctx.beginPath();ctx.ellipse(x,y,w*.5,h*.5,0,0,7);ctx.stroke();}}
 // 分數牌：最後才畫，才不會被釘子蓋住
@@ -73,7 +82,8 @@ function drawSign(ho){const x=ho.x,cy=ho.y-ho.r*.66-18;ctx.font='900 12.5px '+FO
 }
 // 掉進洞的彈珠：物理上已經拿掉了，這裡只負責把「滾進洞裡」畫完
 let SINK=[],LASTM=[];
-function trackSinks(list){const now=performance.now();for(const m of LASTM)if(!list.includes(m)){const h=HOLES.find(h=>Math.hypot(h.x-m.x,h.y-m.y)<h.r+MR);if(h)SINK.push({h,x:m.x,y:m.y,gold:m.gold,t:now,q:0});}
+const ballArt=m=>m.key?'goal_key':m.gold?'ball_gold':m.c?'bubble_'+m.c:'ball_soda';
+function trackSinks(list){const now=performance.now();for(const m of LASTM)if(!list.includes(m)){const h=HOLES.find(h=>Math.hypot(h.x-m.x,h.y-m.y)<h.r+MR);if(h)SINK.push({h,x:m.x,y:m.y,n:ballArt(m),t:now,q:0});}
   LASTM=list.slice();SINK=SINK.filter(k=>(k.q=(now-k.t)/320)<1);}
 function shadePart(q){if(q.t==='flip')shade(q.x+8,q.y+10,34,9,.55,q.a);else if(q.t==='spinner')shade(q.x+7,q.y+9,28,9,.5,q.a);else if(q.t==='gem')shade(q.x+7,q.y+12,13,6,.5);else shade(q.x+8,q.y+8,q.r+8,(q.r+8)*.55,.55);}
 // 長條零件：底下疊深色厚度，上面貼圖
@@ -92,18 +102,22 @@ const ballK=m=>m.age!=null?Math.min(1,0.35+0.65*m.age/Math.max(0.01,SPD().hold||
 function shadeBall(m){const k=ballK(m),v=Math.min(1,Math.hypot(m.vx||0,m.vy||0)/600);shade(m.x+7,m.y+9,(12+v*3)*k,(6.5+v*3)*k,.6*k);}
 function drawBall(m){const k=ballK(m);
   if(k<1){ctx.strokeStyle='rgba(255,247,214,'+(1-k)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(m.x,m.y,MR*2.6*(1.6-k),0,7);ctx.stroke();}
-  const d=MR*2.45*k,y=m.y-3;sprite(m.gold?'ball_gold':'ball_soda',m.x,y,d,d);oval(m.x-3*k,y-4*k,2.6*k,1.8*k,'rgba(255,255,255,.85)');}
+  const d=MR*2.45*k,y=m.y-3;if(m.key){glow(m.x,y,24*k,.8);sprite('goal_key',m.x,y,d*1.5,d*1.5,m.x/16);return;}sprite(ballArt(m),m.x,y,d,d);if(m.c&&!m.gold)return;oval(m.x-3*k,y-4*k,2.6*k,1.8*k,'rgba(255,255,255,.85)');}
 // 桌面上的東西照前後順序畫：後面的先畫，彈珠經過釘子後面會被擋到一點
 // 剛變出來的彈珠先從計分牌的小燈飛到定位（那時它本來就停著等，只是畫面，不影響玩法）
-const flyK=m=>{const h=SPD().hold;return mode!=='play'||!h||m.age==null||m.age>=h?0:1-m.age/h;};
+const flyK=m=>{const h=SPD().hold;return mode!=='play'||!h||m.key||m.age==null||m.age>=h?0:1-m.age/h;};
 function drawFly(m){const k=flyK(m);if(!k)return;const e=k*k,x0=unbx(268),y0=unby(30),x=m.x+(x0-m.x)*e,y=m.y+(y0-m.y)*e;ctx.globalAlpha=.35;for(let i=1;i<4;i++){const q=Math.min(1,(k+i*.07))**2;ctx.fillStyle=m.gold?'#ffd36b':'#fff';ctx.beginPath();ctx.arc(m.x+(x0-m.x)*q,m.y+(y0-m.y)*q,MR*(1-i*.2),0,7);ctx.fill();}ctx.globalAlpha=1;
   drawBall(Object.assign({},m,{x,y,age:9}));}
-function drawTable(list,dg){
+// 金魚：左右游、尾巴擺；被撈到就往上跳起來，過一下再游出來
+function drawFish(f){const t=performance.now()/1000,up=f.cd>1.55?(2-f.cd)/.45:0,al=f.cd>1.55?1-up:f.cd>.5?0:1-f.cd*2*.8;if(al<=0)return;const x=f.cd>1.55?f.gx:f.x,y=f.y-up*34,s=47*(1+up*.35);
+  if(!up){ctx.strokeStyle='rgba(255,255,255,'+.5*al+')';ctx.lineWidth=1.5;for(const q of [(t*.8+f.p)%1,(t*.8+f.p+.5)%1]){ctx.globalAlpha=1-q;ctx.beginPath();ctx.ellipse(f.x,f.y+3,20+q*14,(20+q*14)*.5,0,0,7);ctx.stroke();}ctx.globalAlpha=al;oval(f.x,f.y+4,25,12,'rgba(96,190,220,.35)');}
+  ctx.globalAlpha=al;shade(x+5,y+9+up*20,19,8,.45);ctx.save();ctx.translate(x,y);ctx.scale(f.dir,1);sprite('goal_fish',0,0,s,s,Math.sin(t*7+f.p)*.1-up*.9);ctx.restore();ctx.globalAlpha=1;}
+function drawTable(list,dg){const fish=mode!=='edit'&&list===S.marbles&&S.goal&&S.goal.fish;
   const bad=(kind,i)=>dg&&dg.kind===kind&&dg.idx===i&&dg.why;trackSinks(list);list=list.filter(m=>!flyK(m));
   HOLES.forEach((h,i)=>drawHole(h,bad('hole',i)));
   const dim=(p,fn)=>{if(p.off)ctx.globalAlpha=.22;fn();ctx.globalAlpha=1;};
   for(const p of PEGS)dim(p,()=>shade(p.x+9,p.y+7,17,6.5,.5,.42));PARTS.forEach(shadePart);list.forEach(shadeBall);
-  const L=[];PEGS.forEach((p,i)=>L.push([p.y,()=>dim(p,()=>drawPeg(p,bad('peg',i)))]));PARTS.forEach((q,i)=>L.push([q.y,()=>drawPart(q,bad('part',i))]));list.forEach(m=>L.push([m.y,()=>drawBall(m)]));
+  const L=[];PEGS.forEach((p,i)=>L.push([p.y,()=>dim(p,()=>drawPeg(p,bad('peg',i)))]));PARTS.forEach((q,i)=>L.push([q.y,()=>drawPart(q,bad('part',i))]));list.forEach(m=>L.push([m.y,()=>drawBall(m)]));if(fish)S.goal.fish.forEach(f=>L.push([f.y,()=>drawFish(f)]));
   L.sort((a,b)=>a[0]-b[0]);for(const o of L)o[1]();HOLES.forEach(drawSign);}
 // 被打中時的白色剪影
 function whiteOf(n,w){const id=n+'白';let c=FIT.get(id);if(!c){const i=fit(n,w,w);if(!i)return null;c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.drawImage(i,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);FIT.set(id,c);}return c;}
@@ -151,6 +165,7 @@ function drawSafe(E){const me=E.drag&&E.drag.kind==='peg'?E.bp.pegs[E.drag.idx]:
     ctx.lineWidth=own||hit?2.2:1.4;ctx.strokeStyle=hit?'#c62d20':own?'#2f8f50':'rgba(120,72,30,.55)';ctx.setLineDash(own||hit?[]:[4,3]);ctx.stroke();};
   E.bp.parts.forEach(q=>ring(q,PT[q.t].r+GAP/2));E.bp.pegs.forEach(p=>{if(p!==me)ring(p,SAFE_R);});if(me)ring(me,SAFE_R,true);ctx.setLineDash([]);}
 function draw(){if(skin!==P.skin)setSkin(P.skin);buildBG();ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(BG,0,0);ctx.restore();stepJuice();const q=JU.shake;onBoard(q>.1?()=>{ctx.translate((Math.random()-.5)*q,(Math.random()-.5)*q);drawBoard();}:drawBoard);if(S.state!=='idle'&&mode!=='edit')drawHud();}
+function bingoLine(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),x=(b.x-a.x)/d*18,y=(b.y-a.y)/d*18;ctx.lineCap='round';for(const [w,c] of [[13,'rgba(255,155,45,.28)'],[7,'rgba(255,190,70,.55)'],[3.5,'#fff0b0']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a.x-x,a.y-y);ctx.lineTo(b.x+x,b.y+y);ctx.stroke();}ctx.lineCap='butt';}
 function drawBoard(){
   const edit=mode==='edit';
   if(edit&&E&&E.cst){for(const c of stageConds(E.cst)){const ok=checkCond(E.bp,c).ok;ctx.fillStyle=ok?'rgba(93,145,80,.16)':'rgba(201,85,62,.18)';ctx.strokeStyle=ok?'rgba(93,145,80,.6)':'rgba(201,85,62,.7)';ctx.lineWidth=2;ctx.setLineDash([4,4]);
@@ -161,7 +176,7 @@ function drawBoard(){
   if(edit){ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(8,ZONE.top,W-16,ZONE.bottom-ZONE.top+20);
     ctx.strokeStyle='rgba(107,74,48,.5)';ctx.setLineDash([5,5]);ctx.lineWidth=2;ctx.strokeRect(8,ZONE.top,W-16,ZONE.bottom-ZONE.top+20);ctx.setLineDash([]);}
   if(edit&&E)drawSafe(E);
-  const dg=edit&&E.drag;drawTable(edit?E.balls:S.marbles,dg);if(edit)drawJuice();
+  const dg=edit&&E.drag;drawTable(edit?E.balls:S.marbles,dg);if(edit)drawJuice();if(!edit&&S.goal&&S.goal.lines)S.goal.lines.forEach(k=>bingoLine(HOLES[BINGO[k][0]],HOLES[BINGO[k][2]]));
   if(edit&&dg&&dg.why){const o=dg.kind==='hole'?HOLES[dg.idx]:dg.kind==='part'?PARTS[dg.idx]:PEGS[dg.idx];ctx.font='800 12px '+FONT;ctx.textAlign='center';const tx=Math.max(60,Math.min(W-60,o.x));ctx.lineWidth=4;ctx.strokeStyle='#fff';
     ctx.strokeText(dg.why,tx,o.y+34);ctx.fillStyle='#b3261e';ctx.fillText(dg.why,tx,o.y+34);}
   if(edit){drawCannon(0);return;}
@@ -190,6 +205,7 @@ function drawBoard(){
   if(TR==='windL'||TR==='windR'){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;const dir=TR==='windL'?-1:1,ph=(performance.now()/1000*120)%W;
     for(let k=0;k<6;k++){const y=360+k*50,x=((dir>0?ph:W-ph)+k*67)%W;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dir*22,y);ctx.stroke();}}
   if(S.trait&&S.trait!=='none')pill(TRAITS[S.trait].name,W-10,DEAD-24,true);
+  if(S.goal&&S.goal.id==='candy'){const c=CANDY[S.goal.at];pill('下一顆：'+{red:'紅',yellow:'黃',blue:'藍'}[c],W-10,DEAD-24,true,{red:'#c4301c',yellow:'#8a5a00',blue:'#1c5fa8'}[c]);}
   if(S.crabNeed)pill('小螃蟹 '+S.rescued+'／'+S.crabNeed,W-10,DEAD-(S.trait&&S.trait!=='none'?50:24),true);
   if(S.dbl>0)pill('×2 剩 '+S.dbl+' 顆',10,DEAD-24,false,'#1f7a71');
   if((S.combo||0)>=2)pill('連擊 '+S.combo,10,DEAD-(S.dbl>0?50:24),false,'#b9560c');
@@ -225,6 +241,7 @@ function drawHud(){const ink='#3d2414';
   sprite('icon_shots',150,26,21,21);hudTxt(S.shots,176,31.8,17,S.shots<=5?'#c4301c':ink,null,32);
   hudTxt('彈珠',223,31.2,14.5,ink);for(let i=0;i<3;i++){const x=252+i*16.5,f=JU.lamp;if(f>0){ctx.globalAlpha=f*.8;ctx.fillStyle=grad(ctx,0,14,0,38,'#fff3b0','#ffb347');ctx.beginPath();ctx.arc(x,26,7+f*4,0,7);ctx.fill();ctx.globalAlpha=1;}sprite(f>0||i<S.carry?'hud_lamp_on':'hud_lamp_off',x,26,16+f*3,16+f*3);}
   if(S.boss){const B=S.boss;tube(B.hp/B.max,B.guardT>0?'blue':'red');hudTxt(B.name+'  HP '+B.hp+' ／ '+B.max,W/2,62.6,13,'#fff6e0','#3a0f08',300);}
+  else if(S.goal)drawGoalBar(S.goal);
   else drawStarBar(S.score,S.target);
 }
 // 玻璃分數管：整條亮面圓柱依比例裁切，前端加一圈亮邊
@@ -234,6 +251,11 @@ function tube(pr,col){const T=TUBE,l=Math.max(T.h,T.w*Math.min(1,pr)),i=pr>0&&fi
 function drawStarBar(sc,tg){if(tg===Infinity){hudTxt('分數 '+sc,W/2,63,14.5,'#fff1cf','#24140a');return;}const T=TUBE,st=starsFor(sc,tg);tube(sc/(tg*STAR3),st>=1&&crabOK()?'green':'gold');
   const p1=T.w/STAR3-13;hudTxt(sc+' ／ '+tg,T.x+2+p1/2,62.8,13.5,'#fff6e0','#2c1a0c',p1-12);
   [1,STAR2,STAR3].forEach((k,i)=>sprite(st>i?'hud_medal_on':'hud_medal_off',Math.min(T.x+T.w*k/STAR3,T.x+T.w-10),58,27,27));}
+// 特別關：三面獎章的位置固定，右邊寫要幾個；糖葫蘆多畫這一串串到哪裡
+function drawGoalBar(g){const T=TUBE,X=[.45,.67,.89],[a,b,c]=g.need,n=g.n,k=n<a?n/a*X[0]:n<b?X[0]+(n-a)/(b-a)*(X[1]-X[0]):n>=c?1:X[1]+(n-b)/(c-b)*(X[2]-X[1]),cd=g.id==='candy';tube(k,n>=a?'green':'gold');
+  hudTxt(GOALS[g.id].name+' '+n,T.x+(cd?42:62),62.8,13.5,'#fff6e0','#2c1a0c',cd?72:104);
+  if(cd)CANDY.forEach((v,i)=>{const x=T.x+88+i*13.5;if(i<g.at)sprite('bubble_'+v,x,58,14.5,14.5);else{ctx.strokeStyle={red:'#ff8d7e',yellow:'#ffd98a',blue:'#8fd4ff'}[v];ctx.lineWidth=i===g.at?2:1.1;ctx.beginPath();ctx.arc(x,58,5.2+(i===g.at?Math.sin(performance.now()/200)*.7:0),0,7);ctx.stroke();}});
+  X.forEach((q,i)=>{const x=T.x+T.w*q;sprite(n>=g.need[i]?'hud_medal_on':'hud_medal_off',x,58,27,27);hudTxt(g.need[i],x+21,62.4,12.5,'#fff1cf','#2c1a0c');});}
 // 藍圖縮圖：借用同一套畫法，畫到小畫布上
 function bpThumb(bp,gun){const c=document.createElement('canvas'),k=.62;c.width=W*k;c.height=(H-300)*k;const o=[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK];ctx=c.getContext('2d');ctx.scale(k,k);ctx.translate(0,-300);const f=IM.floor_beach;if(f.complete&&f.naturalWidth)ctx.drawImage(f,0,0,W,H);
   try{applyLayout(bp);drawTable([]);if(gun)drawCannon(0);}finally{[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK]=o;}return c;}

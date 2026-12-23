@@ -68,24 +68,26 @@ function renderShop(){
 let pickN=1;
 function chooseBp(n,h,d){
   HARD=!!h&&n<=100;DAILY=d?dailyOf():null;if(DAILY)n=DAILY.ref;pickN=n;hideOver();
-  const tr=traitOf(n),T=TRAITS[tr],BD=isBoss(n)?bossDef(n):null,conds=stageConds(n),L=$('pList');L.innerHTML='';
+  const tr=traitOf(n),T=TRAITS[tr],BD=isBoss(n)?bossDef(n):null,GL=goalOf(n),fixed=GL==='bingo',conds=stageConds(n),L=$('pList');L.innerHTML='';
   $('pTitle').textContent=DAILY?'每日挑戰：'+DAILY.label:HARD?'困難・第 '+n+' 關':n>100?'無盡深淵・第 '+n+' 層':'第 '+n+' 關';
   const add=(c,html)=>{const e=document.createElement('div');e.className=c;e.innerHTML=html;L.appendChild(e);return e;};
   // 三顆星的分數線；Boss 只有第一顆是「打倒」
-  if(!DAILY){const tg=targetOf(n),st=n>100?0:(HARD?P.hstars:P.stars)[n]||0,on=HARD?'icon_star_gold':'icon_star_on',lab=BD?['打倒',BD.bref*1.05,BD.bref*1.4]:[tg,tg*STAR2,tg*STAR3];
+  if(!DAILY){const tg=targetOf(n),st=n>100?0:(HARD?P.hstars:P.stars)[n]||0,on=HARD?'icon_star_gold':'icon_star_on',lab=BD?['打倒',BD.bref*1.05,BD.bref*1.4]:GL?goalLines(n):[tg,tg*STAR2,tg*STAR3];
     add('goal',lab.map((v,i)=>'<div><img alt="" src="'+artUrl(i<st?on:'icon_star_off')+'"><span>'+(typeof v==='string'?v:(i&&!BD?Math.round(v):Math.round(v/50)*50).toLocaleString())+'</span></div>').join(''));}
   if(DAILY){const R=DAILY_RULES[DAILY.rule],best=P.daily.best[DAILY.key];add('trait','<i class="tic">'+R.icon+'</i><div><b>'+R.name+'</b>'+R.desc+(best?'<br>今日最高 '+best.toLocaleString():'')+'</div>');}
   if(BD)add('trait','<i class="tic">'+BD.emo+'</i><div><b>'+BD.name+'　HP '+BD.hp+'</b>'+BD.moves.map(m=>MOVES[m].replace(/（.*）/,'')).join('、')+'<br>每 '+Math.round(BD.diveEvery)+' 秒衝下來：'+BD.harass.map(h=>HARASS[h].replace(/（.*）/,'')).join('、')+'</div>');
+  else if(GL)add('trait','<i class="tic">'+GOALS[GL].icon+'</i><div><b>'+GOALS[GL].name+'</b>'+goalHow(n)+'</div>');
   else if(tr!=='none')add('trait','<i class="tic">'+T.icon+'</i><div><b>'+T.name+'</b>'+T.desc+'</div>');
   while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[P.bps.length-1]));
   const pass=k=>conds.every(c=>checkCond(P.bps[k],c).ok);
   if(curBp>=bpSlots())curBp=0;let sel=curBp;if(!pass(sel))for(let k=0;k<bpSlots();k++)if(pass(k)){sel=k;break;}
   const pr=petRow();if(pr)L.appendChild(pr);
-  add('ttl','選機台');const row=add('bps',''),info=add('cond',''),act=add('act','');
+  add('ttl',fixed?'這關的機台':'選機台');const row=add('bps',''),info=add('cond',''),act=add('act','');
   const pick=k=>{sel=k;[...row.children].forEach((b,i)=>{b.classList.toggle('on',i===k);b.setAttribute('aria-pressed',i===k);});info.innerHTML=condsHtml(P.bps[k],conds);act.innerHTML='';
     const mk=(t,c,fn)=>{const b=document.createElement('button');b.textContent=t;b.className=c;b.onclick=fn;act.appendChild(b);return b;};
     if(pass(k)){mk('開始','big',()=>{curBp=k;startStage(n);}).id='pGo';return;}
     mk('自動修正','',()=>{curBp=k;fixBp(k,n);});const w=mk(has('workshop')?'去工坊改':'工坊還沒解鎖','sec',()=>{openWorkshop(k,n);E.back={n,h:HARD,d:!!DAILY};renderEd();});w.disabled=!has('workshop');};
+  if(fixed){row.classList.add('one');const b=document.createElement('button');b.className='card on';b.appendChild(bpThumb(bingoBp()));b.insertAdjacentHTML('beforeend','<b>賓果台</b><small></small>');row.appendChild(b);act.innerHTML='';const g=document.createElement('button');g.textContent='開始';g.className='big';g.id='pGo';g.onclick=()=>startStage(n);act.appendChild(g);showPanel('pick');$('pBox').scrollTop=0;return;}
   for(let k=0;k<bpSlots();k++){const bp=P.bps[k],b=document.createElement('button');b.className='card';b.appendChild(bpThumb(bp));b.insertAdjacentHTML('beforeend','<b>藍圖 '+(k+1)+'</b><small>'+(bp.last?bp.last.toLocaleString()+' 分':'')+(pass(k)?'':' ❌')+'</small>');b.onclick=()=>pick(k);row.appendChild(b);}
   pick(sel);showPanel('pick');$('pBox').scrollTop=0;
 }

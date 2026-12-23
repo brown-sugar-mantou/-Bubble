@@ -8,7 +8,8 @@ function applyLayout(bp,trait){
   PEGS=bp.pegs.map(p=>({x:p.x,y:p.y,r:PEG_R}));
 }
 // ===== 彈珠（遊戲與工坊試跑共用）=====
-function spawnMarble(x,y,g){const gold=g||S.nextGold||S.goldLeft>0||(DAILY&&DAILY.rule==='goldRush')||Math.random()<.15;if(!g){if(!S.nextGold&&S.goldLeft>0)S.goldLeft--;S.nextGold=false;}S.marbles.push({x,y,vx:(Math.random()-.5)*60,vy:20,gold,hold:SPD().hold,age:0});S.made++;emit('marble',x,y);}
+function spawnMarble(x,y,g,o){if(o&&o.key){S.marbles.push({x,y,vx:(Math.random()-.5)*60,vy:20,gold:false,key:1,hold:SPD().hold,age:0});emit('marble',x,y);return;}
+  const gold=g||S.nextGold||S.goldLeft>0||(DAILY&&DAILY.rule==='goldRush')||Math.random()<.15;if(!g){if(!S.nextGold&&S.goldLeft>0)S.goldLeft--;S.nextGold=false;}S.marbles.push({x,y,vx:(Math.random()-.5)*60,vy:20,gold,hold:SPD().hold,age:0});if(S.goal&&S.goal.id==='candy')S.marbles[S.marbles.length-1].c=o&&o.c||COLORS[Math.random()*3|0];S.made++;emit('marble',x,y);}
 function stepMarbles(list,dt,onHole,onLost,onPart){
   const sp=SPD(),n=6,h=dt/n,g=(TR==='heavy'?G*1.35:G)*sp.g,wind=((TR==='windL'?-150:TR==='windR'?150:0)+GUST)*sp.g;
   for(let it=0;it<n;it++)for(const m of list){
@@ -22,7 +23,7 @@ function stepMarbles(list,dt,onHole,onLost,onPart){
     m.vy+=g*h;m.vx+=wind*h;m.x+=m.vx*h;m.y+=m.vy*h;
     if(Math.hypot(m.vx,m.vy)<25){m.still=(m.still||0)+h;if(m.still>0.4){m.vx=(Math.random()<.5?-1:1)*90;m.vy=-60;m.still=0;}}else m.still=0;
     if(m.x<MR+4){m.x=MR+4;m.vx=Math.abs(m.vx)*REST;} if(m.x>W-MR-4){m.x=W-MR-4;m.vx=-Math.abs(m.vx)*REST;}
-    if(solid)for(const p of PEGS)if(!p.off&&bounce(m,p.x,p.y,p.r)){if(list===S.marbles){S.score+=PEG_PTS;S.pegPts+=PEG_PTS;}if(ON_EV)emit('peg',p.x,p.y,Math.hypot(m.vx,m.vy),p);if(sp.peg<1){m.vx*=sp.peg;m.vy*=sp.peg;}}
+    if(solid)for(const p of PEGS)if(!p.off&&bounce(m,p.x,p.y,p.r)){if(list===S.marbles){S.score+=PEG_PTS;S.pegPts+=PEG_PTS;if(S.goal)goalPeg(p);}if(ON_EV)emit('peg',p.x,p.y,Math.hypot(m.vx,m.vy),p);if(sp.peg<1){m.vx*=sp.peg;m.vy*=sp.peg;}}
     {const v=Math.hypot(m.vx,m.vy);if(v>sp.vmax){m.vx*=sp.vmax/v;m.vy*=sp.vmax/v;}}
     if(solid)for(const q of PARTS){
       if(q.t==='bumper'){if(kick(m,q)){emit('bumper',q.x,q.y);if(onPart)onPart(q,m);}}
@@ -34,6 +35,7 @@ function stepMarbles(list,dt,onHole,onLost,onPart){
       else if(q.t==='gem'){m.gems=m.gems||0;const bit=1<<q.id;if(!(m.gems&bit)&&Math.hypot(m.x-q.x,m.y-q.y)<q.r+MR){m.gems|=bit;q.flash=0.3;emit('gem',q.x,q.y);if(onPart)onPart(q,m);}}
     }
     if(S.tut&&m.y>PIN_TOP&&HOLES.length){const hb=HOLES.reduce((a,b)=>Math.abs(b.x-m.x)<Math.abs(a.x-m.x)?b:a);m.vx+=(hb.x-m.x)*6*h;m.vx*=1-1.5*h;}
+    if(m.key)keyPull(m,h);
     bounce(m,CANNON.x,CANNON.y+6,30);
     if(S.boss&&list===S.marbles){bossMarble(m,h);if(m.done)continue;}
     for(const ho of HOLES){
@@ -78,6 +80,7 @@ function scoreHole(ho,m){
   if(ho.eff==='dragon')S.nextGold=true;
   if(S.boss&&S.boss.hp>0)S.proj.push({x:ho.x,y:ho.y-10,t:0,dmg:Math.max(1,Math.round(p/50))});
   S.fx.push({x:ho.x,y:ho.y-60,t:0,txt:capped?'+'+p+'（本關已用完）':ho.eff==='time'?'接下來 '+ho.n+' 顆 ×2！':dbl?'+'+p+'（×2）':ho.eff==='ammo'?'+'+ho.n+' 發':ho.eff==='bomb'?'下一發炸彈！':ho.eff==='dragon'?'+'+p+' 金彈珠！':'+'+p,col:'#ffe27a'});
+  if(S.goal)goalHole(ho,m);
 }
 function partScore(q,m){
   if(q.t==='bumper'&&TR==='springFest'){S.score+=30;S.fx.push({x:q.x,y:q.y-22,t:0,txt:'+30',col:'#ffd6e0'});}

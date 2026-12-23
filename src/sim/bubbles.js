@@ -3,14 +3,14 @@
 let S,pendingSpawn=0,stage=1,mode='menu',curBp=0;
 const MIX=0.55;
 function newGame(){
-  const d=stageDef(stage),tr=traitOf(stage),bs=isBoss(stage);applyLayout(P.bps[curBp],tr);GUST=0;
-  S={grid:new Map(),shift:0,score:0,pegPts:0,time:0,dbl:0,shots:d.shots+(bs?5:0),target:bs?Infinity:d.target,missMax:d.miss,press:0,missStreak:0,carry:0,
+  const d=stageDef(stage),tr=traitOf(stage),bs=isBoss(stage),gl=goalOf(stage);applyLayout(gl==='bingo'?bingoBp():P.bps[curBp],tr);GUST=0;
+  S={grid:new Map(),shift:0,score:0,pegPts:0,time:0,dbl:0,shots:d.shots+(bs?5:0),target:bs||gl?Infinity:d.target,missMax:d.miss,press:0,missStreak:0,carry:0,
      cur:null,queue:[],bombNext:false,shot:null,marbles:[],pops:[],fx:[],proj:[],spawnQ:[],fired:0,state:'play',made:0,landed:0,lost:0,top:bs?TOP+78:TOP,boss:null};
   if(bs){const b=bossDef(stage);S.boss=Object.assign(b,{max:b.hp,x:180,y:TOP+38,dir:1,t:b.every,guardT:0,gustT:0,flash:0,last:'',phase:'top',diveT:b.diveEvery*0.7,act:null,tx:0,ty:0,downT:0,roamT:0,hole:null});}
   S.shape=shapeOf(stage);if(S.shape)fillShape(S.shape);else for(let r=0;r<(bs?4:d.rows);r++)fillRow(r,COLORS);
   S.badges=SIM?SIM.badges:badgesOn();S.bonusCoins=0;S.sparked=false;
   S.pet=SIM?SIM.pet:petNow();S.charge=0;S.petUses=0;S.goldLeft=0;
-  S.combo=0;placeSpecials(); // 救援關多一個要求，分數目標打 85 折
+  S.combo=0;S.dye=[];placeSpecials();if(gl){S.goal=newGoal(gl);S.banner={t:0,txt:GOALS[gl].name,sub:GOALS[gl].desc};}
   S.cur=pick();S.queue=[pick(),pick(),pick()];mode='play';S.trait=tr;
   if(tr!=='none')S.banner={t:0,txt:TRAITS[tr].icon+' '+TRAITS[tr].name,sub:TRAITS[tr].desc};
   if(DAILY){const R=DAILY_RULES[DAILY.rule];S.target=Math.round(targetOf(DAILY.ref)/50)*50;if(DAILY.rule==='double')S.shots=15;if(DAILY.rule==='goldRush')S.shots=16;
@@ -26,7 +26,7 @@ function idleBoard(){S={grid:new Map(),shift:0,score:0,pegPts:0,time:0,shots:0,t
 function gimmicksOf(n){if(S&&S.boss)return [];let list;
   if(DAILY){const h=hashN(DAILY.key*13);list=[GIM_ALL[h%7],GIM_ALL[(h>>>4)%7]];}
   else{const c=chapterOf(n);if(c>=10){const h=hashN(n*17);list=[GIM_ALL[h%7],GIM_ALL[(h>>>5)%7]];}else list=GIM_CH[c]?[GIM_CH[c]]:[];}
-  list=[...new Set(list)];return list;}
+  list=[...new Set(list)];return goalOf(n)?list.filter(g=>g!=='crab'):list;}
 function placeSpecials(){const G=gimmicksOf(stage);S.crabNeed=0;S.rescued=0;S.growT=0;
   const cells=[...S.grid.keys()].filter(k=>+k.split(',')[0]>=2&&COLORS.includes(S.grid.get(k)));
   const take=n=>{const out=[];while(out.length<n&&cells.length)out.push(cells.splice(Math.random()*cells.length|0,1)[0]);return out;};
@@ -110,8 +110,8 @@ function land(s){
     const crabs=bottom.filter(k=>S.grid.get(k)==='crab').length;bottom.forEach(k=>popAt(k,true));
     const fl=floating();const crabs2=fl.filter(k=>S.grid.get(k)==='crab').length;fl.forEach(k=>popAt(k,true));
     if(crabs+crabs2){S.rescued=(S.rescued||0)+crabs+crabs2;}
-    S.over=(S.over||0)+bottom.length+fl.length+1;const m=Math.floor(S.over/5);S.over%=5;
-    for(let i=0;i<m;i++)S.spawnQ.push({t:0.2+i*SPD().gap,x:40+Math.random()*280,y:DEAD-10});
+    S.over=(S.over||0)+bottom.length+fl.length+1;const m=Math.floor(S.over/5);S.over%=5;const dy=takeDye();
+    for(let i=0;i<m;i++)S.spawnQ.push({c:dy(i),t:0.2+i*SPD().gap,x:40+Math.random()*280,y:DEAD-10});
     S.fx.push({x:180,y:DEAD-20,t:0,txt:'溢出！'+(m?'（彈珠 ×'+m+'）':''),col:'#d6f5ff'});
     emit('stick',q.x,q.y);S.combo=0;S.missStreak++;check();sanitize();return;}
   const [r,c]=best;let removed=[],thawed=0;
@@ -161,7 +161,7 @@ function popOut(removed,{ult=false,crabs=0,gold=false}={}){
   if(fall.length>=6&&hasBadge('slide')){m++;S.fx.push({x:cx,y:cy+22,t:0,txt:'雪崩 +1 彈珠',col:'#d6f5ff'});}
   if(!ult&&S.combo>=3&&hasBadge('gold')){S.bonusCoins+=5;S.fx.push({x:cx,y:cy+44,t:0,txt:'+5 金幣',col:'#ffd36b'});}
   if(!ult&&S.combo===5&&!S.sparked&&hasBadge('spark')){S.sparked=true;S.bombNext=true;S.fx.push({x:180,y:DEAD+40,t:0,txt:'煙火！下一發炸彈',col:'#ffb347'});}
-  for(let i=0;i<m;i++)S.spawnQ.push({gold,t:i*SPD().gap,x:cx+(Math.random()-.5)*30,y:cy});
+  const dy=takeDye();for(let i=0;i<m;i++)S.spawnQ.push({gold,c:dy(i),t:i*SPD().gap,x:cx+(Math.random()-.5)*30,y:cy});
   if(m)S.fx.push({x:cx,y:cy-10,t:0,txt:(gold?'金彈珠 ×':'彈珠 ×')+m,col:'#fff7d6'});
   if(!ult)petCharge(all.length);
 }
@@ -176,7 +176,10 @@ function tickGimmicks(){let boom=false;S.growT=(S.growT||0)+1;const grows=[];
   if(boom&&addRow())S.fx.push({x:180,y:TOP+30,t:0,txt:'⏳ 倒數爆發！下降一排',col:'#ffd0c0'});
 }
 function xyk(k){const [r,c]=k.split(',').map(Number);return cellXY(r,c);}
-function popAt(k,fall){const p=xyk(k);if(!fall)emit('bub',p.x,p.y,S.grid.get(k));S.pops.push({x:p.x,y:p.y,vy:fall?0:-40,t:0,c:S.grid.get(k),fall});S.grid.delete(k);}
+// 糖葫蘆關：記下消掉的顏色，每 3 顆泡泡染一顆彈珠（第一顆一定是配對的顏色）
+function takeDye(){const L=S.dye||[];S.dye=[];return i=>L[Math.min(L.length-1,i*3)];}
+function popAt(k,fall){const p=xyk(k),v=S.grid.get(k);if(v==='key'){S.grid.delete(k);S.spawnQ.push({key:1,t:0,x:p.x,y:p.y});emit('keyOut',p.x,p.y);return;}
+  if(S.goal&&S.goal.id==='candy'&&COLORS.includes(colorOf(v)))S.dye.push(colorOf(v));if(!fall)emit('bub',p.x,p.y,S.grid.get(k));S.pops.push({x:p.x,y:p.y,vy:fall?0:-40,t:0,c:S.grid.get(k),fall});S.grid.delete(k);}
 function flood(r,c,col){const seen=new Set([key(r,c)]),st=[[r,c]];while(st.length){const [a,b]=st.pop();for(const [e,f] of nbrs(a,b)){const k=key(e,f);if(!seen.has(k)&&matchable(S.grid.get(k))&&colorOf(S.grid.get(k))===col){seen.add(k);st.push([e,f]);}}}return [...seen];}
 function floating(){
   const seen=new Set(),st=[];for(let c=0;c<cols(0);c++)if(S.grid.has(key(0,c))){seen.add(key(0,c));st.push([0,c]);}

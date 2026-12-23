@@ -15,7 +15,7 @@ const TRAIT_SEQ=['windL','bigHole','windR','flicker','highOnly','heavy','smallHo
 // 前期只出溫和、偏有利的特性；第 10 關起才輪到難的
 const TRAIT_EARLY=['bigHole','windL','springFest','windR','highOnly'];
 const isAbyss=n=>n>100;
-function traitOf(n){if(DAILY)return DAILY.rule==='heavy'?'heavy':DAILY.trait==='heavy'?'flicker':DAILY.trait;if(HARD&&n<=100&&!isBoss(n)){const t=traitOf0(n);return t!=='none'?t:TRAIT_LATE[hashN(n*11)%TRAIT_LATE.length];}return traitOf0(n);}
+function traitOf(n){if(DAILY)return DAILY.rule==='heavy'?'heavy':DAILY.trait==='heavy'?'flicker':DAILY.trait;if(goalOf(n))return 'none';if(HARD&&n<=100&&!isBoss(n)){const t=traitOf0(n);return t!=='none'?t:TRAIT_LATE[hashN(n*11)%TRAIT_LATE.length];}return traitOf0(n);}
 function traitOf0(n){if(n>100)return isBoss(n)?'none':TRAIT_LATE[hashN(n)%TRAIT_LATE.length];return n<=5||isBoss(n)||(n>10&&n%10===1)?'none':n<=30?TRAIT_EARLY[(n-6)%TRAIT_EARLY.length]:TRAIT_LATE[(n-31)%TRAIT_LATE.length];}
 const TRAIT_LATE=['flicker','heavy','windR','smallHole','highOnly','windL','springFest','bigHole'];
 let TR='none',FL={t:0},GUST=0;
@@ -43,7 +43,7 @@ const LANE=[158,202],UPPER_Y=455;
 const EXTRA=['lane','upper','maxPegs','left','maxParts','noBumper'];
 // 條件曲線：第 1 章無條件；2–3 章只要求釘子數（預設藍圖就能過）；
 // 4–6 章加一條溫和條件；7 章起兩條、數字更嚴
-function stageConds(n){if(DAILY)return DAILY.rule==='holes3'?[{t:'maxHoles',n:3}]:DAILY.rule==='noEff'?[{t:'noEff'}]:[];const base=isBoss(n)?stageConds0(n).filter(c=>c.t==='minPegs'):stageConds0(n);if(!HARD||n>100)return base;
+function stageConds(n){if(DAILY)return DAILY.rule==='holes3'?[{t:'maxHoles',n:3}]:DAILY.rule==='noEff'?[{t:'noEff'}]:[];const gl=goalOf(n);if(gl)return gl==='lantern'?[{t:'minPegs',n:LANTERN_MIN}]:[];const base=isBoss(n)?stageConds0(n).filter(c=>c.t==='minPegs'):stageConds0(n);if(!HARD||n>100)return base;
   const have=new Set(base.map(c=>c.t));let j=hashN(n*5)%EXTRA.length;for(let t=0;t<EXTRA.length&&have.has(EXTRA[j]);t++)j=(j+1)%EXTRA.length;
   const e=EXTRA[j],num={upper:18,left:20,maxPegs:have.has('upper')&&have.has('left')?26:22,maxParts:2};let out=base.concat([num[e]!=null?{t:e,n:num[e]}:{t:e}]);
   if(e==='maxPegs')out=out.filter(c=>c.t!=='minPegs');return out;}

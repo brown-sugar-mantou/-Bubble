@@ -155,6 +155,7 @@ button.wide{width:100%;margin-bottom:8px}
 .bps canvas{width:100%;border-radius:12px;box-shadow:0 0 0 2px #a5804f,0 4px 6px #0005;filter:brightness(.86) saturate(.8)}
 .bps b,.bps small{display:block;font-weight:500}.bps b{margin-top:7px;font-size:14px}.bps small{font-size:12px;min-height:16px}
 .bps .on{color:var(--ink)}.bps .on canvas{filter:none;box-shadow:0 0 0 3px var(--gold),0 0 0 5.5px #a96d22,0 6px 9px #0006}
+.bps.one{justify-content:center}.bps.one .card{flex:0 0 46%}
 .cond{font-size:13.5px;line-height:1.55;margin-top:2px}
 .act{display:flex;gap:6px;justify-content:center;margin-top:6px}.act button:not(.big){flex:1;padding-left:6px;padding-right:6px}
 #set .body{padding-top:12px}#hSave{text-align:center;margin:4px 0}

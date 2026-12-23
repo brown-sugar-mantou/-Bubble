@@ -84,3 +84,28 @@ t('自由擺放：泡泡區以外都能放，釘子會讓開',()=>{const e=load(
   for(const [x,y] of [[180,336],[30,640],[330,640],[110,604]]){e(`B1=clone(B0);R1=settle('peg',0,${x},${y},B1)`);assert.equal(e('R1'),true,x+','+y);ok('B1','peg'+x+','+y);}
   // 泡泡區、砲台上不行，原本的藍圖不能被動到
   for(const [x,y] of [[180,250],[180,682]]){e(`B1=clone(B0);R1=settle('peg',0,${x},${y},B1)`);assert.equal(e('R1'),false);assert.equal(e('JSON.stringify(B1)===JSON.stringify(B0)'),true);}});
+// ===== 特別關（每章第 4、8 關）=====
+t('特別關：20 關、五種玩法，Boss、每日、深淵沒有，沒有分數型特性',()=>{const e=load().ev;const L=e('Object.keys(GOAL_AT).map(Number)');assert.deepEqual(L,[...Array(10)].flatMap((_,c)=>[c*10+4,c*10+8]));
+  for(const h of ['false','true']){e('HARD='+h);for(const n of L){assert.equal(e('traitOf('+n+')'),'none');const q=e('goalNeed('+n+')');assert.ok(q[0]<q[1]&&q[1]<q[2],n+'');e('stage='+n+';newGame()');assert.ok(e('S.target===Infinity&&!!S.goal&&!S.crabNeed'));assert.ok(e('S.goal.need[0]<S.goal.need[1]&&S.goal.need[1]<S.goal.need[2]'));}}
+  e('HARD=false');for(const n of [1,5,10,40,101,104,108]){e('stage='+n+';newGame()');assert.ok(!e('S.goal'),n+'');}e('DAILY=dailyOf();stage=34;newGame()');assert.ok(!e('S.goal')&&e('S.target')<1e6);});
+const goal=(n,h)=>{const e=load().ev;e(`HARD=${!!h};P.stars={};stage=${n};newGame();S.banner=null`);return e;};
+t('點燈籠：撞到才亮、後面要撞兩下、全亮就提早過關並折算泡泡',()=>{const e=goal(4);assert.deepEqual(e('S.goal.need'),[24,29,32]);e('goalPeg(PEGS[0]);goalPeg(PEGS[0])');assert.equal(e('S.goal.n'),1);
+  e('S.marbles=[{x:PEGS[5].x,y:PEGS[5].y-14,vx:0,vy:200,hold:0,age:1}];for(let i=0;i<9;i++)tick(1/60)');assert.ok(e('PEGS[5].lit')>0,'真的撞到也會亮');
+  e('S.marbles=[];PEGS.forEach(goalPeg)');const s0=e('S.score');e('tick(1/60)');assert.equal(e('S.state'),'ending');assert.equal(e('S.win'),true);assert.equal(e('goalStars()'),3);assert.equal(e('S.score')-s0,25*e('leftPts(4)'));
+  const f=goal(44);f('goalPeg(PEGS[0])');assert.equal(f('S.goal.n'),0);f('goalPeg(PEGS[0])');assert.equal(f('S.goal.n'),1);const h=goal(4,true);h('goalPeg(PEGS[0])');assert.equal(h('S.goal.n'),0,'困難多一下');
+  assert.equal(e('checkCond({pegs:Array(27).fill({x:1,y:1}),parts:[],holes:[]},stageConds(4)[0]).ok'),false);});
+t('賓果：固定 9 個洞、同一格不重算、一次可以連兩條',()=>{const e=goal(8);assert.equal(e('HOLES.length'),9);assert.equal(e('PEGS.length'),15);const hit=i=>e('scoreHole(HOLES['+i+'],{gold:false})');
+  for(const i of [0,0,1])hit(i);assert.equal(e('S.goal.n'),0);hit(2);assert.equal(e('S.goal.n'),1);for(const i of [3,5,7,8])hit(i);assert.equal(e('S.goal.n'),2);hit(6);assert.equal(e('S.goal.n'),4);hit(4);assert.equal(e('S.goal.n'),8);
+  e('var T9=bingoBp()');for(const [k,L] of [['hole','holes'],['peg','pegs']])for(let i=0;i<e('T9.'+L+'.length');i++)assert.equal(e(`validAt('${k}',${i},T9.${L}[${i}].x,T9.${L}[${i}].y,${k==='hole'?'HR':'PEG_R'},T9)`),null,k+i+' 擺放不合規則');});
+t('糖葫蘆：照紅黃藍、金彈珠通用、彈珠顏色跟著消掉的泡泡',()=>{const e=goal(14),hit=(c,g)=>e(`scoreHole(HOLES[0],{gold:${!!g},c:'${c}'})`);hit('blue');hit('yellow');assert.equal(e('S.goal.at'),0);hit('red');hit('red');assert.equal(e('S.goal.at'),1);hit('blue',true);assert.equal(e('S.goal.at'),2);hit('blue');assert.deepEqual(e('[S.goal.at,S.goal.n]'),[0,1]);
+  for(const c of ['red','yellow','blue']){e(`S.shift=0;S.grid=new Map();for(let i=0;i<11;i++)S.grid.set(key(0,i),i<3?'${c}':'red');S.carry=0;S.spawnQ=[];S.combo=1;{const ks=[0,1,2].map(i=>key(0,i));ks.forEach(k=>popAt(k));popOut(ks);}`);assert.equal(e('S.spawnQ[0].c'),c);}
+  e('S.marbles=[];S.nextGold=false;Math.random=()=>.5;spawnMarble(100,300,false,{c:"blue"})');assert.equal(e('S.marbles[0].c'),'blue');});
+t('撈金魚：碰到算一隻，2 秒內不重算，會一直游',()=>{const e=goal(24);assert.equal(e('S.goal.fish.length'),3);const x0=e('S.goal.fish.map(f=>f.x).join()');e('tick(1/60)');for(let i=0;i<60;i++)e('tick(1/60)');assert.notEqual(e('S.goal.fish.map(f=>f.x).join()'),x0);
+  const put=()=>e('S.marbles=[{x:S.goal.fish[0].x,y:400,vx:0,vy:0,hold:0,age:1}];goalStep(1/60);S.marbles=[]');put();assert.equal(e('S.goal.n'),1);put();assert.equal(e('S.goal.n'),1);e('for(let i=0;i<130;i++)goalStep(1/60)');put();assert.equal(e('S.goal.n'),2);
+  assert.ok(e('S.goal.fish.every(f=>f.x>=40&&f.x<=320)'));});
+t('找鑰匙：掉下來變鑰匙彈珠，進洞才算，漏掉回到泡泡裡，數量不會變少',()=>{const e=goal(34),keys=()=>e('[...S.grid.values()].filter(v=>v==="key").length+S.marbles.filter(m=>m.key).length+S.spawnQ.filter(q=>q.key).length');assert.equal(keys(),3);
+  e('popAt([...S.grid].find(x=>x[1]==="key")[0],true)');assert.equal(e('S.spawnQ.filter(q=>q.key).length'),1);assert.equal(keys(),3);e('tick(1/60)');assert.equal(e('S.marbles.filter(m=>m.key).length'),1);
+  e('S.marbles=[];lostMarble({x:9,y:9,key:1})');assert.equal(keys(),3);assert.equal(e('S.goal.n'),0);e('{const k=[...S.grid].find(x=>x[1]==="key")[0];S.grid.set(k,"red");scoreHole(HOLES[0],{gold:false,key:1});}');assert.equal(e('S.goal.n'),1);assert.equal(keys(),2);
+  e('S.grid=new Map();S.spawnQ=[];hideKey(true)');assert.equal(e('S.spawnQ.length'),1,'沒有泡泡可以藏就直接再掉一次');
+  for(let i=0;i<6;i++){const r=JSON.parse(e('JSON.stringify(simRun(58,'+JSON.stringify(require('./lib/builds').build(6))+'))'));assert.ok(r.goal.n<=4&&(r.win===(r.goal.stars>0)));}});
+t('特別關：泡泡打完還沒到一顆星就是沒過',()=>{const e=goal(24);e('S.shots=0;S.goal.n=3;tick(1/60)');assert.equal(e('S.win'),false);assert.equal(e('S.endMsg[1]'),'還差 4 隻');const f=goal(24);f('S.shots=0;S.goal.n=7;tick(1/60)');assert.equal(f('S.win'),true);assert.equal(f('goalStars()'),1);});
