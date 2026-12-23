@@ -6,7 +6,7 @@
 {"n":11,"hard":false,"seed":2,"c":2,"result":{"score":501,"win":false,"made":9,"landed":1,"lost":8,"fired":28,"maxY":282,"hp":null}},
 {"n":11,"hard":false,"seed":3,"c":2,"result":{"score":5150,"win":true,"made":34,"landed":8,"lost":26,"fired":31,"maxY":227,"hp":null}},
 {"n":31,"hard":false,"seed":1,"c":4,"result":{"score":1997,"win":false,"made":16,"landed":3,"lost":13,"fired":32,"maxY":282,"hp":null}},
-{"n":31,"hard":false,"seed":2,"c":4,"result":{"score":3482,"win":true,"made":16,"landed":2,"lost":14,"fired":28,"maxY":282,"hp":null}},
+{"n":31,"hard":false,"seed":2,"c":4,"result":{"score":3482,"win":false,"made":16,"landed":2,"lost":14,"fired":28,"maxY":282,"hp":null}},
 {"n":31,"hard":false,"seed":3,"c":4,"result":{"score":7341,"win":true,"made":32,"landed":15,"lost":17,"fired":36,"maxY":254,"hp":null}},
 {"n":61,"hard":false,"seed":1,"c":7,"result":{"score":8552,"win":false,"made":30,"landed":12,"lost":18,"fired":40,"maxY":254,"hp":null}},
 {"n":61,"hard":false,"seed":2,"c":7,"result":{"score":27118,"win":true,"made":89,"landed":32,"lost":57,"fired":40,"maxY":227,"hp":null}},

@@ -55,7 +55,8 @@ run([
    assert.equal(await G(pg,()=>P.stars[8]),3);assert.match(await pg.innerText('#over'),/賓果 8 條/);assert.equal(await G(pg,()=>P.bps[0].last),last,'固定機台的分數不算進玩家的藍圖');
    await G(pg,()=>{hideOver();startStage(3);S.score=9999;S.shots=0;});await pg.waitForSelector('#over',{state:'visible'});await pg.click('#ovBtns button:has-text("下一關")');assert.match(await pg.textContent('#pTitle'),/第 4 關/,'特別關先看說明');
    await hub(pg);assert.equal(await G(pg,()=>[...document.querySelectorAll('#hStages > .node')].filter((b,i)=>GOAL_AT[i+1]&&b.querySelector('em .ic')).length),20);assert.deepEqual(await G(pg,()=>ERR),[]);}],
- ['一般關結算',SMALL,async pg=>{await enter(pg);await G(pg,()=>window.__proto._start(12));await finish(pg,1.8);
+ ['一般關結算',SMALL,async pg=>{await enter(pg);await G(pg,()=>window.__proto._start(12));await G(pg,()=>{S.score=S.lines[1]-1;S.shots=0;});await pg.waitForSelector('#over',{state:'visible'});assert.equal(await pg.textContent('#ovS'),'★☆☆','差一分就不是兩顆星');
+   await G(pg,()=>{hideOver();startStage(12);S.score=S.lines[1];S.shots=0;});await pg.waitForSelector('#over',{state:'visible'});assert.ok((await pg.textContent('#ovP')).includes(String(await G(pg,()=>starLines(12)[2]))));
    assert.equal(await pg.textContent('#ovT'),'第 12 關過關！');assert.equal(await pg.textContent('#ovS'),'★★☆');
    await pg.click('#ovBtns button:has-text("地圖")');assert.equal(await pg.isVisible('#hub'),true);
    assert.equal(await G(pg,()=>!!document.querySelector('script[src*="three"]')),false);}],

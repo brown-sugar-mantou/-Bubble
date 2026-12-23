@@ -19,7 +19,7 @@ run([
    await G(pg,()=>window.showPanel('hub'));await pg.click('#hHard');
    const hb=n=>pg.$$eval('#hStages > .node',(b,n)=>b[n-1].disabled,n);assert.equal(await hb(1),false);assert.equal(await hb(2),true);
    await G(pg,()=>window.__proto._start(11,true));assert.equal(await get(pg,'S.target'),Math.round(t*1.5/50)*50);assert.equal(await G(pg,()=>window.__proto.stageConds(11).length),c+1);
-   await score(pg,2.6);assert.equal(await get(pg,'P.hstars[11]'),3);
+   await score(pg,await G(pg,()=>S.lines[2]/S.lines[0]));assert.equal(await get(pg,'P.hstars[11]'),3);
    await get(pg,'P.hstars={1:3,2:3,3:3}');const pr=await get(pg,'P.pearls');await G(pg,()=>window.__proto._start(5,true));await score(pg,1);assert.equal(await get(pg,'P.pearls'),pr+2);
    await menu(pg);assert.equal(await pg.isVisible('#hub'),true);},Q],
  ['珍珠商店',SMALL,async pg=>{await G(pg,()=>window.__proto._skipTut());await pg.click('#hShop');assert.match(await pg.innerText('#sList'),/打倒第 100 關的海龍王後開放/);await pg.click('#nMap');

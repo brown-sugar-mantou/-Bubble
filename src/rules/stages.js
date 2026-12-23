@@ -80,7 +80,14 @@ const EXPT=[4200,4800,5250,6000,8900,12400,16600,19300,21500,23000]; // 打滿�
 const BREF=[7900,11100,12900,13500,17400,19400,23300,26700,30700,35000]; // Boss 關打滿的分數中位數，用來畫 Boss 星數線
 const EXP=c=>{const i=Math.max(0,Math.min(9,Math.floor(c)-1)),f=Math.min(1,Math.max(0,c-Math.floor(c)));return i>=9?EXPT[9]*Math.pow(1.15,c-10):EXPT[i]+(EXPT[i+1]-EXPT[i])*f;};
 function tRatio(n){const P=[[1,.45],[30,.5],[60,.55],[100,.6]];for(let i=1;i<P.length;i++)if(n<=P[i][0]){const [a,ra]=P[i-1],[b,rb]=P[i];return ra+(rb-ra)*(n-a)/(b-a);}return .6;}
-const targetOf=n=>HARD&&n<=100?Math.round(targetOf0(n)*1.5/50)*50:targetOf0(n);
+// 三顆星的分數線＝基準分的幾倍：[關卡, 一星, 二星, 三星]，中間的關卡照比例連起來。前 5 章原本太簡單（高手拿到基準分的 3～6 倍），所以比較高
+const STAR_X=[[1,1.3,3,4.6],[3,1.5,3.4,4.8],[15,1.5,3.4,5],[25,1.3,2.9,4.4],[35,1.3,2.6,4],[45,1.2,2.2,3.2],[55,1,1.6,2.5]],STAR_MUL=[1,1.6,2.5];
+function starMul(n){const i=STAR_X.findIndex(x=>x[0]>=n);if(i<0)return STAR_MUL;const b=STAR_X[i],a=STAR_X[Math.max(0,i-1)],f=b===a?0:(n-a[0])/(b[0]-a[0]);return [1,2,3].map(k=>a[k]+(b[k]-a[k])*f);}
+let LINES=null; // 一般模式第 1–100 關；後面的關不會比前面低
+function lines0(n){if(n>100)return STAR_MUL.map(k=>Math.round(targetOf0(n)*k));
+  if(!LINES){LINES=[[0,0,0]];for(let i=1;i<=100;i++)LINES.push(starMul(i).map((k,j)=>Math.max(LINES[i-1][j],Math.round(targetOf0(i)*k/50)*50)));}return LINES[n];}
+const starLines=n=>HARD&&n<=100?lines0(n).map(v=>Math.round(v*1.5/50)*50):lines0(n);
+const targetOf=n=>starLines(n)[0];
 const targetOf0=n=>n<=5?1350+150*(n-1):Math.max(1350,Math.round(tRatio(n)*EXP((n-1)/10+1)/50)*50);
 function stageDef(n){
   if(n<=30)return {time:60,shots:n>20?24:25,target:targetOf(n),miss:n<=20?5:4,rows:n<=20?5:6};
@@ -89,7 +96,7 @@ function stageDef(n){
   if(n<=60)return {time:55,shots:23,target:targetOf(n),miss:4,rows:6};
   return {time:50,shots:22,target:targetOf(n),miss:4,rows:6};
 }
-function starsFor(score,target){return score>=target*STAR3?3:score>=target*STAR2?2:score>=target?1:0;}
+const starsFor=(score,lines)=>lines.filter(v=>score>=v).length;
 
 // ===== 砲台引導線：越後面越短 =====
 // full 完整含反彈、wall 畫到牆為止、short 砲口前一小段、none 沒有。換段放在每章中間，避開每章第 1 關的新機關
@@ -107,4 +114,3 @@ const GIM_INFO={ice:['❄️ 新機關：冰凍泡泡','第一次消除只會融
   chain:['⛓ 新機關：鎖鏈泡泡','不能配對；旁邊的泡泡被消掉就會解開'],cham:['🦎 新機關：變色泡泡','每射一發就換一次顏色'],
   fog:['🌫 新機關：霧泡泡','看不到顏色；旁邊的泡泡被消掉就會現形'],grow:['🌱 新機關：增生泡泡','每 4 發會在旁邊長出同色泡泡'],cd:['⏳ 新機關：倒數泡泡','每射一發倒數 1，歸零時整排下降，快消掉它！']};
 const stoneRate=n=>DAILY&&DAILY.rule==='stoneRain'?0.25:chapterOf(n)<2?0:chapterOf(n)===2?(n%10===1?0.15:0.08):0.05;
-const STAR2=1.6,STAR3=2.5;

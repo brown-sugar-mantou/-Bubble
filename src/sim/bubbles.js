@@ -7,13 +7,13 @@ function newGame(){
   S={grid:new Map(),shift:0,score:0,pegPts:0,time:0,dbl:0,shots:d.shots+(bs?5:0),target:bs||gl?Infinity:d.target,missMax:d.miss,press:0,missStreak:0,carry:0,
      cur:null,queue:[],bombNext:false,shot:null,marbles:[],pops:[],fx:[],proj:[],spawnQ:[],fired:0,state:'play',made:0,landed:0,lost:0,top:bs?TOP+78:TOP,boss:null};
   if(bs){const b=bossDef(stage);S.boss=Object.assign(b,{max:b.hp,x:180,y:TOP+38,dir:1,t:b.every,guardT:0,gustT:0,flash:0,last:'',phase:'top',diveT:b.diveEvery*0.7,act:null,tx:0,ty:0,downT:0,roamT:0,hole:null});}
-  S.shape=shapeOf(stage);if(S.shape)fillShape(S.shape);else for(let r=0;r<(bs?4:d.rows);r++)fillRow(r,COLORS);
+  S.lines=starLines(stage);S.shape=shapeOf(stage);if(S.shape)fillShape(S.shape);else for(let r=0;r<(bs?4:d.rows);r++)fillRow(r,COLORS);
   S.badges=SIM?SIM.badges:badgesOn();S.bonusCoins=0;S.sparked=false;
   S.pet=SIM?SIM.pet:petNow();S.charge=0;S.petUses=0;S.goldLeft=0;
   S.combo=0;S.dye=[];placeSpecials();if(gl){S.goal=newGoal(gl);S.banner={t:0,txt:GOALS[gl].name,sub:GOALS[gl].desc};}
   S.cur=pick();S.queue=[pick(),pick(),pick()];mode='play';S.trait=tr;
   if(tr!=='none')S.banner={t:0,txt:TRAITS[tr].icon+' '+TRAITS[tr].name,sub:TRAITS[tr].desc};
-  if(DAILY){const R=DAILY_RULES[DAILY.rule];S.target=Math.round(targetOf(DAILY.ref)/50)*50;if(DAILY.rule==='double')S.shots=15;if(DAILY.rule==='goldRush')S.shots=16;
+  if(DAILY){const R=DAILY_RULES[DAILY.rule];S.target=Math.round(targetOf0(DAILY.ref)/50)*50;S.lines=STAR_MUL.map(k=>S.target*k);if(DAILY.rule==='double')S.shots=15;if(DAILY.rule==='goldRush')S.shots=16;
     S.banner={t:0,txt:R.name,sub:R.desc};}
   if(hasBadge('ammo'))S.shots+=2;
   {const g=GIM_CH[chapterOf(stage)];if(g&&stage%10===1&&!HARD&&!DAILY&&!bs)S.banner={t:0,txt:GIM_INFO[g][0],sub:GIM_INFO[g][1]};}

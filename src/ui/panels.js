@@ -72,8 +72,8 @@ function chooseBp(n,h,d){
   $('pTitle').textContent=DAILY?'每日挑戰：'+DAILY.label:HARD?'困難・第 '+n+' 關':n>100?'無盡深淵・第 '+n+' 層':'第 '+n+' 關';
   const add=(c,html)=>{const e=document.createElement('div');e.className=c;e.innerHTML=html;L.appendChild(e);return e;};
   // 三顆星的分數線；Boss 只有第一顆是「打倒」
-  if(!DAILY){const tg=targetOf(n),st=n>100?0:(HARD?P.hstars:P.stars)[n]||0,on=HARD?'icon_star_gold':'icon_star_on',lab=BD?['打倒',BD.bref*1.05,BD.bref*1.4]:GL?goalLines(n):[tg,tg*STAR2,tg*STAR3];
-    add('goal',lab.map((v,i)=>'<div><img alt="" src="'+artUrl(i<st?on:'icon_star_off')+'"><span>'+(typeof v==='string'?v:(i&&!BD?Math.round(v):Math.round(v/50)*50).toLocaleString())+'</span></div>').join(''));}
+  if(!DAILY){const st=n>100?0:(HARD?P.hstars:P.stars)[n]||0,on=HARD?'icon_star_gold':'icon_star_on',lab=BD?['打倒',BD.bref*1.05,BD.bref*1.4]:GL?goalLines(n):starLines(n);
+    add('goal',lab.map((v,i)=>'<div><img alt="" src="'+artUrl(i<st?on:'icon_star_off')+'"><span>'+(typeof v==='string'?v:(BD?Math.round(v/50)*50:v).toLocaleString())+'</span></div>').join(''));}
   if(DAILY){const R=DAILY_RULES[DAILY.rule],best=P.daily.best[DAILY.key];add('trait','<i class="tic">'+R.icon+'</i><div><b>'+R.name+'</b>'+R.desc+(best?'<br>今日最高 '+best.toLocaleString():'')+'</div>');}
   if(BD)add('trait','<i class="tic">'+BD.emo+'</i><div><b>'+BD.name+'　HP '+BD.hp+'</b>'+BD.moves.map(m=>MOVES[m].replace(/（.*）/,'')).join('、')+'<br>每 '+Math.round(BD.diveEvery)+' 秒衝下來：'+BD.harass.map(h=>HARASS[h].replace(/（.*）/,'')).join('、')+'</div>');
   else if(GL)add('trait','<i class="tic">'+GOALS[GL].icon+'</i><div><b>'+GOALS[GL].name+'</b>'+goalHow(n)+'</div>');

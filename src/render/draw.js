@@ -247,12 +247,14 @@ function drawHud(){const ink='#3d2414';
 // 玻璃分數管：整條亮面圓柱依比例裁切，前端加一圈亮邊
 function tube(pr,col){const T=TUBE,l=Math.max(T.h,T.w*Math.min(1,pr)),i=pr>0&&fit('hud_fill_'+col,Math.round(T.w/BK),Math.round(T.h/BK));if(!i)return;ctx.save();ctx.beginPath();ctx.roundRect(T.x,T.y,l,T.h,T.h/2);ctx.clip();ctx.drawImage(i,T.x,T.y,T.w,T.h);
   if(l<T.w-4){ctx.fillStyle=grad(ctx,T.x+l-12,0,T.x+l,0,'rgba(255,255,255,0)','rgba(255,255,255,.5)');ctx.fillRect(T.x+l-12,T.y,12,T.h);}ctx.restore();}
-// 分數條：滿格 = 3 星；1 星（過關線）在 50%、2 星在 75%
-function drawStarBar(sc,tg){if(tg===Infinity){hudTxt('分數 '+sc,W/2,63,14.5,'#fff1cf','#24140a');return;}const T=TUBE,st=starsFor(sc,tg);tube(sc/(tg*STAR3),st>=1&&crabOK()?'green':'gold');
-  const p1=T.w/STAR3-13;hudTxt(sc+' ／ '+tg,T.x+2+p1/2,62.8,13.5,'#fff6e0','#2c1a0c',p1-12);
-  [1,STAR2,STAR3].forEach((k,i)=>sprite(st>i?'hud_medal_on':'hud_medal_off',Math.min(T.x+T.w*k/STAR3,T.x+T.w-10),58,27,27));}
+// 三面獎章的位置固定，跟門檻是幾倍無關；中間照比例走
+const barK=(n,[a,b,c],X)=>n<a?n/a*X[0]:n<b?X[0]+(n-a)/(b-a)*(X[1]-X[0]):n>=c?1:X[1]+(n-b)/(c-b)*(X[2]-X[1]);
+// 分數條：左邊寫「現在的分數／下一顆星要幾分」
+const nextLine=()=>S.lines.find(v=>S.score<v)||S.lines[2];
+function drawStarBar(sc,tg){if(tg===Infinity){hudTxt('分數 '+sc,W/2,63,14.5,'#fff1cf','#24140a');return;}const T=TUBE,X=[.45,.72,.97],st=starsFor(sc,S.lines);tube(barK(sc,S.lines,X),st>=1&&crabOK()?'green':'gold');
+  hudTxt(st>2?'分數 '+sc:sc+' ／ '+nextLine(),T.x+67,62.8,13.5,'#fff6e0','#2c1a0c',122);X.forEach((k,i)=>sprite(st>i?'hud_medal_on':'hud_medal_off',T.x+T.w*k,58,27,27));}
 // 特別關：三面獎章的位置固定，右邊寫要幾個；糖葫蘆多畫這一串串到哪裡
-function drawGoalBar(g){const T=TUBE,X=[.45,.67,.89],[a,b,c]=g.need,n=g.n,k=n<a?n/a*X[0]:n<b?X[0]+(n-a)/(b-a)*(X[1]-X[0]):n>=c?1:X[1]+(n-b)/(c-b)*(X[2]-X[1]),cd=g.id==='candy';tube(k,n>=a?'green':'gold');
+function drawGoalBar(g){const T=TUBE,X=[.45,.67,.89],a=g.need[0],n=g.n,k=barK(n,g.need,X),cd=g.id==='candy';tube(k,n>=a?'green':'gold');
   hudTxt(GOALS[g.id].name+' '+n,T.x+(cd?42:62),62.8,13.5,'#fff6e0','#2c1a0c',cd?72:104);
   if(cd)CANDY.forEach((v,i)=>{const x=T.x+88+i*13.5;if(i<g.at)sprite('bubble_'+v,x,58,14.5,14.5);else{ctx.strokeStyle={red:'#ff8d7e',yellow:'#ffd98a',blue:'#8fd4ff'}[v];ctx.lineWidth=i===g.at?2:1.1;ctx.beginPath();ctx.arc(x,58,5.2+(i===g.at?Math.sin(performance.now()/200)*.7:0),0,7);ctx.stroke();}});
   X.forEach((q,i)=>{const x=T.x+T.w*q;sprite(n>=g.need[i]?'hud_medal_on':'hud_medal_off',x,58,27,27);hudTxt(g.need[i],x+21,62.4,12.5,'#fff1cf','#2c1a0c');});}

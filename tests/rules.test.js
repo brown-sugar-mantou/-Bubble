@@ -1,10 +1,12 @@
 const assert=require('node:assert');const {load}=require('./lib/load');const {ev}=load();
 const t=(name,f)=>{try{f();console.log('ok  ',name);}catch(e){console.log('FAIL',name,e.message);process.exitCode=1;}};
 const eq=(s,v)=>assert.equal(ev(s),v,s+' = '+ev(s)+'，應該是 '+v);
-t('目標分數',()=>{eq('stageDef(1).target',1350);eq('stageDef(21).target',2550);eq('stageDef(41).target',4600);eq('stageDef(61).target',9150);});
+t('三顆星的分數線：前 5 章比較高、第 55 關起照舊、不會越後面越低、困難 1.5 倍',()=>{const e=load().ev,L=n=>e('starLines('+n+')');assert.deepEqual(L(3),[2500,5600,7900]);assert.deepEqual(L(15),[3550,8000,11750]);assert.deepEqual(L(35),[4750,9500,14600]);assert.deepEqual(L(61),[9150,14650,22900]);
+  let p=[0,0,0];for(let n=1;n<=100;n++){const q=L(n);assert.ok(q.every((v,i)=>v>=p[i]&&v%50===0)&&q[0]<q[1]&&q[1]<q[2],n+' '+q);p=q;eq('stageDef('+n+').target',q[0]);}assert.equal(L(105)[0],e('targetOf0(105)'));
+  e('HARD=true');assert.deepEqual(L(3),[3750,8400,11850]);assert.equal(L(105)[0],e('targetOf0(105)'));e('HARD=false;DAILY=dailyOf();stage=DAILY.ref;newGame()');assert.equal(e('S.target'),Math.round(e('targetOf0(DAILY.ref)')/50)*50,'每日挑戰不變');});
 t('泡泡數',()=>{eq('stageDef(1).shots',25);eq('stageDef(21).shots',24);eq('stageDef(41).shots',23);eq('stageDef(61).shots',22);});
 t('Boss 血量',()=>{eq('bossDef(10).hp',60);eq('bossDef(50).hp',150);eq('bossDef(100).hp',315);eq('bossDef(110).hp',350);eq('bossDef(10).bref',7900);eq('bossDef(100).bref',35000);});
-t('星數',()=>{eq('starsFor(1549,1550)',0);eq('starsFor(2480,1550)',2);eq('starsFor(3875,1550)',3);});
+t('星數',()=>{eq('starsFor(1549,[1550,2480,3875])',0);eq('starsFor(1550,[1550,2480,3875])',1);eq('starsFor(2480,[1550,2480,3875])',2);eq('starsFor(3875,[1550,2480,3875])',3);});
 t('引導線：四段變短，第 66 關起沒有；困難、深淵沒有，每日用短線',()=>{const e=load().ev,g=n=>e('guideOf('+n+')');
   assert.deepEqual([1,15,16,35,36,65,66,100,101,250].map(g),['full','full','wall','wall','short','short','none','none','none','none']);
   e('HARD=true');assert.equal(g(1),'none');e('HARD=false;DAILY=dailyOf()');assert.equal(g(30),'short');assert.equal(g(100),'short');e('DAILY=null');
