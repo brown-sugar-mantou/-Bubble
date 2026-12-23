@@ -193,7 +193,7 @@
 
 `audio.js` 原樣留下，接上原型的事件：射擊→`playShoot`、交換→`playSwap`、黏住→`playStick`、消除→`playPop(連擊, 顆數)`、彈珠撞釘子→`playBounce`、彈簧墊→`playBumper`、落洞→`playBucket`、Boss 砲擊→`playCannon`、炸彈→`playBomb`、打倒 Boss／3 星→`playJackpot`。設定裡可以關音效、關音樂。
 
-**已完成（2026-12-23）**：舊的 `audio.js` 是電子嗶聲，跟木頭彈珠台不搭，所以重寫：用敲擊共鳴合成銅釘、木頭、鐘琴、泡泡、爆炸，加上三拍子音樂盒配樂，不用音檔。模擬用 `emit()` 送事件，`src/render/juice.js` 接去噴碎片、震動和出聲；模擬跑關時不送。開關在設定和暫停視窗。
+**已完成（2026-12-23，同日改版）**：第一版用程式合成，聽起來有電子味，已整個換掉。現在播 `assets/audio/` 的樂器錄音：音樂 6 首、音效 4 套，在設定和暫停視窗切換，用到才下載。檔案由 `tools/build_audio.py` 產生（FluidR3_GM，MIT；SFX Kit by Wyzowl，CC0；授權見 `assets/audio/LICENSES.txt`）。模擬用 `emit()` 送事件，`src/render/juice.js` 接去噴碎片、震動和出聲；模擬跑關時不送。
 
 ---
 

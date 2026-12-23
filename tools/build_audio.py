@@ -1,8 +1,12 @@
-# 音樂和音效：真樂器錄音（FluidR3_GM，MIT）＋ CC0 音效包（npm @fastmotion/sfx，SFX Kit by Wyzowl）
-# 需要 fluidsynth、ffmpeg、numpy。用法：python3 tools/build_audio.py <FluidR3_GM.sf2> <@fastmotion/sfx 的 package 資料夾> <輸出資料夾> [song A|B|C | sfx]
+# 產生 assets/audio/ 和 src/audiodata.js。
+# 樂器：真樂器錄音 FluidR3_GM（MIT）；水泡、金幣、爆炸等：SFX Kit by Wyzowl（CC0，npm @fastmotion/sfx）
+# 需要 fluidsynth、ffmpeg、numpy。先跑（可同時）：
+#   python3 tools/build_audio.py <FluidR3_GM.sf2> <@fastmotion/sfx 的 package 資料夾> <暫存資料夾> song A   （A–F 各一次）
+#   python3 tools/build_audio.py …同上… kit classic   （classic wood bell water 各一次）
+# 全部跑完：python3 tools/build_audio.py - - <暫存資料夾> pack
 import sys,struct,subprocess,random,json,os,re
 import numpy as np
-SF,KIT,OUT=sys.argv[1:4];WHAT=sys.argv[4:] or ['sfx'];SR=44100;os.makedirs(OUT,exist_ok=True);TMP=OUT+'/_t'
+SF,KIT,OUT=sys.argv[1:4];WHAT=sys.argv[4:] or ['sfx'];SR=44100;os.makedirs(OUT,exist_ok=True);TMP=OUT+'/_t'+'_'.join(WHAT)
 PC=dict(C=0,D=2,E=4,F=5,G=7,A=9,B=11)
 def p(n):
     m=re.match(r'([A-G])(#?)(\d)',n);return PC[m[1]]+bool(m[2])+12*(int(m[3])+1)
@@ -42,6 +46,9 @@ MA=bars('E5 . G5 . A5 G5 . E5|C5 . E5 . A5 - - .|A5 . C6 . A5 G5 . F5|G5 . D5 . 
 MA2=bars('. . E5 G5 C6 . B5 G5|A5 - - . E5 . . .|. . F5 A5 C6 . A5 F5|G5 - - . B5 . D6 .|C6 . B5 . G5 . E5 .|A5 . G5 . E5 . C5 .|D5 . F5 . A5 . D6 .|B5 - - . G5 - - .|')[:8]+MA[8:]
 MB=bars('. . A5 - G5 - E5 -|G5 - - - D5 - - .|. . F5 - E5 - C5 -|E5 - - - - - . .|. . A5 - C6 - B5 -|G5 - - - B5 - - .|A5 - F5 - D5 - F5 -|E5 - - - . . G5 -|A5 - - C6 - - E6 -|D6 - - B5 - - G5 -|B5 - - G5 - - E5 -|C6 - - - A5 - - .|F5 - A5 - C6 - A5 -|B5 - - D6 - - - .|C6 - - G5 - - E5 -|C5 - - - . . . .')
 MC=bars('G5 - E5 G5 . A5 - G5|E5 - C#5 . E5 - G5 .|F5 - A5 . . D5 F5 -|B5 - A5 G5 . F5 D5 .|E5 G5 . C6 - A5 G5 .|G5 - E5 - C#5 . A5 -|D5 F5 A5 C6 . A5 F5 .|G5 - - . . . G5 G#5|A5 - C6 . A5 - F5 .|G#5 - C6 . D6 - C6 G#5|G5 - E5 . G5 C6 . G5|E5 - G5 . C#5 - E5 .|F#5 - A5 . C6 - A5 F#5|F5 - D5 . B4 - D5 .|C5 . E5 G5 . C6 - .|. . . . . . . .')
+MD=bars('D5 - - B4 - D5 F#5 -|E5 - - D5 - B4 - -|C5 - - B4 - C5 E5 -|D5 - - - . . A4 -|B4 - - D5 - G5 F#5 -|E5 - - G5 - - D5 -|E5 - C5 - A4 - C5 -|A4 - - - . . . .|E5 - - G5 - B5 A5 -|G5 - - D#5 - - C5 -|D5 - - F#5 - A5 G5 -|G#5 - - E5 - - B4 -|C5 - E5 - A5 - G5 -|F#5 - - E5 - C5 A4 -|B4 - - - D5 - G5 -|. . . . . . . .')
+ME=bars('E5 - - - G5 - C6 -|B5 - - - G5 - - -|C6 - A5 - E5 - A5 -|G5 - - - - - E5 -|F5 - A5 - C6 - A5 -|G5 - - - E5 - C5 -|D5 - F5 - A5 - G5 F5|D5 - - - - - . .|E5 - G5 - C6 - E6 -|D6 - - - B5 - G5 -|C6 - B5 - A5 - E5 -|G5 - - - B5 - - -|A5 - C6 - F6 - E6 -|E6 - C6 - G5 - - -|B5 - - D6 - B5 G5 -|C6 - - - - - . .')
+MF=bars('G5 A5 G5 E5 G5 - C6 -|A5 C6 A5 G5 E5 - - .|A5 - C6 D6 E6 - D6 C6|D6 - - - . . G5 A5|C6 - A5 G5 A5 C6 G5 E5|A5 - G5 A5 C6 - A5 -|D5 E5 G5 A5 G5 E5 D5 -|C5 - E5 G5 C6 - . .|E6 - D6 C6 A5 - C6 -|G5 - A5 C6 G5 - E5 -|A5 - C6 D6 C6 A5 G5 A5|G5 - - - E5 - G5 -|A5 - D5 E5 G5 A5 D5 -|D5 E5 G5 A5 D6 - C6 A5|C6 - G5 A5 C6 D6 E6 D6|C6 - - . C6 . C6 .')
 def song(k):
     ev=[]
     if k=='A': # 木琴、尼龍吉他、低音提琴、輕打擊
@@ -94,9 +101,53 @@ def song(k):
                 for i,v in((0,58),(1,72),(1.5,44),(2,58),(3,72),(3.5,46)):ev.append((t+i+(sw if i%1 else 0)+H(.006),9,51,v+R.gauss(0,4),.3))
                 for i in(1,3):ev.append((t+i,9,44,54,.2))
                 if b%4==3:ev.append((t+3.5+sw,9,38,40,.2))
+    if k=='D': # 長笛／鐵琴、尼龍吉他、低音提琴、沙鈴和鼓邊
+        bpm,N=118,16;sw=0;ch='G Em Am D7 G Em Am D7 C Cm Bm E7 Am D7 G D7'.split()
+        G={'G':'F#3 B3 D4','Em':'G3 B3 D4','Am':'G3 C4 E4','D7':'F#3 C4 E4','C':'G3 B3 E4','Cm':'G3 A3 D#4','Bm':'F#3 A3 D4','E7':'G#3 B3 D4'};B={'G':'G1 D2','Em':'E1 B1','Am':'A1 E2','D7':'D2 A1','C':'C2 G1','Cm':'C2 G1','Bm':'B1 F#2','E7':'E1 B1'}
+        prog={0:73,1:24,2:32,3:11,4:49,9:0};cc={0:(84,72,66),1:(100,52,44),2:(98,64,18),3:(80,46,64),4:(44,64,86),9:(76,64,34)}
+        for q in range(2):
+            o=q*N;mel(ev,3 if q else 0,MD,o,82,0,1);
+            if q:mel(ev,0,[['.']*8]*8+MD[8:],o,70,0,1)
+            for b in range(N):
+                c=ch[b];g=[p(x) for x in G[c].split()];t=(o+b)*4;r1,r2=B[c].split()
+                for i in((0,3,6) if b%2==0 else (1,4,6)):
+                    for j,x in enumerate(g):ev.append((t+i/2+j*.012+H(.008),1,x,64+R.gauss(0,5),.9))
+                for i,n,v in((0,r1,86),(1.5,r1,62),(2,r2,82),(3.5,r2,60)):ev.append((t+i+H(.008),2,p(n),v,.9 if i%2==0 else .4))
+                if q or b>=8:
+                    for x in g:ev.append((t,4,x+12,38,4))
+                for i in range(8):ev.append((t+i/2+H(.005),9,82,(58 if i%2==0 else 40)+R.gauss(0,5),.2))
+                for i in((0,3,6) if b%2==0 else (2,5)):ev.append((t+i/2+H(.005),9,37,54+R.gauss(0,4),.2))
+                for i,v in((0,52),(1.5,38),(2,50),(3.5,38)):ev.append((t+i,9,36,v,.2))
+    if k=='E': # 鋼琴獨奏，後半加大提琴和弦樂
+        bpm,N=84,16;sw=0;ch='C G Am Em F C Dm G C G Am Em F C G C'.split()
+        G={'C':'C3 G3 C4 E4','G':'B2 G3 B3 D4','Am':'A2 E3 A3 C4','Em':'G2 E3 G3 B3','F':'F2 C3 A3 C4','Dm':'D3 A3 D4 F4'}
+        prog={0:0,1:0,2:42,4:48};cc={0:(104,68,60),1:(92,56,56),2:(66,50,80),4:(54,72,90)}
+        for q in range(2):
+            o=q*N;mel(ev,0,ME,o,72,0,1.3)
+            for b in range(N):
+                c=ch[b];g=[p(x) for x in G[c].split()];t=(o+b)*4
+                for i,j in enumerate([0,1,2,3,2,3,2,1]):ev.append((t+i/2+H(.016),1,g[j],(60 if i==0 else 46)+R.gauss(0,4),4-i/2 if i<2 else 1.4))
+                if q:
+                    ev.append((t,2,g[0],58,4));
+                    for x in g[1:]:ev.append((t,4,x+(12 if b>=8 else 0),44,4))
+    if k=='F': # 短笛、箏、提琴、太鼓、木魚、小鈸
+        bpm,N=120,16;sw=0;ch='C C Am G C F G C Am Em F C Dm G C C'.split();B={'C':'C2 G2 C3 G3','Am':'A1 E2 A2 E3','G':'G1 D2 G2 D3','F':'F1 C2 F2 C3','Em':'E1 B1 E2 B2','Dm':'D2 A2 D3 A3'}
+        prog={0:73,1:107,2:32,3:40,5:116,9:0};cc={0:(92,66,56),1:(100,54,46),2:(92,64,18),3:(62,80,66),5:(86,64,60),9:(80,64,40)}
+        for q in range(2):
+            o=q*N;mel(ev,1,MF,o,92,0,1.4);mel(ev,0,MF if q else [['.']*8]*8+MF[8:],o,80,0,.95)
+            if q:mel(ev,3,MF[:8]+[['.']*8]*8,o,64,0,1,up=-12)
+            for b in range(N):
+                c=ch[b];g=[p(x) for x in B[c].split()];t=(o+b)*4
+                for i,x,v in((0,g[0],88),(1,g[1],66),(2,g[0],82),(3,g[1],68)):ev.append((t+i+H(.006),2,x,v,.8))
+                for i in(1,3,5,7):ev.append((t+i/2+H(.006),1,g[3]+(12 if i in(3,7) else 0),58+R.gauss(0,4),.6))
+                for i,v in(((0,92),(1.5,60),(2,80),(3,64),(3.5,70)) if b%4==3 else ((0,90),(2,74),(3.5,54))):ev.append((t+i+H(.005),5,p('C3') if i in(0,2) else p('G3'),v,.8))
+                for i,n,v in((0,77,56),(1,76,62),(1.5,76,44),(2,77,54),(3,76,62)):ev.append((t+i+H(.004),9,n,v,.2))
+                if q or b>=8:
+                    for i in(1,3):ev.append((t+i+H(.005),9,42,44,.1))
+                if b%8==7:ev.append((t+3,9,46,52,.8))
     x=synth(ev,prog,cc,bpm);L=N*4*60/bpm
     # 取第二輪：開頭已經帶著上一輪的尾音，循環聽不出接縫；前後各多留 .5 秒
-    a=int((L-.5)*SR);y=x[a:a+int((L+1)*SR)];y=y*(.7/np.abs(y).max());return y,L
+    a=int((L-.5)*SR);y=x[a:a+int((L+1)*SR)];y=y*min(.98/np.abs(y).max(),.1/np.sqrt((y**2).mean()));return y,L
 def fl(notes,prog=None,ch=0,sec=1.5,rev=30):
     # 錄一小段樂器：notes＝(秒, 音, 力度)；prog=None 用打擊組
     c=9 if prog is None else ch;ev=[(t*2,c,n if isinstance(n,int) else p(n),v,1.6 if prog is not None else .4) for t,n,v in notes]
@@ -109,26 +160,48 @@ def mix(*L):
     n=max(len(x)+int(o*SR) for x,g,o in L);r=np.zeros(n)
     for x,g,o in L:k=int(o*SR);r[k:k+len(x)]+=x*(g/np.abs(x).max())
     return r
+STEP=[0,2,4,7,9,12,14,16,19,21,24] # 連續進洞的音階
+def kitset(k):
+    pc=lambda *n,sec=.2:fl([(i*.03,x,v) for i,(x,v) in enumerate(n)],sec=sec)
+    ins={'classic':(9,.9),'wood':(12,.55),'bell':(8,.9),'water':(11,1.1)}[k]
+    S={'n%d'%i:fl([(0,p('C5')+q,92)],ins[0],sec=ins[1]) for i,q in enumerate(STEP)}
+    N_=lambda L,g=ins[0],sec=1.4:fl(L,g,sec=sec)
+    up=lambda st=.1,v=88:[(0,'C5',v),(st,'E5',v+3),(st*2,'G5',v+6),(st*3.2,'C6',v+16),(st*3.2,'E5',v-6),(st*3.2,'G5',v-4)]
+    harp=lambda L,st:fl([(i*st,x,70+i*3) for i,x in enumerate(L)],46,sec=1.5)
+    S.update(win=N_(up()),lose=N_([(0,'G4',80),(.2,'E4',74),(.42,'C4',78)]),ready=N_([(0,'E5',84),(.09,'A5',92)],sec=1.1),crab=N_([(0,'G5',84),(.07,'C6',88),(.14,'E6',94)],sec=.9),
+        warn=fl([(i*.07,'C3',60+i*8) for i in range(8)],47,sec=1),dive=harp('G6 E6 D6 C6 A5 G5 E5 D5 C5 A4 G4'.split(),.045),ult=harp('C4 E4 G4 A4 C5 D5 E5 G5 A5 C6 D6 E6 G6'.split(),.035))
+    drum=mix((fl([(0,'C3',118)],116,sec=1.1),1,0),(fl([(0,'C3',110)],47,sec=1.1),.6,0))
+    if k=='classic':S.update(peg1=pc((80,70),sec=.16),peg2=pc((75,60),sec=.14),peg3=mix((pc((80,90),sec=.16),1,0),(pc((75,70),sec=.12),.6,0)),wood=pc((77,90)),woodhi=pc((76,80)),
+        pop1=kit('pop-medium-bubble'),pop2=kit('pop-medium-in'),pop3=kit('pop-small-bubble'),shoot=mix((kit('pop-large-in'),.9,0),(kit('whoosh-fast-soft'),.55,0)),stick=kit('impact-light-soft'),ice=kit('foley-glass-touch',.4),
+        bump=mix((kit('impact-light-firm'),1,0),(fl([(0,'G5',84)],12,sec=.5),.7,.005)),boom=mix((kit('impact-deep-hard'),1,0),(kit('boom-hit-medium'),.7,0)),thump=kit('impact-heavy-hard'),coin=kit('money-coin-stack'),cash=kit('money-register'),click=kit('foley-wood-touch'))
+    if k=='wood':S.update(peg1=pc((76,60),sec=.12),peg2=pc((77,60),sec=.12),peg3=pc((75,70),sec=.12),wood=pc((77,96)),woodhi=pc((76,90)),
+        pop1=fl([(0,'C5',96)],45,sec=.28),pop2=fl([(0,'E5',96)],45,sec=.28),pop3=fl([(0,'G5',96)],45,sec=.28),shoot=mix((pc((64,100),sec=.3),1,0),(fl([(0,'C4',90)],45,sec=.3),.6,0)),stick=pc((62,70),sec=.16),ice=fl([(0,'C7',90)],13,sec=.4),
+        bump=fl([(0,'G4',100),(0,'C5',90)],12,sec=.5),boom=drum,thump=pc((64,110),(41,100),sec=.35),coin=fl([(0,'E6',88),(.07,'A6',98)],13,sec=.5),cash=fl([(0,'C6',84),(.06,'E6',88),(.12,'G6',92),(.18,'C7',98)],13,sec=.7),click=pc((76,70),sec=.12))
+    if k=='bell':S.update(peg1=pc((80,64),sec=.14),peg2=fl([(0,'G6',60)],10,sec=.22),peg3=fl([(0,'E6',60)],10,sec=.22),wood=pc((76,80)),woodhi=pc((75,80)),
+        pop1=fl([(0,'C6',96)],10,sec=.35),pop2=fl([(0,'E6',96)],10,sec=.35),pop3=fl([(0,'G6',96)],10,sec=.35),shoot=mix((fl([(0,'C5',90),(.03,'G5',90)],46,sec=.4),1,0),(pc((82,90),sec=.12),.4,0)),stick=pc((62,60),sec=.16),ice=pc((81,80),sec=.5),
+        bump=fl([(0,'G5',100),(0,'C6',90)],9,sec=.6),boom=drum,thump=pc((41,110),sec=.4),coin=pc((83,100),sec=.45),cash=mix((pc((83,100),sec=.5),.8,0),(fl([(0,'C6',90),(.08,'G6',100)],9,sec=.9),1,.05)),click=pc((75,60),sec=.12))
+    if k=='water':S.update(peg1=kit('pop-small-in'),peg2=kit('pop-small-out'),peg3=kit('click-tap-soft'),wood=kit('foley-wood-touch'),woodhi=kit('foley-plastic-touch'),
+        pop1=kit('pop-medium-bubble'),pop2=kit('pop-large-bubble'),pop3=kit('pop-small-bubble'),shoot=mix((kit('pop-large-bubble'),1,0),(kit('whoosh-fast-soft'),.4,0)),stick=kit('pop-large-out'),ice=kit('foley-glass-touch',.4),
+        bump=mix((kit('pop-large-in'),1,0),(fl([(0,'G5',84)],11,sec=.6),.6,.005)),boom=mix((kit('props-splash'),1,.03),(kit('impact-deep-soft'),.9,0)),thump=kit('impact-heavy-soft'),coin=kit('notification-success-bubble'),cash=kit('money-coins-pour'),click=kit('pop-small-bubble'))
+    return S
+SPR=32000;MARK=.1 # 開頭放一個記號，播放時用它對齊（各瀏覽器解 mp3 的開頭空白長度不同）
 if WHAT[0]=='song':
-    for k in WHAT[1:]:y,L=song(k);save(OUT+'/song_%s.mp3'%k,y,['-b:a','128k']);print(k,'loop',round(L,4))
-if WHAT[0]=='sfx':
-    S={'peg1':fl([(0,80,70)],sec=.16),'peg2':fl([(0,75,60)],sec=.14),'peg3':mix((fl([(0,80,90)],sec=.16),1,0),(fl([(0,75,70)],sec=.12),.6,0)),
-     'wood':fl([(0,77,90)],sec=.2),'woodhi':fl([(0,76,80)],sec=.16),
-     'glock':fl([(0,'C6',92)],9,sec=1.1),'mar':fl([(0,'C5',92)],12,sec=.7),'vib':fl([(0,'C5',96)],11,sec=1.3),
-     'pop1':kit('pop-medium-bubble'),'pop2':kit('pop-medium-in'),'pop3':kit('pop-small-bubble'),'shoot':mix((kit('pop-large-in'),.9,0),(kit('whoosh-fast-soft'),.55,0)),
-     'stick':kit('impact-light-soft'),'swap':kit('click-latch-soft'),'ice':kit('foley-glass-touch',.4),'gem':kit('shimmer-short-soft'),
-     'bump':mix((kit('impact-light-firm'),1,0),(fl([(0,'G5',84)],12,sec=.5),.7,.005)),'boom':mix((kit('impact-deep-hard'),1,0),(kit('boom-hit-medium'),.7,0)),'thump':kit('impact-heavy-hard'),'hit':kit('impact-medium-hard'),
-     'dive':kit('faller-1s-soft'),'warn':fl([(i*.07,'C3',60+i*8) for i in range(8)],47,sec=1),'ult':mix((kit('whoosh-medium-medium'),.7,0),(kit('shimmer-medium-sparkle'),.8,.1)),
-     'slide':kit('foley-wood-slide'),'coin':kit('money-coin-stack'),'cash':kit('money-register'),'click':kit('foley-wood-touch'),
-     'win':mix((fl([(0,'C5',84),(.11,'E5',88),(.22,'G5',92),(.36,'C6',104),(.36,'E5',80),(.36,'G5',84)],12,sec=1.6),1,0),(fl([(.36,'C6',90),(.44,'E6',80),(.52,'G6',84)],9,sec=1.9),.5,.36),(kit('celebration-popper'),.35,.36)),
-     'fan':mix((fl([(0,'C5',90),(.1,'E5',92),(.2,'G5',96),(.32,'C6',110),(.32,'E5',92),(.32,'G5',92)],61,sec=1.5),.8,0),(kit('celebration-confetti',1.6),.4,.3)),
-     'lose':fl([(0,'G4',80),(.2,'E4',74),(.42,'C4',78)],12,sec=1.4),'ready':fl([(0,'E5',84),(.09,'A5',92)],11,sec=1.1),'crab':fl([(0,'G5',84),(.07,'C6',88),(.14,'E6',94)],12,sec=.9)}
+    k=WHAT[1];y,L=song(k);save(OUT+'/song_%s.mp3'%k,y,['-b:a','128k']);json.dump(round(L,4),open(OUT+'/song_%s.json'%k,'w'));print(k,round(L,2),'s peak',round(float(np.abs(y).max()),2))
+if WHAT[0]=='kit':
     from numpy import concatenate as cat
-    q=32000;P=[];m={};n=0
-    for k,x in S.items():
-        x=np.asarray(x,float);x=x/np.abs(x).max()*.9;f=min(len(x)//3,900);x[-f:]*=np.linspace(1,0,f)
-        y=np.frombuffer(subprocess.run(['ffmpeg','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-f','f32le','-ar',str(q),'-'],input=x.astype('<f4').tobytes(),capture_output=True,check=True).stdout,'<f4')
-        e=np.nonzero(np.abs(y)>.004)[0][-1]+1;y=y[:e];m[k]=[n,len(y)];n+=len(y)+64;P+=[y,np.zeros(64)]
-    save(OUT+'/sfx.wav',cat(P),['-c:a','pcm_s16le','-bitexact'],q);print(json.dumps(m,separators=(',',':')).replace('"',''));print(n/q,'s')
+    k=WHAT[1];m={};n=int(MARK*SPR);mk=np.zeros(n+int(.12*SPR));mk[n:n+3]=[.95,-.95,.6];P=[mk];n=len(mk)
+    for name,x in kitset(k).items():
+        x=np.asarray(x,float);x=x-x.mean();f=min(len(x)//3,900);x[-f:]*=np.linspace(1,0,f)
+        y=np.frombuffer(subprocess.run(['ffmpeg','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-f','f32le','-ar',str(SPR),'-'],input=x.astype('<f4').tobytes(),capture_output=True,check=True).stdout,'<f4')
+        # 每個聲音調到差不多響：看最大聲的 40 毫秒
+        w=int(.04*SPR);e=np.sqrt(np.convolve(y**2,np.ones(w)/w).max());y=y*min(.95/np.abs(y).max(),.3/e)
+        y=y[:np.nonzero(np.abs(y)>.003)[0][-1]+1];m[name]=[round(n/SPR,4),round(len(y)/SPR,4)];g=int(.06*SPR);P+=[y,np.zeros(g)];n+=len(y)+g
+    save(OUT+'/kit_%s.mp3'%k,cat(P),['-b:a','96k'],SPR);json.dump(m,open(OUT+'/kit_%s.json'%k,'w'));print(k,len(m),'個',round(n/SPR,1),'s')
+if WHAT[0]=='pack':
+    import hashlib,shutil,glob
+    root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));D=root+'/assets/audio';os.makedirs(D,exist_ok=True);r={'song':{},'kit':{}}
+    for f in sorted(glob.glob(OUT+'/*_*.mp3')):
+        t,k=os.path.basename(f)[:-4].split('_');shutil.copy(f,D);r[t][k]=dict(url='assets/audio/%s_%s.mp3?v=%s'%(t,k,hashlib.sha256(open(f,'rb').read()).hexdigest()[:8]),**({'len':json.load(open(f[:-3]+'json'))} if t=='song' else {'map':json.load(open(f[:-3]+'json'))}))
+    open(root+'/src/audiodata.js','w').write('// tools/build_audio.py 產生的，不要手改：每個聲音在檔案裡的 [開始秒數, 長度]，歌曲的循環長度\nconst AUDIO_FILES='+json.dumps(r,separators=(',',':'))+';\n')
 for e in('.mid','.raw'):
     if os.path.exists(TMP+e):os.remove(TMP+e)

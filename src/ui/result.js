@@ -37,6 +37,6 @@ function finish(){
 function syncPauseBtn(){$('pauseBtn').style.display=mode==='play'&&S.state==='play'?'block':'none';}
 function pauseGame(){if(mode!=='play'||S.state!=='play'||S.paused)return;S.paused=true;
   showOver('暫停','第 '+(stage>100?stage+' 層':stage+' 關')+'・分數 '+S.score+(S.target!==Infinity?' ／ '+S.target:'')+'<br>剩 '+S.shots+' 發',
-    [['繼續',resumeGame],['重新開始',()=>{hideOver();S.paused=false;startStage(stage);},'ghost'],['返回地圖',quitGame,'sec']],'','<div class="muted" style="font-size:12px">返回地圖拿不到金幣</div><div id="ovSnd" class="snd"></div>');sndBtns($('ovSnd'));}
+    [['繼續',resumeGame],['重新開始',()=>{hideOver();S.paused=false;startStage(stage);},'ghost'],['返回地圖',quitGame,'sec']],'','<div class="muted" style="font-size:12px">返回地圖拿不到金幣</div><div id="ovSnd"></div>');sndBtns($('ovSnd'),true);}
 function resumeGame(){hideOver();S.paused=false;}
 function quitGame(){if(TUT)return;hideOver();S.paused=false;S.state='end';S.marbles=[];S.spawnQ=[];S.proj=[];HARD=false;DAILY=null;showPanel('hub');}

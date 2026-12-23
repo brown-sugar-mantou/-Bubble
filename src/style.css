@@ -184,7 +184,7 @@ button.wide{width:100%;margin-bottom:8px}
 #ovBtns button{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}
 .stars{font-size:44px;line-height:1.3;height:66px;margin-top:4px}.stars:empty{display:none}
 .stars .ic{margin:0 3px;filter:drop-shadow(0 4px 3px #5a381877);vertical-align:middle}.stars .ic:nth-child(2){transform:scale(1.2) translateY(-3px)}
-.snd{display:flex;gap:8px;margin:10px 0 8px}.snd button{flex:1}.snd [aria-pressed=false]{filter:grayscale(1) brightness(.88)}
+.snd{display:flex;gap:8px;margin:8px 0 6px}.sndPick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}.sndPick button{padding:8px 2px;font-size:14px;white-space:nowrap}#setSnd [data-kit]{min-width:0}.sndPick.two{grid-template-columns:repeat(2,1fr)}.snd button{flex:1}.snd [aria-pressed=false]{filter:grayscale(1) brightness(.88)}
 #over .stars .ic{animation:starIn .42s cubic-bezier(.2,1.7,.4,1) backwards;animation-delay:.6s}#over .stars .ic:nth-child(2){--e:scale(1.2) translateY(-3px);animation-delay:.83s}#over .stars .ic:nth-child(3){animation-delay:1.06s}
 @keyframes starIn{0%{opacity:0;transform:scale(2.4) rotate(-40deg)}100%{opacity:1;transform:var(--e,none)}}
 .unl{background:#d9c194;box-shadow:inset 0 2px 5px #7a4b1c66;border-radius:12px;padding:7px 10px;margin:8px 0;color:#6e3a0c}

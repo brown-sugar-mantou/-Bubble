@@ -2,7 +2,7 @@
 // ===== 進度存檔 =====
 function defaultPegs(){const out=[];for(let r=0;r<5;r++){const n=r%2?6:7;for(let c=0;c<n;c++){if(r===4&&c===3)continue;out.push({x:r%2?55+c*50:30+c*50,y:378+r*41});}}return out;}
 function defaultBp(){return {holes:[{t:'p100',x:110,y:604},{t:'p100',x:250,y:604}],pegs:defaultPegs(),parts:[],last:0};}
-function defaultProg(){return {v:2,t:0,tut:0,coins:0,bonusStars:0,stars:{},owned:{p100:2,p300:0,ammo:0,time:0,bomb:0,bumper:0,flip:0,magnet:0,gem:0,spinner:0},lv:{p100:1,p300:1,ammo:1,time:1,bomb:1},bps:[defaultBp()],skin:'retro',skins:{retro:1},snd:1,bgm:1,badges:{own:{},on:[]}};}
+function defaultProg(){return {v:2,t:0,tut:0,coins:0,bonusStars:0,stars:{},owned:{p100:2,p300:0,ammo:0,time:0,bomb:0,bumper:0,flip:0,magnet:0,gem:0,spinner:0},lv:{p100:1,p300:1,ammo:1,time:1,bomb:1},bps:[defaultBp()],skin:'retro',skins:{retro:1},snd:1,bgm:1,song:'A',kit:'classic',badges:{own:{},on:[]}};}
 const SAVE_KEY='bubblePin.v1';
 let ON_SAVED=null; // 存檔後通知畫面（main.js 設定）
 let P=defaultProg(),localOK=false;
@@ -21,7 +21,7 @@ function repair(o){const d=defaultProg(),isO=v=>!!v&&typeof v==='object'&&!Array
   out.stars=nums(o.stars,3);out.hstars=nums(o.hstars,3);out.bossKills=nums(o.bossKills,1);
   out.owned=named(o.owned,d.owned,HT_ALL.concat(PT_ALL),0);out.lv=named(o.lv,d.lv,HT_ALL.concat(PT_ALL),1);
   out.tut=o.tut==null?null:num(o.tut,0,0,1);if(!own(SPEEDS,o.spd))delete out.spd;
-  if(!['cat','shiba','rabbit','hamster'].includes(o.pet))delete out.pet;out.petUsed=num(o.petUsed,0,0,1);out.snd=num(o.snd,1,0,1);out.bgm=num(o.bgm,1,0,1);
+  if(!['cat','shiba','rabbit','hamster'].includes(o.pet))delete out.pet;out.petUsed=num(o.petUsed,0,0,1);out.snd=num(o.snd,1,0,1);out.bgm=num(o.bgm,1,0,1);if(!['A','B','C','D','E','F'].includes(o.song))out.song='A';if(!['classic','wood','bell','water'].includes(o.kit))out.kit='classic';
   {const b=isO(o.badges)?o.badges:{},w=isO(b.own)?b.own:{};out.badges={own:{},on:[]};for(const k in BADGES)if(own(w,k)&&w[k])out.badges.own[k]=1;
     out.badges.on=[...new Set(Array.isArray(b.on)?b.on:[])].filter(k=>own(BADGES,k)&&out.badges.own[k]).slice(0,BADGE_AT.length);}
   out.pb={};if(isO(o.pb))for(const k in o.pb)if(o.pb[k])out.pb[k]=1;
