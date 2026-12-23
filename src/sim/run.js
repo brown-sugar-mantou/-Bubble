@@ -15,7 +15,7 @@ function tick(dt){
     else{const w=S.score>=S.target&&crabOK();end(w?(stage>100?'第 '+stage+' 層過關！':DAILY?'每日挑戰過關！':'第 '+stage+' 關過關！'):'泡泡打完了',w?'':need(),w);}}
   HOLES.forEach(h=>{if(h.flash>0)h.flash-=dt;});PARTS.forEach(q=>{if(q.flash>0)q.flash-=dt;if(q.t==='spinner'&&(mode==='edit'||S.state==='play'||S.state==='ending'))q.a+=q.s.w*dt;});
   if(TR==='flicker'&&(mode==='edit'||S.state==='play'||S.state==='ending')){FL.t-=dt;if(FL.t<=0){FL.t=3;PEGS.forEach(p=>p.off=Math.random()<0.3);}}
-  if(S.banner)S.banner.t+=dt;
+  if(S.banner){S.banner.t+=dt;if(S.banner.next&&S.banner.t>=2.4)S.banner=S.banner.next;}
   if(S.state==='ending'&&!S.marbles.length&&!S.spawnQ.length&&!S.proj.length){if(SIM){S.state='end';SIM.done=true;}else if((S.endT=(S.endT||0)+dt)>.8)finish();}
 }
 function botAim(){

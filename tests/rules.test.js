@@ -5,6 +5,14 @@ t('目標分數',()=>{eq('stageDef(1).target',900);eq('stageDef(21).target',1850
 t('泡泡數',()=>{eq('stageDef(1).shots',25);eq('stageDef(21).shots',24);eq('stageDef(41).shots',23);eq('stageDef(61).shots',22);});
 t('Boss 血量',()=>{eq('bossDef(10).hp',60);eq('bossDef(50).hp',150);eq('bossDef(100).hp',315);eq('bossDef(110).hp',350);eq('bossDef(10).bref',6000);eq('bossDef(100).bref',33000);});
 t('星數',()=>{eq('starsFor(1549,1550)',0);eq('starsFor(2480,1550)',2);eq('starsFor(3875,1550)',3);});
+t('引導線：四段變短，第 66 關起沒有；困難、深淵沒有，每日用短線',()=>{const e=load().ev,g=n=>e('guideOf('+n+')');
+  assert.deepEqual([1,15,16,35,36,65,66,100,101,250].map(g),['full','full','wall','wall','short','short','none','none','none','none']);
+  e('HARD=true');assert.equal(g(1),'none');e('HARD=false;DAILY=dailyOf()');assert.equal(g(30),'short');assert.equal(g(100),'short');e('DAILY=null');
+  const ban=(n,o='')=>JSON.parse(e(`${o};stage=${n};newGame();JSON.stringify(S.banner||null)`)),has=b=>{for(let x=b;x;x=x.next)if(/引導線/.test(x.txt))return true;return false;};
+  for(const n of [16,36,66]){assert.ok(has(ban(n,'P.stars={}')),n+' 要提示');assert.ok(!has(ban(n,'P.stars={'+n+':1}')),n+' 過關後不再提示');}
+  for(const n of [1,15,17,35,37,65,67])assert.ok(!has(ban(n,'P.stars={}')),n+' 不提示');
+  assert.ok(has(ban(1,'HARD=true;P.hstars={}')));e('HARD=false');
+  const b=ban(16,'P.stars={}');assert.ok(b.next,'先說關卡特性，再說引導線');e('for(let i=0;i<160;i++)tick(1/60)');assert.ok(/引導線/.test(e('S.banner.txt')));});
 t('升級價',()=>{eq('upCost("hole","p100",1)',225);eq('upCost("hole","p300",1)',420);});
 t('條件與特性',()=>{eq('JSON.stringify(stageConds(31))','[{"t":"minPegs","n":28},{"t":"lane"}]');eq('traitOf(12)','windL');});
 t('新存檔',()=>{eq('holeCap()',2);eq('P.bps[0].holes.length',2);eq('P.tut',0);eq('SAVE_KEY','bubblePin.v1');});

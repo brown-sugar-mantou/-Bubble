@@ -19,6 +19,8 @@ function newGame(){
   {const g=GIM_CH[chapterOf(stage)];if(g&&stage%10===1&&!HARD&&!DAILY&&!bs)S.banner={t:0,txt:GIM_INFO[g][0],sub:GIM_INFO[g][1]};}
   if(stage===11&&!HARD&&!DAILY)S.banner={t:0,txt:'🪨 新機關：石頭泡泡',sub:'打不破！消掉它上面的泡泡，讓它掉下去'};
   if(bs)S.banner={t:0,txt:S.boss.name,sub:'射穿泡泡打它；彈珠落洞會發射砲彈！'};
+  {const g=DAILY?null:HARD?(stage===1&&!(P.hstars||{})[1]?GUIDE_INFO.hard:null):P.stars[stage]?null:GUIDE_INFO[stage]; // 還沒過關才提示；接在關卡特性後面
+    if(g){const b={t:0,txt:g[0],sub:g[1]};if(S.banner)S.banner.next=b;else S.banner=b;}}
 }
 function idleBoard(){S={grid:new Map(),shift:0,score:0,time:0,shots:0,target:1,missMax:5,press:0,missStreak:0,carry:0,cur:'red',queue:[],bombNext:false,shot:null,marbles:[],pops:[],fx:[],proj:[],spawnQ:[],top:TOP,state:'idle'};GUST=0;}
 function gimmicksOf(n){if(S&&S.boss)return [];let list;

@@ -91,6 +91,11 @@ function stageDef(n){
 }
 function starsFor(score,target){return score>=target*STAR3?3:score>=target*STAR2?2:score>=target?1:0;}
 
+// ===== 砲台引導線：越後面越短 =====
+// full 完整含反彈、wall 畫到牆為止、short 砲口前一小段、none 沒有。換段放在每章中間，避開每章第 1 關的新機關
+function guideOf(n){return DAILY?'short':HARD||n>65?'none':n>35?'short':n>15?'wall':'full';}
+const GUIDE_INFO={16:['引導線變短了','只畫到牆壁，反彈要自己判斷'],36:['引導線更短了','只剩砲口前一小段'],66:['引導線拿掉了','看砲管的方向來瞄準'],hard:['困難模式沒有引導線','看砲管的方向來瞄準']};
+
 // ===== 各章泡泡機關：泡泡值用「顏色|機關」表示，例如 'red|ice' =====
 const colorOf=v=>{const i=v.indexOf('|');return i<0?v:v.slice(0,i);};
 const modOf=v=>{const i=v.indexOf('|');return i<0?'':v.slice(i+1);};

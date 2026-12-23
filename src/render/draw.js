@@ -163,10 +163,12 @@ function drawBoard(){
   for(const ho of HOLES)if(ho.sealed>0){const r=ho.r+5,e=.68;for(let i=0;i<=5;i++)oval(ho.x,ho.y+1-i,r,r*e,'#5f584e');oval(ho.x,ho.y-5,r,r*e,'#a49b8d');ctx.strokeStyle='#5a3f2a';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(ho.x,ho.y-5,r-3,(r-3)*e,0,0,7);ctx.stroke();
     ctx.fillStyle='#fff';ctx.font='900 12px '+FONT;ctx.textAlign='center';ctx.fillText('封 '+Math.ceil(ho.sealed),ho.x,ho.y-1);}
   const playing=S.state==='play';
-  if(aim&&!S.shot&&playing){
+  const gd=S.tut?'full':guideOf(stage);
+  if(aim&&!S.shot&&playing&&gd!=='none'){
     const a=clampA(Math.atan2(aim.y-CANNON.y,aim.x-CANNON.x));
     let x=CANNON.x,y=CANNON.y-30,vx=Math.cos(a),vy=Math.sin(a);ctx.fillStyle='rgba(255,255,255,.9)';
-    for(let i=0;i<70;i++){x+=vx*9;y+=vy*9;if(x<R||x>W-R)vx=-vx;if(y<S.top)break;if(i%2===0){ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill();}}
+    for(let i=0,n=gd==='short'?10:70;i<n;i++){x+=vx*9;y+=vy*9;if(x<R||x>W-R){if(gd!=='full')break;vx=-vx;}if(y<S.top)break;
+      if(i%2===0){if(gd==='short')ctx.globalAlpha=1-i/n*.7;ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill();}}ctx.globalAlpha=1;
   }
   let ang=0;if(aim&&playing)ang=clampA(Math.atan2(aim.y-CANNON.y,aim.x-CANNON.x))+Math.PI/2;
   drawCannon(ang);if(S.state==='idle')return;
