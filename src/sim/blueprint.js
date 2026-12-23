@@ -3,7 +3,7 @@
 function autoFix(bp0,conds){
   const bp=clone(bp0),has_=t=>conds.some(c=>c.t===t),num=t=>(conds.find(c=>c.t===t)||{}).n;
   const inLane=p=>p.x>LANE[0]-PEG_R&&p.x<LANE[1]+PEG_R;
-  const spots=()=>{const o=[];for(let y=ZONE.top+PEG_R+4;y<=ZONE.bottom-30;y+=12)for(let x=PEG_R+10;x<=W-PEG_R-10;x+=12){if(has_('lane')&&x>LANE[0]-PEG_R&&x<LANE[1]+PEG_R)continue;if(!validAt('peg',-1,x,y,PEG_R,bp))o.push({x,y});}return o;};
+  const spots=()=>{const o=[];for(let y=ZONE.top+PEG_R+4;y<=ZONE.bottom-30;y+=12)for(let x=PEG_R+WALL_GAP;x<=W-PEG_R-WALL_GAP;x+=12){if(has_('lane')&&x>LANE[0]-PEG_R&&x<LANE[1]+PEG_R)continue;if(!validAt('peg',-1,x,y,PEG_R,bp))o.push({x,y});}return o;};
   // 分數：越符合「上半部、左半邊」條件的位置越優先
   const want=q=>(has_('upper')&&q.y<UPPER_Y?2:0)+(has_('left')&&q.x<180?2:0)-Math.abs(q.y-460)/400;
   const isVal=h=>h.t==='p300'?3:h.t==='dragon'?3:h.t==='bomb'?2:h.t==='p100'?1:0;
@@ -25,29 +25,20 @@ function autoFix(bp0,conds){
         if(mv&&(bp.pegs.length>=cap||(has_('minPegs')&&bp.pegs.length>=num('minPegs')&&!has_('lane')))){bp.pegs[mv[1]]={x:sp[0].x,y:sp[0].y};}
         else if(bp.pegs.length<cap)bp.pegs.push({x:sp[0].x,y:sp[0].y});else break;}}
     let guard=60;while(need()>0&&bp.pegs.length<cap&&guard--){const sp=spots().sort((a,b)=>want(b)-want(a));if(!sp.length)break;bp.pegs.push({x:sp[0].x,y:sp[0].y});}
-    if(conds.every(c=>checkCond(bp,c).ok))break;}
+    if(conds.every(c=>checkCond(bp,c).ok))return bp;}
+  // 還是排不下：洞口和零件不動，釘子改成整齊的交錯排列（先試寬鬆的間距）
+  const most=Math.min(PEG_CAP,has_('maxPegs')?num('maxPegs'):PEG_CAP,Math.max(bp0.pegs.length,num('minPegs')||0)),up=p=>p.y<UPPER_Y,lf=p=>p.x<180;
+  for(const sp of [46,42,39,36.5])for(const oy of [0,8,16,24])for(const ox of [0,.5]){const t=Object.assign({},bp,{pegs:[]}),L=[];
+    for(let r=0,y=ZONE.top+PEG_R+4+oy;y<=ZONE.bottom-20;y+=sp*.87,r++)for(let x=PEG_R+WALL_GAP+((r+ox*2)%2?sp/2:0);x<=W-PEG_R-WALL_GAP;x+=sp){const p={x:Math.round(x),y:Math.round(y)};if(!(has_('lane')&&inLane(p)))L.push(p);}
+    const add=(f,k)=>{while(k>0){const i=L.findIndex(p=>f(p)&&!validAt('peg',-1,p.x,p.y,PEG_R,t));if(i<0)return;t.pegs.push(L.splice(i,1)[0]);k--;}};
+    if(has_('left')){add(p=>lf(p)&&up(p),num('left'));add(lf,num('left')-t.pegs.length);}
+    if(has_('upper'))add(up,num('upper')-t.pegs.filter(up).length);
+    add(()=>true,most-t.pegs.length);if(conds.every(c=>checkCond(t,c).ok))return t;}
   return bp;}
-const NAMEK={hole:'洞口',peg:'釘子',part:'零件'};
-const objR=(k,o)=>k==='hole'?HR:k==='peg'?PEG_R:PT[o.t].r;
-// 規則檢查：範圍、重疊、擋住砲台
-function validAt(kind,idx,x,y,r,bp){const OL=k=>{const b=bp||E.bp;return k==='hole'?b.holes:k==='peg'?b.pegs:b.parts;};
-  if(x<r+6||x>W-r-6)return '太靠牆了';
-  if(y<ZONE.top+r||y>ZONE.bottom-r+8)return '超出彈珠台範圍';
-  if(Math.hypot(x-CANNON.x,y-(CANNON.y+6))<30+r+8)return '會擋住砲台';
-  for(const K of ['hole','part','peg']){const L=OL(K);for(let k=0;k<L.length;k++){if(K===kind&&k===idx)continue;const o=L[k];
-    const gap=K==='hole'||kind==='hole'?(K===kind?12:10):K==='peg'&&kind==='peg'?8:4;
-    if(Math.hypot(x-o.x,y-o.y)<r+objR(K,o)+gap)return '離'+NAMEK[K]+'太近';}}
-  return null;
-}
-// 離 (x,y) 最近、放得下的位置；free=true 表示先不管釘子（等一下讓釘子讓開）
-function nearSpot(kind,idx,x,y,r,bp,max,free){const b=free?Object.assign({},bp,{pegs:[]}):bp;
-  if(!validAt(kind,idx,x,y,r,b))return {x,y};
-  for(let d=3;d<=max;d+=3)for(let k=0,n=Math.max(8,Math.round(d*1.6));k<n;k++){const a=k/n*Math.PI*2,p=Math.round(x+Math.cos(a)*d),q=Math.round(y+Math.sin(a)*d);if(!validAt(kind,idx,p,q,r,b))return {x:p,y:q};}
-  return null;}
 const SNAP=40; // 放不下時最多靠過去多遠
 // 自由擺放：放在手指放開的地方，稍微擠到就靠到旁邊；零件和洞口蓋到釘子時，釘子自己讓到最近的空位。放不下回傳 false，藍圖不變
 function settle(kind,idx,x,y,bp){const L=kind==='hole'?bp.holes:kind==='peg'?bp.pegs:bp.parts,o=L[idx],r=objR(kind,o),s=nearSpot(kind,idx,x,y,r,bp,SNAP,kind!=='peg');if(!s)return false;
   const t=clone(bp),T=kind==='hole'?t.holes:kind==='peg'?t.pegs:t.parts;T[idx].x=s.x;T[idx].y=s.y;
-  if(kind!=='peg'){const hit=t.pegs.map((p,i)=>i).filter(i=>Math.hypot(t.pegs[i].x-s.x,t.pegs[i].y-s.y)<r+PEG_R+(kind==='hole'?10:4)),mv=hit.map(i=>t.pegs[i]);t.pegs=t.pegs.filter((p,i)=>!hit.includes(i));
+  if(kind!=='peg'){const hit=t.pegs.map((p,i)=>i).filter(i=>Math.hypot(t.pegs[i].x-s.x,t.pegs[i].y-s.y)<r+PEG_R+gapOf(kind,'peg')),mv=hit.map(i=>t.pegs[i]);t.pegs=t.pegs.filter((p,i)=>!hit.includes(i));
     for(const p of mv){const q=nearSpot('peg',-1,p.x,p.y,PEG_R,t,400,false);if(!q)return false;t.pegs.push(Object.assign({},p,q));}}
   bp.holes=t.holes;bp.parts=t.parts;bp.pegs=t.pegs;return true;}

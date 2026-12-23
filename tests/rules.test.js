@@ -1,9 +1,9 @@
 const assert=require('node:assert');const {load}=require('./lib/load');const {ev}=load();
 const t=(name,f)=>{try{f();console.log('ok  ',name);}catch(e){console.log('FAIL',name,e.message);process.exitCode=1;}};
 const eq=(s,v)=>assert.equal(ev(s),v,s+' = '+ev(s)+'，應該是 '+v);
-t('目標分數',()=>{eq('stageDef(1).target',900);eq('stageDef(21).target',1850);eq('stageDef(41).target',3900);eq('stageDef(61).target',8250);});
+t('目標分數',()=>{eq('stageDef(1).target',1350);eq('stageDef(21).target',2550);eq('stageDef(41).target',4600);eq('stageDef(61).target',9150);});
 t('泡泡數',()=>{eq('stageDef(1).shots',25);eq('stageDef(21).shots',24);eq('stageDef(41).shots',23);eq('stageDef(61).shots',22);});
-t('Boss 血量',()=>{eq('bossDef(10).hp',60);eq('bossDef(50).hp',150);eq('bossDef(100).hp',315);eq('bossDef(110).hp',350);eq('bossDef(10).bref',6000);eq('bossDef(100).bref',33000);});
+t('Boss 血量',()=>{eq('bossDef(10).hp',60);eq('bossDef(50).hp',150);eq('bossDef(100).hp',315);eq('bossDef(110).hp',350);eq('bossDef(10).bref',7900);eq('bossDef(100).bref',35000);});
 t('星數',()=>{eq('starsFor(1549,1550)',0);eq('starsFor(2480,1550)',2);eq('starsFor(3875,1550)',3);});
 t('引導線：四段變短，第 66 關起沒有；困難、深淵沒有，每日用短線',()=>{const e=load().ev,g=n=>e('guideOf('+n+')');
   assert.deepEqual([1,15,16,35,36,65,66,100,101,250].map(g),['full','full','wall','wall','short','short','none','none','none','none']);
@@ -65,6 +65,15 @@ t('徽章：六種效果',()=>{const e=load().ev,go=(L,n=5)=>e(`P.bonusStars=200
   const wall=(L,w)=>{go(L);e(`S.grid=new Map([["0,0","red"],["0,1","red"],["0,9","blue"],["1,8","blue"]]);S.goldLeft=0;land({x:cellXY(0,2).x,y:cellXY(0,2).y,color:"red",wall:${w}})`);return e('S.spawnQ.map(q=>!!q.gold).join()');};assert.equal(wall(['wall'],1),'true');assert.equal(wall(['wall'],0),'false');assert.equal(wall([],1),'false');
   e('S.marbles=[];S.goldLeft=2;spawnMarble(100,400,true)');assert.equal(e('S.marbles[0].gold&&S.goldLeft'),2,'不會吃掉倉鼠的金彈珠');
   go(['wall']);e('S.grid=new Map([["0,5","red"]]);aim={x:-400,y:500};S.combo=0;fire();for(let i=0;i<25&&S.shot;i++){stepShot(1/60);if(S.shot&&S.shot.wall)S.sawWall=1;}');assert.equal(e('S.sawWall'),1);});
+t('安全區：舊藍圖太近的釘子會移開，符合的不動，自動修正的結果都符合',()=>{const e=load().ev,clean=b=>e(`${b}.pegs.every((p,i)=>!validAt('peg',i,p.x,p.y,PEG_R,${b}))`);
+  e('var B=defaultBp()');assert.equal(clean('B'),true,'一開始送的機台');const b0=e('JSON.stringify(B)');e('tidyPegs(B)');assert.equal(e('JSON.stringify(B)'),b0);
+  e('B.pegs.push({x:44,y:378},{x:14,y:470},{x:180,y:440})');assert.equal(clean('B'),false);const n=e('B.pegs.length');e('tidyPegs(B)');assert.equal(clean('B'),true);assert.equal(e('B.pegs.length'),n,'有空位就不拿掉');assert.equal(e('defaultPegs().every(p=>B.pegs.some(q=>q.x===p.x&&q.y===p.y))'),true);
+  const old=load(undefined,{'bubblePin.v1':JSON.stringify({v:2,tut:1,coins:9,bps:[{holes:[{t:'p100',x:180,y:604}],pegs:[{x:100,y:400},{x:112,y:408},{x:18,y:500}],parts:[]}]})}).ev;assert.equal(old('P.bps[0].pegs.every((p,i)=>!validAt("peg",i,p.x,p.y,PEG_R,P.bps[0]))&&P.bps[0].pegs.length'),3);assert.equal(old('P.coins'),9);
+  for(const n of [33,52,64,82,88,92,94,98]){e(`B=autoFix(Object.assign(defaultBp(),{parts:[{t:'flip',x:260,y:520,a:.5}]}),stageConds(${n}));tidyPegs(B)`);assert.equal(e(`stageConds(${n}).every(c=>checkCond(B,c).ok)`),true,'第 '+n+' 關');assert.equal(clean('B'),true,'第 '+n+' 關');}});
+t('卡住保險：夾在兩根釘子中間的彈珠 1.5 秒後會掉下去',()=>{const e=load().ev;e('stage=5;P.bps[0]={holes:[{t:"p100",x:60,y:604}],parts:[],pegs:[{x:168,y:450},{x:192,y:450}]};newGame();S.marbles=[{x:180,y:430,vx:0,vy:0,age:0,hold:0}]');
+  const run=t=>e(`for(let i=0;i<${t}*60;i++)stepMarbles(S.marbles,1/60,scoreHole,lostMarble,null)`);run(1);assert.ok(e('S.marbles[0].y')<450,'先被夾住');run(4);assert.equal(e('S.marbles.length'),0);});
+t('撞一下釘子 +2 分，試跑不算',()=>{const e=load().ev;e('stage=5;P.bps[0]={holes:[{t:"p100",x:60,y:604}],parts:[],pegs:[{x:180,y:450}]};newGame()');e('var hit=l=>{l.push({x:184,y:420,vx:0,vy:200,age:0,hold:0});for(let i=0;i<12;i++)stepMarbles(l,1/60,()=>{},()=>{},null)}');
+  e('hit([])');assert.equal(e('S.score'),0);e('S.marbles=[];hit(S.marbles)');assert.equal(e('S.score'),2);assert.equal(e('S.pegPts'),2);});
 t('自由擺放：泡泡區以外都能放，釘子會讓開',()=>{const e=load().ev,ok=(b,l)=>assert.equal(e(`(()=>{const b=${b};for(const [k,L] of [['hole',b.holes],['part',b.parts],['peg',b.pegs]])for(let i=0;i<L.length;i++){const w=validAt(k,i,L[i].x,L[i].y,objR(k,L[i]),b);if(w)return k+i+w;}return '';})()`),'',l);
   // 每種零件、洞口放到桌面各處（含最上面那段、砲台兩側），釘子數量不變、結果都合法
   e('var B0=defaultBp()');for(const [kind,ty] of [...e('PT_ALL').map(k=>['part',k]),['hole','p300']])for(const [x,y] of [[60,345],[180,350],[300,400],[120,440],[180,470],[250,520],[60,560],[310,470]]){

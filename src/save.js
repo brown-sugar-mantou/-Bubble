@@ -43,5 +43,5 @@ function normalize(){
   // v1→v2：彈珠台上緣從 334 移到 360，舊藍圖整體等比往下壓
   if((P.v||1)<2){const f=y=>Math.round(PIN_TOP+(y-334)*(ZONE.bottom-PIN_TOP)/(650-334));
     P.bps.forEach(b=>{for(const L of [b.pegs,b.parts||[],b.holes])L.forEach(o=>{o.y=f(o.y);});});P.v=2;}
-  P.owned=Object.assign({bumper:0,flip:0,magnet:0,gem:0,spinner:0},P.owned);P.bps.forEach(b=>{if(!b.parts)b.parts=[];});while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[0]));}
+  P.owned=Object.assign({bumper:0,flip:0,magnet:0,gem:0,spinner:0},P.owned);P.bps.forEach(b=>{if(!b.parts)b.parts=[];tidyPegs(b);});while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[0]));}
 normalize();

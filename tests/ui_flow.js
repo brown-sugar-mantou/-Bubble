@@ -185,6 +185,7 @@ run([
    const bp=()=>G(pg,()=>JSON.parse(JSON.stringify(window.__proto.E.bp)));const b0=await bp(),n=b0.pegs.length,g=b0.pegs[9];
    await drag([b0.parts[0].x,b0.parts[0].y],[g.x,g.y]);let b=await bp();assert.ok(Math.hypot(b.parts[0].x-g.x,b.parts[0].y-g.y)<4,'零件放得進釘子那一區');assert.equal(b.pegs.length,n);
    const h=b.pegs[0];await drag([h.x,h.y],[180,338]);b=await bp();assert.ok(b.pegs.some(p=>Math.hypot(p.x-180,p.y-338)<12),'0 星也能搬釘子，最上面也能放');
+   {const q=b.pegs[8],o=b.pegs[15];await drag([q.x,q.y],[o.x+14,o.y+6]);b=await bp();assert.equal(b.pegs.length,n);assert.equal(await G(pg,()=>{const b=window.__proto.E.bp;return b.pegs.every((p,i)=>!validAt('peg',i,p.x,p.y,PEG_R,b));}),true,'疊到別根的安全區會自己靠到旁邊');}
    await pg.click('#edModes button:has-text("移除")');const k=b.pegs[5],at=await G(pg,k=>cvP(k.x,k.y),k);await pg.mouse.click(at.x,at.y);assert.equal((await bp()).pegs.length,n,'增減釘子還是要解鎖');}],
  ['工坊面板不會蓋到桌面',SMALL,async pg=>{await enter(pg);await G(pg,()=>{const P=window.__proto.P;P.bonusStars=300;for(const k of [...HT_ALL,...PT_ALL])P.owned[k]=1;for(let i=1;i<=69;i++)P.stars[i]=2;window.openWorkshop(0,68);});
    const r=await G(pg,()=>{const b=document.getElementById('ed').getBoundingClientRect(),c=document.getElementById('edCancel').getBoundingClientRect();return {b:b.bottom,c:c.bottom,z:cvP(0,ZONE.top).y};});assert.ok(r.b<=r.z+1&&r.c<=r.b,JSON.stringify(r));

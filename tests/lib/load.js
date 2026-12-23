@@ -1,7 +1,7 @@
 // 在 node 裡依序載入規則和模擬的檔案（不碰 DOM）
 const fs=require('node:fs'),path=require('node:path');
 const ROOT=path.join(__dirname,'..','..');
-const NODE_FILES=['src/core/const.js','src/rules/catalog.js','src/rules/stages.js','src/rules/shapes.js','src/rules/endgame.js','src/rules/badges.js','src/save.js',
+const NODE_FILES=['src/core/const.js','src/rules/catalog.js','src/rules/stages.js','src/rules/shapes.js','src/rules/endgame.js','src/rules/badges.js','src/rules/spacing.js','src/save.js',
   'src/sim/marbles.js','src/sim/bubbles.js','src/sim/pets.js','src/sim/boss.js','src/sim/blueprint.js','src/sim/run.js'];
 // 全部接成一個函式來跑，比 vm 隔離環境快約 3 倍，結果一樣（開頭寫 var 的會留到下一次 ev）
 function load(files=NODE_FILES,store={}){

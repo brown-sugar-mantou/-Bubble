@@ -45,7 +45,7 @@ const EXTRA=['lane','upper','maxPegs','left','maxParts','noBumper'];
 // 4–6 章加一條溫和條件；7 章起兩條、數字更嚴
 function stageConds(n){if(DAILY)return DAILY.rule==='holes3'?[{t:'maxHoles',n:3}]:DAILY.rule==='noEff'?[{t:'noEff'}]:[];const base=isBoss(n)?stageConds0(n).filter(c=>c.t==='minPegs'):stageConds0(n);if(!HARD||n>100)return base;
   const have=new Set(base.map(c=>c.t));let j=hashN(n*5)%EXTRA.length;for(let t=0;t<EXTRA.length&&have.has(EXTRA[j]);t++)j=(j+1)%EXTRA.length;
-  const e=EXTRA[j],num={upper:18,left:20,maxPegs:22,maxParts:2};let out=base.concat([num[e]!=null?{t:e,n:num[e]}:{t:e}]);
+  const e=EXTRA[j],num={upper:18,left:20,maxPegs:have.has('upper')&&have.has('left')?26:22,maxParts:2};let out=base.concat([num[e]!=null?{t:e,n:num[e]}:{t:e}]);
   if(e==='maxPegs')out=out.filter(c=>c.t!=='minPegs');return out;}
 function stageConds0(n){
   if(n<=10)return [];
@@ -76,12 +76,12 @@ function checkCond(bp,c){
 // 關卡：秒數、泡泡數、分數目標、開局排數（miss 欄位已不使用）
 // 100 關難度：1–30 前期緩升、31–60 中期、61–100 後期
 // 目標分數 = 難度比例 × 預期分數（預期分數 = 模擬器量測「該章應有機台」的分數中位數，平滑後的表）
-const EXPT=[2800,3300,3800,5000,7500,11000,15000,18000,20000,21500]; // 打滿泡泡的分數中位數（模擬器，該章應有機台）
-const BREF=[6000,8500,10500,12000,15000,17500,21000,25000,29000,33000]; // Boss 關打滿的分數中位數，用來畫 Boss 星數線
+const EXPT=[4200,4800,5250,6000,8900,12400,16600,19300,21500,23000]; // 打滿泡泡的分數中位數（模擬器，該章應有機台，含撞釘加分）
+const BREF=[7900,11100,12900,13500,17400,19400,23300,26700,30700,35000]; // Boss 關打滿的分數中位數，用來畫 Boss 星數線
 const EXP=c=>{const i=Math.max(0,Math.min(9,Math.floor(c)-1)),f=Math.min(1,Math.max(0,c-Math.floor(c)));return i>=9?EXPT[9]*Math.pow(1.15,c-10):EXPT[i]+(EXPT[i+1]-EXPT[i])*f;};
 function tRatio(n){const P=[[1,.45],[30,.5],[60,.55],[100,.6]];for(let i=1;i<P.length;i++)if(n<=P[i][0]){const [a,ra]=P[i-1],[b,rb]=P[i];return ra+(rb-ra)*(n-a)/(b-a);}return .6;}
 const targetOf=n=>HARD&&n<=100?Math.round(targetOf0(n)*1.5/50)*50:targetOf0(n);
-const targetOf0=n=>n<=5?900+100*(n-1):Math.max(900,Math.round(tRatio(n)*EXP((n-1)/10+1)/50)*50);
+const targetOf0=n=>n<=5?1350+150*(n-1):Math.max(1350,Math.round(tRatio(n)*EXP((n-1)/10+1)/50)*50);
 function stageDef(n){
   if(n<=30)return {time:60,shots:n>20?24:25,target:targetOf(n),miss:n<=20?5:4,rows:n<=20?5:6};
   // 第 31–40 關先只加條件和難特性，時間／泡泡到第 41 關才減，避免第 31 關一次跳太多

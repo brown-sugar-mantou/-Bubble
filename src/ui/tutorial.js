@@ -12,7 +12,7 @@ const TUT_STEPS=[
   aimAt:true,target:()=>cvP(TUT.spot.x,TUT.spot.y,R+6),done:()=>S.score>0},
  {n:2,txt:'每消 <b>3 顆泡泡</b>，就變出 <b>1 顆彈珠</b>！',watch:true,
   target:()=>{const m=S.marbles[0];return m?cvP(m.x,m.y,14):TUT.last;},done:()=>S.made>0&&TUT.t>1.5},
- {n:3,txt:'彈珠掉進<b>洞口</b>就得分，繼續射！',
+ {n:3,txt:'撞到釘子加一點分，掉進<b>洞口</b>分數最多，繼續射！',
   target:()=>{const m=S.marbles[0];let h=HOLES[0];if(m)h=HOLES.reduce((a,b)=>Math.abs(b.x-m.x)<Math.abs(a.x-m.x)?b:a);return h?cvP(h.x,h.y,HR+8):null;},done:()=>S.landed>0},
  {n:4,txt:'按<b>暫停鍵</b>，再按「<b>繼續</b>」。',
   target:()=>S.paused?elP(findBtn(b=>b.textContent==='繼續')):elP($('pauseBtn')),done:()=>TUT.sawPause&&!S.paused,

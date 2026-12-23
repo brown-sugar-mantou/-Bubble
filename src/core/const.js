@@ -8,6 +8,7 @@ const SPEED={g:.72,rest:.45,peg:.9,gap:.35,hold:.3,vmax:620},SPD=()=>SPEED;
 const CANNON={x:180,y:676};
 const HR=MR*2;            // 洞口半徑 = 彈珠直徑
 const PEG_R=8,PEG_CAP=36;
+let PEG_PTS=2; // 每撞一下釘子的分數
 const ZONE={top:326,bottom:650}; // 可擺放範圍：泡泡區（最低到 DEAD）以下、砲台以上
 const PIN_TOP=360;                // 彈珠台原本的上緣：Boss 活動範圍、舊藍圖換算用
 const hashN=n=>{let x=Math.imul(n^0x9e3779b9,2654435761)>>>0;x^=x>>>15;x=Math.imul(x,2246822519)>>>0;x^=x>>>13;return x>>>0;};

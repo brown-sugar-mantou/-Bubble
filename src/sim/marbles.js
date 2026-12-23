@@ -15,12 +15,16 @@ function stepMarbles(list,dt,onHole,onLost,onPart){
     if(m.done)continue;
     if(it===0)m.age=(m.age||0)+dt;
     if(m.hold>0){if(it===0)m.hold-=dt;continue;}
+    if(it===0){ // 卡住保險：1.5 秒都在原地，就穿過釘子和零件往下掉；掉超過 20 秒的一直穿到底，每一局都結束得了
+      if(m.ax==null||Math.hypot(m.x-m.ax,m.y-m.ay)>14){m.ax=m.x;m.ay=m.y;m.at=0;}else if((m.at+=dt)>1.5){m.at=0;m.thru=.5;}
+      if(m.age>20)m.thru=1;else if(m.thru>0)m.thru-=dt;}
+    const solid=!(m.thru>0);
     m.vy+=g*h;m.vx+=wind*h;m.x+=m.vx*h;m.y+=m.vy*h;
     if(Math.hypot(m.vx,m.vy)<25){m.still=(m.still||0)+h;if(m.still>0.4){m.vx=(Math.random()<.5?-1:1)*90;m.vy=-60;m.still=0;}}else m.still=0;
     if(m.x<MR+4){m.x=MR+4;m.vx=Math.abs(m.vx)*REST;} if(m.x>W-MR-4){m.x=W-MR-4;m.vx=-Math.abs(m.vx)*REST;}
-    for(const p of PEGS)if(!p.off&&bounce(m,p.x,p.y,p.r)){if(ON_EV)emit('peg',p.x,p.y,Math.hypot(m.vx,m.vy),p);if(sp.peg<1){m.vx*=sp.peg;m.vy*=sp.peg;}}
+    if(solid)for(const p of PEGS)if(!p.off&&bounce(m,p.x,p.y,p.r)){if(list===S.marbles){S.score+=PEG_PTS;S.pegPts+=PEG_PTS;}if(ON_EV)emit('peg',p.x,p.y,Math.hypot(m.vx,m.vy),p);if(sp.peg<1){m.vx*=sp.peg;m.vy*=sp.peg;}}
     {const v=Math.hypot(m.vx,m.vy);if(v>sp.vmax){m.vx*=sp.vmax/v;m.vy*=sp.vmax/v;}}
-    for(const q of PARTS){
+    if(solid)for(const q of PARTS){
       if(q.t==='bumper'){if(kick(m,q)){emit('bumper',q.x,q.y);if(onPart)onPart(q,m);}}
       else if(q.t==='flip'){const c=segBounce(m,q,PT.flip.len,q.s.slide);if(c&&Math.hypot(m.vx,m.vy)>120)emit('wood',m.x,m.y);}
       else if(q.t==='spinner')spinBounce(m,q);

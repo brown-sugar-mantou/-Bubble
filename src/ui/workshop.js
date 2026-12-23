@@ -3,7 +3,7 @@
 let E=null;
 function openWorkshop(i,cst){
   i=Math.min(i||0,bpSlots()-1);if(cst==null)cst=E?E.cst:0;const tr=cst?traitOf(cst):'none';
-  E={i,cst,back:E?E.back:null,bp:clone(P.bps[i]),trait:tr,tool:'move',drag:null,balls:[],spawnLeft:0,spawnT:0,hit:0,miss:0,trialOK:false,dirty:false,msg:'拖曳換位置',bad:false};
+  E={i,cst,back:E?E.back:null,bp:clone(P.bps[i]),trait:tr,tool:'move',drag:null,balls:[],spawnLeft:0,spawnT:0,hit:0,miss:0,trialOK:false,dirty:false,msg:'拖曳換位置，釘子的圈圈不能重疊',bad:false};
   mode='edit';idleBoard();applyLayout(E.bp,E.trait);showPanel('ed');renderEd();
 }
 const objList=k=>k==='hole'?E.bp.holes:k==='peg'?E.bp.pegs:E.bp.parts;
@@ -28,7 +28,7 @@ function renderEd(){
   inv.scrollLeft=sl;
   const md=$('edModes');md.innerHTML='';
   const tools=[['move','移動'],['peg','加釘子'],['del','移除']];if(P.owned.flip)tools.splice(1,0,['rot','旋轉導流板']);
-  const tips={move:'拖曳換位置',rot:'點導流板，每點一下轉 15°',peg:'點空地加一根釘子',del:'點物件把它移除'};
+  const tips={move:'拖曳換位置，釘子的圈圈不能重疊',rot:'點導流板，每點一下轉 15°',peg:'點空地加一根釘子，圈圈不能重疊',del:'點物件把它移除'};
   for(const [id,l] of tools){const b=document.createElement('button');b.textContent=l;b.className=E.tool===id?'on':'ghost';
     if(id==='peg'&&!has('pegs'))b.disabled=true;b.onclick=()=>{E.tool=id;msg(tips[id]);renderEd();};md.appendChild(b);}
   const m=$('edMsg');m.textContent=E.msg;m.className=E.bad?'bad':E.good?'good':'';

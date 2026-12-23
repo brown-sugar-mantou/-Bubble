@@ -144,6 +144,12 @@ function buildBG(){const f=IM.floor_beach,lg=IM.top_lagoon,fr=IM.frame_cabinet,r
   F(140,0,420,101,0,T-15,W,15);
   rr(5,8,W-10,80,8,'rgba(30,14,4,.5)');const pl=IM.hud_plate;if(rd(pl))c.drawImage(pl,4,2,W-8,79);else rr(4,2,W-8,79,7,LOOK[skin].wood);
   F(0,fh-128,127,128,0,H-24,24,24);F(fw-127,fh-128,127,128,W-24,H-24,24,24);}
+// 搬釘子、加釘子時才顯示每根釘子的安全區：圈圈不能重疊
+function drawSafe(E){const me=E.drag&&E.drag.kind==='peg'?E.bp.pegs[E.drag.idx]:null;if(!me&&(E.drag||E.tool!=='peg'))return;
+  const bad=!!me&&!!validAt('peg',E.drag.idx,me.x,me.y,PEG_R,E.bp),ring=(o,r,own)=>{const hit=own?bad:me&&Math.hypot(o.x-me.x,o.y-me.y)<r+SAFE_R;
+    ctx.beginPath();ctx.arc(o.x,o.y,r,0,7);ctx.fillStyle=hit?'rgba(214,52,40,.34)':own?'rgba(58,160,92,.36)':'rgba(255,248,225,.3)';ctx.fill();
+    ctx.lineWidth=own||hit?2.2:1.4;ctx.strokeStyle=hit?'#c62d20':own?'#2f8f50':'rgba(120,72,30,.55)';ctx.setLineDash(own||hit?[]:[4,3]);ctx.stroke();};
+  E.bp.parts.forEach(q=>ring(q,PT[q.t].r+GAP/2));E.bp.pegs.forEach(p=>{if(p!==me)ring(p,SAFE_R);});if(me)ring(me,SAFE_R,true);ctx.setLineDash([]);}
 function draw(){if(skin!==P.skin)setSkin(P.skin);buildBG();ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(BG,0,0);ctx.restore();stepJuice();const q=JU.shake;onBoard(q>.1?()=>{ctx.translate((Math.random()-.5)*q,(Math.random()-.5)*q);drawBoard();}:drawBoard);if(S.state!=='idle'&&mode!=='edit')drawHud();}
 function drawBoard(){
   const edit=mode==='edit';
@@ -154,6 +160,7 @@ function drawBoard(){
     ctx.setLineDash([]);}}
   if(edit){ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(8,ZONE.top,W-16,ZONE.bottom-ZONE.top+20);
     ctx.strokeStyle='rgba(107,74,48,.5)';ctx.setLineDash([5,5]);ctx.lineWidth=2;ctx.strokeRect(8,ZONE.top,W-16,ZONE.bottom-ZONE.top+20);ctx.setLineDash([]);}
+  if(edit&&E)drawSafe(E);
   const dg=edit&&E.drag;drawTable(edit?E.balls:S.marbles,dg);if(edit)drawJuice();
   if(edit&&dg&&dg.why){const o=dg.kind==='hole'?HOLES[dg.idx]:dg.kind==='part'?PARTS[dg.idx]:PEGS[dg.idx];ctx.font='800 12px '+FONT;ctx.textAlign='center';const tx=Math.max(60,Math.min(W-60,o.x));ctx.lineWidth=4;ctx.strokeStyle='#fff';
     ctx.strokeText(dg.why,tx,o.y+34);ctx.fillStyle='#b3261e';ctx.fillText(dg.why,tx,o.y+34);}

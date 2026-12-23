@@ -4,7 +4,7 @@ let S,pendingSpawn=0,stage=1,mode='menu',curBp=0;
 const MIX=0.55;
 function newGame(){
   const d=stageDef(stage),tr=traitOf(stage),bs=isBoss(stage);applyLayout(P.bps[curBp],tr);GUST=0;
-  S={grid:new Map(),shift:0,score:0,time:0,dbl:0,shots:d.shots+(bs?5:0),target:bs?Infinity:d.target,missMax:d.miss,press:0,missStreak:0,carry:0,
+  S={grid:new Map(),shift:0,score:0,pegPts:0,time:0,dbl:0,shots:d.shots+(bs?5:0),target:bs?Infinity:d.target,missMax:d.miss,press:0,missStreak:0,carry:0,
      cur:null,queue:[],bombNext:false,shot:null,marbles:[],pops:[],fx:[],proj:[],spawnQ:[],fired:0,state:'play',made:0,landed:0,lost:0,top:bs?TOP+78:TOP,boss:null};
   if(bs){const b=bossDef(stage);S.boss=Object.assign(b,{max:b.hp,x:180,y:TOP+38,dir:1,t:b.every,guardT:0,gustT:0,flash:0,last:'',phase:'top',diveT:b.diveEvery*0.7,act:null,tx:0,ty:0,downT:0,roamT:0,hole:null});}
   S.shape=shapeOf(stage);if(S.shape)fillShape(S.shape);else for(let r=0;r<(bs?4:d.rows);r++)fillRow(r,COLORS);
@@ -22,7 +22,7 @@ function newGame(){
   {const g=DAILY?null:HARD?(stage===1&&!(P.hstars||{})[1]?GUIDE_INFO.hard:null):P.stars[stage]?null:GUIDE_INFO[stage]; // 還沒過關才提示；接在關卡特性後面
     if(g){const b={t:0,txt:g[0],sub:g[1]};if(S.banner)S.banner.next=b;else S.banner=b;}}
 }
-function idleBoard(){S={grid:new Map(),shift:0,score:0,time:0,shots:0,target:1,missMax:5,press:0,missStreak:0,carry:0,cur:'red',queue:[],bombNext:false,shot:null,marbles:[],pops:[],fx:[],proj:[],spawnQ:[],top:TOP,state:'idle'};GUST=0;}
+function idleBoard(){S={grid:new Map(),shift:0,score:0,pegPts:0,time:0,shots:0,target:1,missMax:5,press:0,missStreak:0,carry:0,cur:'red',queue:[],bombNext:false,shot:null,marbles:[],pops:[],fx:[],proj:[],spawnQ:[],top:TOP,state:'idle'};GUST=0;}
 function gimmicksOf(n){if(S&&S.boss)return [];let list;
   if(DAILY){const h=hashN(DAILY.key*13);list=[GIM_ALL[h%7],GIM_ALL[(h>>>4)%7]];}
   else{const c=chapterOf(n);if(c>=10){const h=hashN(n*17);list=[GIM_ALL[h%7],GIM_ALL[(h>>>5)%7]];}else list=GIM_CH[c]?[GIM_CH[c]]:[];}
