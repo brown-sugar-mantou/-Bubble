@@ -4,9 +4,10 @@ const BOSS_ART=['crab','octopus','puffer','squid','lobster','shark','turtle','cr
 const HOLE_ART={time:'double'}; // 洞口代號和圖檔名不同的
 const ART={bubbles:['bubble_red','bubble_blue','bubble_yellow','bubble_bomb','bubble_rainbow','bubble_stone','gim_ice','gim_chain','gim_cham','gim_grow','gim_countdown','gim_fog','gim_crab'],
   pinball:['peg_shell','ball_soda','ball_gold','floor_beach','hole_p100','hole_p300','hole_ammo','hole_double','hole_bomb','hole_dragon','hole_goldframe','part_bumper','part_magnet','part_gem','part_vortex','part_flip','part_spinner'],
-  'ui/launcher':['launcher_base','launcher_barrel'],'ui/icons':['icon_shots','icon_star_on','icon_star_off'],scene:['frame_cabinet','top_lagoon'],boss:BOSS_ART,vfx:['vfx_bomb_boom']};
+  'ui/launcher':['launcher_base','launcher_barrel'],'ui/icons':['icon_shots','icon_star_on','icon_star_off'],scene:['frame_cabinet','top_lagoon'],boss:BOSS_ART,vfx:['vfx_bomb_boom'],
+  hud:['hud_plate','hud_fill_gold','hud_fill_green','hud_fill_red','hud_fill_blue','hud_medal_on','hud_medal_off','hud_lamp_on','hud_lamp_off']};
 // 會跟著風格換的圖：海洋版在原本的資料夾，傳統版在 retro/，檔名相同
-const SKIN_ART=ART.pinball.filter(n=>n!=='ball_gold'&&n!=='hole_goldframe').concat(ART['ui/launcher'],'frame_cabinet','top_lagoon');let skin='retro';
+const SKIN_ART=ART.pinball.filter(n=>n!=='ball_gold'&&n!=='hole_goldframe').concat(ART['ui/launcher'],'frame_cabinet','top_lagoon','hud_plate');let skin='retro';
 const artUrl=n=>skin==='retro'&&SKIN_ART.includes(n)?'assets/sliced/retro/'+n+'.webp':'assets/sliced/'+(n.startsWith('icon')||n.startsWith('fairy')?'ui/icons':Object.keys(ART).find(k=>ART[k].includes(n)))+'/'+n+'.webp';
 const IM={},newIm=n=>{const i=new Image();i.src=artUrl(n);return i;};for(const k in ART)for(const n of ART[k])if(!SKIN_ART.includes(n))IM[n]=newIm(n);
 const SKIN_IM={}; // 每種風格第一次用到才下載
@@ -121,7 +122,7 @@ function drawBoss(){
 }
 // 不會動的底：桌面、淺海、木框、招牌。畫一次存起來，視窗大小改變或圖片載好才重畫
 let BG=null,BGkey='';
-function buildBG(){const f=IM.floor_beach,lg=IM.top_lagoon,fr=IM.frame_cabinet,rd=i=>i.complete&&i.naturalWidth>0,ok=rd(f),key=cv.width+'x'+cv.height+[ok,rd(lg),rd(fr)];if(key===BGkey)return;BGkey=key;
+function buildBG(){const f=IM.floor_beach,lg=IM.top_lagoon,fr=IM.frame_cabinet,rd=i=>i.complete&&i.naturalWidth>0,ok=rd(f),key=cv.width+'x'+cv.height+[ok,rd(lg),rd(fr),rd(IM.hud_plate)];if(key===BGkey)return;BGkey=key;
   BG=document.createElement('canvas');BG.width=cv.width;BG.height=cv.height;const c=BG.getContext('2d'),k=cv.width/W;c.setTransform(k,0,0,k,0,0);
   const L=bx(0),Rr=bx(W),T=by(64),poly=(p,fill)=>{c.fillStyle=fill;c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.fill();},
     rr=(x,y,w,h,r,fill)=>{c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();},dot=(x,y,r,fill)=>{c.fillStyle=fill;c.beginPath();c.arc(x,y,r,0,7);c.fill();},g=(...a)=>grad(c,...a);
@@ -137,9 +138,7 @@ function buildBG(){const f=IM.floor_beach,lg=IM.top_lagoon,fr=IM.frame_cabinet,r
   c.fillStyle=LOOK[skin].wood;c.fillRect(0,0,W,T-6);if(!rd(fr))return;const F=(sx,sy,sw,sh,x,y,w,h)=>c.drawImage(fr,sx,sy,sw,sh,x,y,w,h),fw=fr.naturalWidth,fh=fr.naturalHeight;
   c.imageSmoothingQuality='high';F(28,140,73,960,0,T-8,L+1,H-T+8);F(fw-101,140,73,960,Rr-1,T-8,W-Rr+1,H-T+8);
   F(140,0,420,101,0,T-15,W,15);
-  rr(5,8,W-10,80,8,'rgba(30,14,4,.5)');rr(4,2,W-8,79,7,LOOK[skin].wood);const q=9;F(140,0,420,101,4,2,W-8,q);F(140,fh-101,420,101,4,81-q,W-8,q);F(0,140,101,960,4,2,q,79);F(fw-101,140,101,960,W-4-q,2,q,79);
-  rr(4+q,2+q,W-8-q*2,79-q*2,3,'#7a5a34');rr(5+q,4+q,W-10-q*2,76-q*2,3,g(0,8,0,74,'#fbf1da','#ecdcb8'));
-  const e=11.4;F(0,0,127,128,4,2,e,e);F(fw-127,0,127,128,W-4-e,2,e,e);F(0,fh-128,127,128,4,81-e,e,e);F(fw-127,fh-128,127,128,W-4-e,81-e,e,e);
+  rr(5,8,W-10,80,8,'rgba(30,14,4,.5)');const pl=IM.hud_plate;if(rd(pl))c.drawImage(pl,4,2,W-8,79);else rr(4,2,W-8,79,7,LOOK[skin].wood);
   F(0,fh-128,127,128,0,H-24,24,24);F(fw-127,fh-128,127,128,W-24,H-24,24,24);}
 function draw(){if(skin!==P.skin)setSkin(P.skin);buildBG();ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(BG,0,0);ctx.restore();stepJuice();const q=JU.shake;onBoard(q>.1?()=>{ctx.translate((Math.random()-.5)*q,(Math.random()-.5)*q);drawBoard();}:drawBoard);if(S.state!=='idle'&&mode!=='edit')drawHud();}
 function drawBoard(){
@@ -177,6 +176,7 @@ function drawBoard(){
   if(TR==='windL'||TR==='windR'){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;const dir=TR==='windL'?-1:1,ph=(performance.now()/1000*120)%W;
     for(let k=0;k<6;k++){const y=360+k*50,x=((dir>0?ph:W-ph)+k*67)%W;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dir*22,y);ctx.stroke();}}
   if(S.trait&&S.trait!=='none')pill(TRAITS[S.trait].name,W-10,DEAD-24,true);
+  if(S.crabNeed)pill('小螃蟹 '+S.rescued+'／'+S.crabNeed,W-10,DEAD-(S.trait&&S.trait!=='none'?50:24),true);
   if(S.dbl>0)pill('×2 剩 '+S.dbl+' 顆',10,DEAD-24,false,'#1f7a71');
   if((S.combo||0)>=2)pill('連擊 '+S.combo,10,DEAD-(S.dbl>0?50:24),false,'#b9560c');
   if(S.shot){shade(S.shot.x+7,S.shot.y+12,19,17,.45);bub(S.shot.color,S.shot.x,S.shot.y);}
@@ -192,23 +192,23 @@ function drawPetFx(t){const k=t.t/(t.slash?.55:.5);if(k<0||k>=1)return;ctx.save(
   else if(t.dye){ctx.globalAlpha=1-k;ctx.strokeStyle='#fff';ctx.lineWidth=5*(1-k)+1;ctx.beginPath();ctx.arc(t.x,t.y,R*(.6+k*.8),0,7);ctx.stroke();}
   else{const x=-60+(W+120)*Math.min(1,k*1.8),h=60*(1-k);ctx.globalAlpha=1-k*k;const g=ctx.createLinearGradient(x-W,0,x,0);['#ff6b6b00','#ff6b6b','#ffd84d','#6fdc8c','#5cc8ff','#ffffff'].forEach((c,i)=>g.addColorStop(i/5,c));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-W,t.y);ctx.quadraticCurveTo(x-60,t.y-h,x,t.y);ctx.quadraticCurveTo(x-60,t.y+h,x-W,t.y);ctx.fill();}
   ctx.restore();}
-// 招牌上的字（畫面座標，不跟桌面縮放）
-function drawHud(){
-  ctx.textAlign='left';ctx.fillStyle='#3d2a1c';ctx.font='900 15px '+FONT;
-  ctx.fillText(TUT?'新手關':DAILY?'每日挑戰':(HARD?'困難 ':'')+(stage>100?'深淵 '+stage+' 層':'第 '+stage+' 關'),21,31);
-  ctx.fillStyle=S.shots<=5?'#c9553e':'#3d2a1c';sprite('icon_shots',141,26,19,19);ctx.fillText(S.shots,154,31);
-  ctx.fillStyle='#3d2a1c';ctx.fillText('彈珠',204,31);
-  for(let i=0;i<3;i++)oval(247+i*15,26,5.5,5.5,i<S.carry?'#c9553e':'rgba(61,42,28,.2)');
-  if(S.boss){const B=S.boss;hudBar(B.hp/B.max,B.guardT>0?['#a9d6f2','#5f9fcb']:['#ee8a70','#b8432d'],B.name+'  HP '+B.hp+' ／ '+B.max,'#fff');}
+// 計分牌上會變的東西（底板是 hud_plate 圖，座標跟 docs/art/blender/hud.py 對齊；畫面座標，不跟桌面縮放）
+const TUBE={x:19,y:49.5,w:322,h:17};
+function hudTxt(t,x,y,px,fill,line,max){ctx.font='900 '+px+'px '+FONT;ctx.textAlign='center';if(line){ctx.lineJoin='round';ctx.lineWidth=3.2;ctx.strokeStyle=line;ctx.strokeText(t,x,y,max);}ctx.fillStyle=fill;ctx.fillText(t,x,y,max);}
+function drawHud(){const ink='#3d2414';
+  hudTxt(TUT?'新手關':DAILY?'每日挑戰':(HARD?'困難 ':'')+(stage>100?'深淵 '+stage+' 層':'第 '+stage+' 關'),74,31.3,15.5,ink,null,104);
+  sprite('icon_shots',150,26,21,21);hudTxt(S.shots,176,31.8,17,S.shots<=5?'#c4301c':ink,null,32);
+  hudTxt('彈珠',223,31.2,14.5,ink);for(let i=0;i<3;i++)sprite(i<S.carry?'hud_lamp_on':'hud_lamp_off',252+i*16.5,26,16,16);
+  if(S.boss){const B=S.boss;tube(B.hp/B.max,B.guardT>0?'blue':'red');hudTxt(B.name+'  HP '+B.hp+' ／ '+B.max,W/2,62.6,13,'#fff6e0','#3a0f08',300);}
   else drawStarBar(S.score,S.target);
 }
-function hudBar(pr,cols,txt,ink){const x=21,w=W-42,y=50;box(x,y,w,17,8.5,'rgba(61,42,28,.25)');if(pr>0){const l=Math.max(17,w*Math.min(1,pr));box(x,y,l,17,8.5,grad(ctx,0,y,0,y+17,...cols));if(l>24)box(x+6,y+3,l-12,3.5,2,'rgba(255,255,255,.4)');}
-  ctx.font='800 12px '+FONT;ctx.textAlign='center';if(ink){ctx.lineWidth=3;ctx.strokeStyle='#5a2015';ctx.strokeText(txt,W/2,y+13);}ctx.fillStyle=ink||'#3d2a1c';ctx.fillText(txt,W/2,y+13);}
+// 玻璃分數管：整條亮面圓柱依比例裁切，前端加一圈亮邊
+function tube(pr,col){const T=TUBE,l=Math.max(T.h,T.w*Math.min(1,pr)),i=pr>0&&fit('hud_fill_'+col,Math.round(T.w/BK),Math.round(T.h/BK));if(!i)return;ctx.save();ctx.beginPath();ctx.roundRect(T.x,T.y,l,T.h,T.h/2);ctx.clip();ctx.drawImage(i,T.x,T.y,T.w,T.h);
+  if(l<T.w-4){ctx.fillStyle=grad(ctx,T.x+l-12,0,T.x+l,0,'rgba(255,255,255,0)','rgba(255,255,255,.5)');ctx.fillRect(T.x+l-12,T.y,12,T.h);}ctx.restore();}
 // 分數條：滿格 = 3 星；1 星（過關線）在 50%、2 星在 75%
-function drawStarBar(sc,tg){if(tg===Infinity){ctx.font='800 14px '+FONT;ctx.textAlign='center';ctx.fillStyle='#3d2a1c';ctx.fillText('分數 '+sc,W/2,62);return;}const x=21,w=W-42,st=starsFor(sc,tg);
-  hudBar(sc/(tg*STAR3),st>=1&&crabOK()?['#a9d68f','#62994f']:['#ffd277','#d98d22'],sc+' ／ '+tg+(S.crabNeed?'・小螃蟹 '+S.rescued+'／'+S.crabNeed:''));
-  [1,STAR2,STAR3].forEach((k,i)=>{const p=x+w*k/STAR3;if(i<2){ctx.fillStyle='rgba(61,42,28,.45)';ctx.fillRect(p-1,50,2,17);}
-    for(let j=0;j<=i;j++)sprite(st>i?'icon_star_on':'icon_star_off',Math.min(p,x+w-16)+(j-i/2)*10.5,43.5,11,11);});}
+function drawStarBar(sc,tg){if(tg===Infinity){hudTxt('分數 '+sc,W/2,63,14.5,'#fff1cf','#24140a');return;}const T=TUBE,st=starsFor(sc,tg);tube(sc/(tg*STAR3),st>=1&&crabOK()?'green':'gold');
+  const p1=T.w/STAR3-13;hudTxt(sc+' ／ '+tg,T.x+2+p1/2,62.8,13.5,'#fff6e0','#2c1a0c',p1-12);
+  [1,STAR2,STAR3].forEach((k,i)=>sprite(st>i?'hud_medal_on':'hud_medal_off',Math.min(T.x+T.w*k/STAR3,T.x+T.w-10),58,27,27));}
 // 藍圖縮圖：借用同一套畫法，畫到小畫布上
 function bpThumb(bp,gun){const c=document.createElement('canvas'),k=.62;c.width=W*k;c.height=(H-300)*k;const o=[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK];ctx=c.getContext('2d');ctx.scale(k,k);ctx.translate(0,-300);const f=IM.floor_beach;if(f.complete&&f.naturalWidth)ctx.drawImage(f,0,0,W,H);
   try{applyLayout(bp);drawTable([]);if(gun)drawCannon(0);}finally{[ctx,HOLES,PARTS,PEGS,TR,LASTM,SINK]=o;}return c;}

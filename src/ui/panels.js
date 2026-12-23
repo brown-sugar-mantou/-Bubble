@@ -7,7 +7,7 @@ function condsHtml(bp,conds){return conds.map(c=>{const r=checkCond(bp,c);return
 let curPanel=null;
 const PANELS=['home','hub','shop','pets','badges','pick','set','ed'];
 // 選機台和設定是疊在地圖上的小視窗，地圖留在後面
-function showPanel(id){if(skin!==P.skin)setSkin(P.skin);if(id==='set')sndBtns($('setSnd'));const pop=id==='pick'||id==='set',fresh=$('hub').style.display!=='block';curPanel=id;for(const p of PANELS)$(p).style.display=p===id||(p==='hub'&&pop)?'block':'none';
+function showPanel(id){if(skin!==P.skin)setSkin(P.skin);if(id==='set')sndBtns($('setSnd'));const pop=id==='pick'||id==='set',fresh=$('hub').style.display!=='block';curPanel=id;document.body.classList.toggle('atHome',id==='home');for(const p of PANELS)$(p).style.display=p===id||(p==='hub'&&pop)?'block':'none';
   $('nav').style.display=id==='hub'||id==='shop'||id==='pets'||id==='badges'||pop?'flex':'none';
   if(id!=='ed'){mode='menu';E=null;idleBoard();applyLayout(P.bps[0]);}
   if(id==='hub'){HARD=false;DAILY=null;}
@@ -15,7 +15,7 @@ function showPanel(id){if(skin!==P.skin)setSkin(P.skin);if(id==='set')sndBtns($(
   if(id==='badges'){renderBadges();renderNav();}
   if(id==='pets'){renderPets();renderNav();}
   if(id==='shop'){shopTab='part';renderShop();renderNav();$('sBody').scrollTop=0;}}
-function hidePanels(){curPanel=null;for(const p of PANELS)$(p).style.display='none';$('nav').style.display='none';}
+function hidePanels(){curPanel=null;document.body.classList.remove('atHome');for(const p of PANELS)$(p).style.display='none';$('nav').style.display='none';}
 function renderPearlShop(L){
   const h=document.createElement('div');h.className='sec2';h.textContent='珍珠商店　🦪 '+P.pearls;L.appendChild(h);
   if(!(P.bossKills||{})[100]){const m=document.createElement('p');m.className='muted';m.textContent='打倒第 100 關的海龍王後開放';L.appendChild(m);return;}
