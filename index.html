@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="assets/sliced/bubbles/bubble_rainbow.png?v=527a4bb3">
 <link rel="apple-touch-icon" href="assets/sliced/bubbles/bubble_rainbow.png?v=527a4bb3">
 <link rel="manifest" href="manifest.webmanifest?v=c120f5ab">
-<link rel="stylesheet" href="src/style.css?v=03ec23fb">
+<link rel="stylesheet" href="src/style.css?v=09ab42d1">
 </head>
 <body>
 <div id="wrap"><canvas id="cv"></canvas></div>
@@ -40,12 +40,14 @@
     <div class="bar"><span class="chip" id="sCoins"></span><span class="chip" id="sCap"></span></div>
     <div id="sBody"><div id="sTabs"><button id="tabPart">零件</button><button id="tabSkin">風格</button></div><div id="sList"></div></div>
   </div>
+  <!-- 寵物 -->
+  <div id="pets" class="panel full"><div class="plaque">寵物</div><div id="petList"></div></div>
   <!-- 底部選單 -->
   <div id="nav">
     <button class="bare" id="hShop"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_coin.webp"></span><b>商店</b></button>
     <button class="bare" id="hWork"><span class="slot"><img alt="" id="nWork" src="assets/sliced/retro/part_bumper.webp"></span><b>工坊</b><small></small></button>
     <button class="bare" id="nMap"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_map.webp"></span><b>地圖</b></button>
-    <button class="bare soon" id="nPets"><span class="slot"><img alt="" src="assets/sliced/pets/pet_cat_idle.webp"></span><b>寵物</b></button>
+    <button class="bare" id="nPets"><span class="slot"><img alt="" id="nPetImg" src="assets/sliced/pets/pet_cat_idle.webp"></span><b>寵物</b></button>
     <button class="bare soon" id="nBadges"><span class="slot"><img alt="" src="assets/sliced/ui/icons/icon_star_gold.webp"></span><b>徽章</b></button>
   </div>
   <!-- 選機台（疊在地圖上） -->
@@ -79,6 +81,7 @@
       <button class="ghost" id="edCancel">返回</button>
     </div>
   </div>
+  <button id="petBtn" class="bare" aria-label="寵物大招"><img alt="" src="assets/sliced/pets/pet_cat_idle.webp"><small></small></button><div id="petCut"></div>
   <button id="pauseBtn" class="bare" aria-label="暫停"></button>
 </div>
 <div id="coach"></div>
@@ -89,20 +92,22 @@
 <script src="src/rules/catalog.js?v=2576a54d"></script>
 <script src="src/rules/stages.js?v=43d7a2cf"></script>
 <script src="src/rules/endgame.js?v=72c47253"></script>
-<script src="src/save.js?v=59d62a55"></script>
-<script src="src/sim/marbles.js?v=2fe1adc2"></script>
-<script src="src/sim/bubbles.js?v=7b5a13c6"></script>
+<script src="src/save.js?v=e957951f"></script>
+<script src="src/sim/marbles.js?v=dd85b81e"></script>
+<script src="src/sim/bubbles.js?v=f9c69c74"></script>
+<script src="src/sim/pets.js?v=4f77acaa"></script>
 <script src="src/sim/boss.js?v=1a388973"></script>
 <script src="src/sim/blueprint.js?v=b6a002e8"></script>
-<script src="src/sim/run.js?v=ca63acf7"></script>
-<script src="src/render/draw.js?v=33c1166b"></script>
-<script src="src/ui/icons.js?v=2b18e6c3"></script>
+<script src="src/sim/run.js?v=95c353be"></script>
+<script src="src/render/draw.js?v=bbb14f9c"></script>
+<script src="src/ui/icons.js?v=ad9e30b0"></script>
 <script src="src/ui/workshop.js?v=bd879825"></script>
-<script src="src/ui/result.js?v=74907be6"></script>
-<script src="src/ui/map.js?v=94132be1"></script>
-<script src="src/ui/panels.js?v=441f0ba6"></script>
+<script src="src/ui/result.js?v=e80a3c95"></script>
+<script src="src/ui/map.js?v=c37f6540"></script>
+<script src="src/ui/panels.js?v=5982db36"></script>
+<script src="src/ui/pets.js?v=b1b87046"></script>
 <script src="src/ui/tutorial.js?v=09807dba"></script>
-<script src="src/main.js?v=1873c09a"></script>
+<script src="src/main.js?v=36f86eb4"></script>
 <script src="src/cloud.js?v=b671e731"></script>
 <script src="src/auth.js?v=badf141f"></script>
 </body>

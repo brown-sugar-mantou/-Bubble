@@ -31,7 +31,7 @@ function finish(){
   else{const h=HARD;if(S.win&&stage<MAX_STAGE){if(stageOpen(stage+1,h))btns.push(['下一關',()=>chooseBp(stage+1,h)]);else btns.push(['Boss 要 '+GATE+' 顆星（現在 '+chStars(stage+1,h)+'）',()=>{hideOver();showPanel('hub');},'sec']);}
   btns.push([S.win?'重玩':'再試一次',()=>chooseBp(stage,h),S.win?'ghost':'']);}
   btns.push(['地圖',()=>{hideOver();showPanel('hub');},'sec']);
-  showOver(t,body,btns,stTxt,unl+fin);
+  showOver(t,body,btns,stTxt,(firstKill?petCard(stage):'')+unl+fin);
 }
 function syncPauseBtn(){$('pauseBtn').style.display=mode==='play'&&S.state==='play'?'block':'none';}
 function pauseGame(){if(mode!=='play'||S.state!=='play'||S.paused)return;S.paused=true;

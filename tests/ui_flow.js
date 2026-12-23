@@ -62,6 +62,17 @@ run([
    await G(pg,()=>{const P=window.__proto.P;P.stars[10]=1;});await hub(pg);assert.equal((await btn(pg,11)).dis,false);
    // 前 9 關有 15 顆但第 9 關沒過：Boss 還不能打
    await G(pg,()=>{const P=window.__proto.P;P.stars={};for(let i=1;i<=8;i++)P.stars[i]=2;});await hub(pg);assert.equal((await btn(pg,10)).dis,true);}],
+ ['寵物：打倒 Boss 解鎖、選擇、放大招、重開還在',PHONE,async pg=>{await enter(pg);await pg.click('#nPets');assert.equal(await pg.locator('.pet.lock').count(),4);
+   await G(pg,()=>{for(let i=1;i<=30;i++)P.stars[i]=2;delete P.stars[10];delete P.stars[20];__proto._start(5);});await pg.waitForTimeout(150);assert.equal(await pg.isVisible('#petBtn'),false,'沒寵物就沒有按鈕');
+   await G(pg,()=>{__proto._start(10);__proto._end(true);});assert.match(await pg.innerText('.newPet'),/水手小貓/);assert.equal(await pg.locator('.newPet button').count(),0,'第一隻自動出場');
+   await G(pg,()=>{__proto._start(20);__proto._end(true);});await pg.click('.newPet button');assert.equal(await G(pg,()=>P.pet),'shiba');
+   await G(pg,()=>{__proto._start(20);__proto._end(true);});await pg.waitForTimeout(150);assert.equal(await pg.locator('.newPet').count(),0,'重打不再出現');
+   await pg.click('#ovBtns button:has-text("地圖")');await pg.click('#nPets');assert.equal(await pg.locator('.pet.lock').count(),2);await pg.click('[data-pet="cat"] button');assert.match(await pg.innerText('[data-pet="cat"] button'),/出場中/);
+   await pg.reload();await pg.waitForFunction(()=>window.__proto);assert.equal(await G(pg,()=>petNow()),'cat');
+   await G(pg,()=>chooseBp(5));await pg.click('.petRow button[aria-label="元氣赤柴"]');await pg.click('#pGo');await pg.waitForSelector('#petBtn');assert.equal(await pg.isDisabled('#petBtn'),true);
+   const f=await G(pg,()=>{S.charge=100;return [S.grid.size,S.shots,S.pet];});assert.equal(f[2],'shiba');await pg.waitForSelector('#petBtn.rdy');await pg.click('#petBtn',{force:true});
+   const g=await G(pg,()=>[S.grid.size,S.shots,S.petUses,P.petUsed]);assert.ok(g[0]<f[0]);assert.deepEqual(g.slice(1),[f[1],1,1],'放大招不能順便射一發');
+   await pg.click('#pauseBtn');await G(pg,()=>{S.charge=100;});assert.equal(await G(pg,()=>petUlt()),false,'暫停不能放');}],
  ['測試按鈕藏起來',SMALL,async pg=>{await enter(pg);for(const id of ['tCheat','tSkip','tDay','tReset','tTut'])assert.equal(await pg.isVisible('#'+id),false,id);
    await pg.click('#hSet');const sp=()=>pg.textContent('#tSpd');
    assert.match(await sp(),/慢一點/);await pg.click('#tSpd');assert.match(await sp(),/更慢/);await pg.click('#tSpd');assert.match(await sp(),/原本/);await pg.click('#tSpd');assert.match(await sp(),/慢一點/);}],
@@ -115,7 +126,7 @@ run([
    await pg.reload();await pg.waitForFunction(()=>window.__proto);assert.equal(await G(pg,()=>skin),'sea','重開要記得');await hub(pg);await pg.click('#hShop');await pg.click('#tabSkin');await btn('retro').click();assert.deepEqual(await G(pg,()=>[P.coins,P.skin]),[500,'retro']);await pg.click('#nMap');assert.match(await bg(),/retro\/home_bg.*retro\/map_00/);
    assert.equal(await G(pg,()=>repair({skin:'sea',skins:{}}).skin),'retro','沒買過的不能用');}],
  ['歡迎頁和底部選單',PHONE,async pg=>{assert.equal(await pg.isVisible('#home'),true);assert.equal(await G(pg,()=>window.__proto.TUT),null,'按開始之前不會進新手關');await G(pg,()=>{window.__proto.P.tut=1;window.__proto.P.stars={1:3};});
-   await pg.click('#hGo');assert.equal(await pg.isVisible('#hub'),true);await pg.click('#hShop');assert.equal(await pg.isVisible('#shop'),true);await pg.click('#nPets');assert.equal(await pg.textContent('#ovT'),'寵物');await pg.click('#ovBtns button');
+   await pg.click('#hGo');assert.equal(await pg.isVisible('#hub'),true);await pg.click('#hShop');assert.equal(await pg.isVisible('#shop'),true);await pg.click('#nPets');assert.equal(await pg.isVisible('#pets'),true);assert.equal(await pg.isVisible('#shop'),false);await pg.click('#nBadges');assert.equal(await pg.textContent('#ovT'),'徽章');await pg.click('#ovBtns button');
    await pg.click('#hWork');assert.equal(await pg.isVisible('#ed'),true);assert.equal(await pg.isVisible('#nav'),false);await pg.click('#edCancel');await pg.click('#hSet');await pg.click('#tHome');assert.equal(await pg.isVisible('#home'),true);},{home:true}],
  ['選機台：點卡片換一台，按開始才開打',SMALL,async pg=>{await enter(pg);await G(pg,()=>{const P=window.__proto.P;P.stars={1:2};P.bonusStars=60;while(P.bps.length<3)P.bps.push(JSON.parse(JSON.stringify(P.bps[0])));P.bps[1].pegs.splice(0,5);});await hub(pg);await pg.click('[data-n="2"]');
    const px=await G(pg,()=>[...document.querySelectorAll('.bps canvas')].map(c=>c.toDataURL().length));assert.ok(px.length>=2&&px[0]>9000&&px[0]!==px[1],'縮圖要畫出各自的機台 '+px);

@@ -8,6 +8,7 @@ function newGame(){
      cur:null,queue:[],bombNext:false,shot:null,marbles:[],pops:[],fx:[],proj:[],spawnQ:[],fired:0,state:'play',made:0,landed:0,lost:0,top:bs?TOP+78:TOP,boss:null};
   if(bs){const b=bossDef(stage);S.boss=Object.assign(b,{max:b.hp,x:180,y:TOP+38,dir:1,t:b.every,guardT:0,gustT:0,flash:0,last:'',phase:'top',diveT:b.diveEvery*0.7,act:null,tx:0,ty:0,downT:0,roamT:0,hole:null});}
   for(let r=0;r<(bs?4:d.rows);r++)fillRow(r,COLORS);
+  S.pet=SIM?SIM.pet:petNow();S.charge=0;S.petUses=0;S.goldLeft=0;
   S.combo=0;placeSpecials(); // 救援關多一個要求，分數目標打 85 折
   S.cur=pick();S.queue=[pick(),pick(),pick()];mode='play';S.trait=tr;
   if(tr!=='none')S.banner={t:0,txt:TRAITS[tr].icon+' '+TRAITS[tr].name,sub:TRAITS[tr].desc};
@@ -114,24 +115,28 @@ function land(s){
     if(m==='chain'||m==='fog'){S.grid.set(kk,colorOf(v));S.fx.push({x:xyk(kk).x,y:xyk(kk).y,t:0,txt:m==='chain'?'解鎖':'現形',col:'#fff7d6'});}}}
   const hit=removed.length>0||thawed>0;
   if(hit){S.combo=(S.combo||0)+1;}else S.combo=0;
-  const mult=1+0.1*Math.min(10,Math.max(0,S.combo-1));
-  if(removed.length){
-    const fall=floating();const crabs=fall.filter(k=>S.grid.get(k)==='crab').length;fall.forEach(k=>popAt(k,true));
-    if(crabs){S.rescued=(S.rescued||0)+crabs;S.score+=500*crabs;S.fx.push({x:180,y:260,t:0,txt:'🦀 救出 '+S.rescued+'／'+S.crabNeed+'！+'+500*crabs,col:'#ffe27a'});}
-    const all=removed.concat(fall);
-    S.score+=Math.round((removed.length*10+fall.length*20)*mult);
-    if(S.boss&&S.boss.phase==='top'){const under=removed.filter(k=>+k.split(',')[0]===0&&Math.abs(xyk(k).x-S.boss.x)<60).length;if(under)bossDamage(under,S.boss.x,S.top+14,'震波');}
-    const cx=all.reduce((a,k)=>a+xyk(k).x,0)/all.length,cy=all.reduce((a,k)=>a+xyk(k).y,0)/all.length;
-    S.carry+=all.length;let m=Math.floor(S.carry/3)*(DAILY&&DAILY.rule==='double'?2:1);S.carry%=3;
-    if(S.combo>=5&&S.combo%5===0){m++;S.fx.push({x:cx,y:cy-30,t:0,txt:'🔥 連擊 '+S.combo+'！+1 彈珠',col:'#ffb347'});}
-    for(let i=0;i<m;i++)S.spawnQ.push({t:i*SPD().gap,x:cx+(Math.random()-.5)*30,y:cy});
-    if(m)S.fx.push({x:cx,y:cy-10,t:0,txt:'彈珠 ×'+m,col:'#fff7d6'});
-  }
+  if(removed.length)popOut(removed);
   if(hit)S.missStreak=0;
   else S.missStreak++; // 失誤格已移除：射空只會中斷連擊
   tickGimmicks();
-  if(S.grid.size<=12&&(maxRow()<0||cellXY(maxRow(),0).y+ROWH*2+R<DEAD)){addRow();addRow();}
-  check();sanitize();
+  refill();check();sanitize();
+}
+// 泡泡快沒了就補兩排
+function refill(){if(S.grid.size<=12&&(maxRow()<0||cellXY(maxRow(),0).y+ROWH*2+R<DEAD)){addRow();addRow();}}
+// 泡泡消掉之後：沒支撐的一起掉、算分、換彈珠。ult＝寵物大招（不充能、不重複給連擊獎勵），crabs＝被大招直接救到的螃蟹
+function popOut(removed,{ult=false,crabs=0}={}){
+  const mult=1+0.1*Math.min(10,Math.max(0,S.combo-1));
+  const fall=floating();crabs+=fall.filter(k=>S.grid.get(k)==='crab').length;fall.forEach(k=>popAt(k,true));
+  if(crabs){S.rescued=(S.rescued||0)+crabs;S.score+=500*crabs;S.fx.push({x:180,y:260,t:0,txt:'🦀 救出 '+S.rescued+'／'+S.crabNeed+'！+'+500*crabs,col:'#ffe27a'});}
+  const all=removed.concat(fall);
+  S.score+=Math.round((removed.length*10+fall.length*20)*mult);
+  if(S.boss&&S.boss.phase==='top'){const under=removed.filter(k=>+k.split(',')[0]===0&&Math.abs(xyk(k).x-S.boss.x)<60).length;if(under)bossDamage(under,S.boss.x,S.top+14,'震波');}
+  const cx=all.reduce((a,k)=>a+xyk(k).x,0)/all.length,cy=all.reduce((a,k)=>a+xyk(k).y,0)/all.length;
+  S.carry+=all.length;let m=Math.floor(S.carry/3)*(DAILY&&DAILY.rule==='double'?2:1);S.carry%=3;
+  if(!ult&&S.combo>=5&&S.combo%5===0){m++;S.fx.push({x:cx,y:cy-30,t:0,txt:'🔥 連擊 '+S.combo+'！+1 彈珠',col:'#ffb347'});}
+  for(let i=0;i<m;i++)S.spawnQ.push({t:i*SPD().gap,x:cx+(Math.random()-.5)*30,y:cy});
+  if(m)S.fx.push({x:cx,y:cy-10,t:0,txt:'彈珠 ×'+m,col:'#fff7d6'});
+  if(!ult)petCharge(all.length);
 }
 // 每射一發：變色、倒數、增生
 function tickGimmicks(){let boom=false;S.growT=(S.growT||0)+1;const grows=[];

@@ -5,13 +5,14 @@ function fixBp(k,n){const conds=stageConds(n),nb=autoFix(P.bps[k],conds),ok=cond
 function condsHtml(bp,conds){return conds.map(c=>{const r=checkCond(bp,c);return '<span class="'+(r.ok?'good':'bad')+'">'+(r.ok?'✅':'❌')+' '+r.txt+'</span>';}).join('<br>');}
 // ===== 介面面板 =====
 let curPanel=null;
-const PANELS=['home','hub','shop','pick','set','ed'];
+const PANELS=['home','hub','shop','pets','pick','set','ed'];
 // 選機台和設定是疊在地圖上的小視窗，地圖留在後面
 function showPanel(id){if(skin!==P.skin)setSkin(P.skin);const pop=id==='pick'||id==='set',fresh=$('hub').style.display!=='block';curPanel=id;for(const p of PANELS)$(p).style.display=p===id||(p==='hub'&&pop)?'block':'none';
-  $('nav').style.display=id==='hub'||id==='shop'||pop?'flex':'none';
+  $('nav').style.display=id==='hub'||id==='shop'||id==='pets'||pop?'flex':'none';
   if(id!=='ed'){mode='menu';E=null;idleBoard();applyLayout(P.bps[0]);}
   if(id==='hub'){HARD=false;DAILY=null;}
   if(id==='hub'||pop){renderHub();if(id==='hub'||fresh)mapScroll(id==='pick'&&!DAILY&&pickN<=MAX_STAGE?pickN:curStage(hubHard));}
+  if(id==='pets'){renderPets();renderNav();}
   if(id==='shop'){shopTab='part';renderShop();renderNav();$('sBody').scrollTop=0;}}
 function hidePanels(){curPanel=null;for(const p of PANELS)$(p).style.display='none';$('nav').style.display='none';}
 function renderPearlShop(L){
@@ -78,6 +79,7 @@ function chooseBp(n,h,d){
   while(P.bps.length<bpSlots())P.bps.push(clone(P.bps[P.bps.length-1]));
   const pass=k=>conds.every(c=>checkCond(P.bps[k],c).ok);
   if(curBp>=bpSlots())curBp=0;let sel=curBp;if(!pass(sel))for(let k=0;k<bpSlots();k++)if(pass(k)){sel=k;break;}
+  const pr=petRow();if(pr)L.appendChild(pr);
   add('ttl','選機台');const row=add('bps',''),info=add('cond',''),act=add('act','');
   const pick=k=>{sel=k;[...row.children].forEach((b,i)=>{b.classList.toggle('on',i===k);b.setAttribute('aria-pressed',i===k);});info.innerHTML=condsHtml(P.bps[k],conds);act.innerHTML='';
     const mk=(t,c,fn)=>{const b=document.createElement('button');b.textContent=t;b.className=c;b.onclick=fn;act.appendChild(b);return b;};

@@ -21,6 +21,7 @@ function repair(o){const d=defaultProg(),isO=v=>!!v&&typeof v==='object'&&!Array
   out.stars=nums(o.stars,3);out.hstars=nums(o.hstars,3);out.bossKills=nums(o.bossKills,1);
   out.owned=named(o.owned,d.owned,HT_ALL.concat(PT_ALL),0);out.lv=named(o.lv,d.lv,HT_ALL.concat(PT_ALL),1);
   out.tut=o.tut==null?null:num(o.tut,0,0,1);if(!own(SPEEDS,o.spd))delete out.spd;
+  if(!['cat','shiba','rabbit','hamster'].includes(o.pet))delete out.pet;out.petUsed=num(o.petUsed,0,0,1);
   out.pb={};if(isO(o.pb))for(const k in o.pb)if(o.pb[k])out.pb[k]=1;
   out.skins={retro:1};if(isO(o.skins))for(const k in SKINS)if(o.skins[k])out.skins[k]=1;out.skin=own(SKINS,o.skin)&&out.skins[o.skin]?o.skin:'retro';
   const ab=isO(o.abyss)?o.abyss:{},dy=isO(o.daily)?o.daily:{};out.abyss={best:num(ab.best,100,100),cp:num(ab.cp,101,101)};

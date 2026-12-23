@@ -4,7 +4,7 @@ const BOSS_ART=['crab','octopus','puffer','squid','lobster','shark','turtle','cr
 const HOLE_ART={time:'double'}; // 洞口代號和圖檔名不同的
 const ART={bubbles:['bubble_red','bubble_blue','bubble_yellow','bubble_bomb','bubble_rainbow','bubble_stone','gim_ice','gim_chain','gim_cham','gim_grow','gim_countdown','gim_fog','gim_crab'],
   pinball:['peg_shell','ball_soda','ball_gold','floor_beach','hole_p100','hole_p300','hole_ammo','hole_double','hole_bomb','hole_dragon','hole_goldframe','part_bumper','part_magnet','part_gem','part_vortex','part_flip','part_spinner'],
-  'ui/launcher':['launcher_base','launcher_barrel'],'ui/icons':['icon_shots','icon_star_on','icon_star_off'],scene:['frame_cabinet','top_lagoon'],boss:BOSS_ART};
+  'ui/launcher':['launcher_base','launcher_barrel'],'ui/icons':['icon_shots','icon_star_on','icon_star_off'],scene:['frame_cabinet','top_lagoon'],boss:BOSS_ART,vfx:['vfx_bomb_boom']};
 // 會跟著風格換的圖：海洋版在原本的資料夾，傳統版在 retro/，檔名相同
 const SKIN_ART=ART.pinball.filter(n=>n!=='ball_gold'&&n!=='hole_goldframe').concat(ART['ui/launcher'],'frame_cabinet','top_lagoon');let skin='retro';
 const artUrl=n=>skin==='retro'&&SKIN_ART.includes(n)?'assets/sliced/retro/'+n+'.webp':'assets/sliced/'+(n.startsWith('icon')||n.startsWith('fairy')?'ui/icons':Object.keys(ART).find(k=>ART[k].includes(n)))+'/'+n+'.webp';
@@ -180,11 +180,17 @@ function drawBoard(){
   if(S.dbl>0)pill('×2 剩 '+S.dbl+' 顆',10,DEAD-24,false,'#1f7a71');
   if((S.combo||0)>=2)pill('連擊 '+S.combo,10,DEAD-(S.dbl>0?50:24),false,'#b9560c');
   if(S.shot){shade(S.shot.x+7,S.shot.y+12,19,17,.45);bub(S.shot.color,S.shot.x,S.shot.y);}
-  for(const t of S.fx){const a=1-t.t/1.1;if(a<=0)continue;ctx.globalAlpha=a;ctx.font='900 17px '+FONT;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#3d2a1c';ctx.strokeText(plain(t.txt),t.x,t.y-t.t*30);ctx.fillStyle=t.col;ctx.fillText(plain(t.txt),t.x,t.y-t.t*30);ctx.globalAlpha=1;}
+  for(const t of S.fx){const a=1-t.t/1.1;if(a<=0)continue;if(!t.txt){drawPetFx(t);continue;}ctx.globalAlpha=a;ctx.font='900 17px '+FONT;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#3d2a1c';ctx.strokeText(plain(t.txt),t.x,t.y-t.t*30);ctx.fillStyle=t.col;ctx.fillText(plain(t.txt),t.x,t.y-t.t*30);ctx.globalAlpha=1;}
   if(S.banner&&S.banner.t<2.4){const a=Math.min(1,(2.4-S.banner.t)/0.5);ctx.globalAlpha=a;ctx.fillStyle='rgba(61,42,28,.85)';ctx.beginPath();ctx.roundRect(30,440,W-60,66,14);ctx.fill();
     ctx.fillStyle='#ffe27a';ctx.font='900 18px '+FONT;ctx.textAlign='center';ctx.fillText(plain(S.banner.txt),W/2,468);ctx.fillStyle='#f6ebd2';ctx.font='600 13px '+FONT;ctx.fillText(S.banner.sub,W/2,492);ctx.globalAlpha=1;}
 }
 function drawCannon(ang){shade(CANNON.x+9,CANNON.y+30,48,17,.6);ctx.save();ctx.translate(CANNON.x,CANNON.y+12);ctx.rotate(ang);const b=LOOK[skin].barrel;sprite('launcher_barrel',0,b[2],b[0],b[1]);ctx.restore();sprite('launcher_base',CANNON.x,CANNON.y+14,60,60);}
+// 寵物大招：貓的橫斬光、柴犬的爆炸、兔子的染色圈
+function drawPetFx(t){const k=t.t/(t.slash?.55:.5);if(k<0||k>=1)return;ctx.save();
+  if(t.boom){const s=70+90*Math.sqrt(k);ctx.globalAlpha=1-k*k;sprite('vfx_bomb_boom',t.x,t.y,s,s);}
+  else if(t.dye){ctx.globalAlpha=1-k;ctx.strokeStyle='#fff';ctx.lineWidth=5*(1-k)+1;ctx.beginPath();ctx.arc(t.x,t.y,R*(.6+k*.8),0,7);ctx.stroke();}
+  else{const x=-60+(W+120)*Math.min(1,k*1.8),h=60*(1-k);ctx.globalAlpha=1-k*k;const g=ctx.createLinearGradient(x-W,0,x,0);['#ff6b6b00','#ff6b6b','#ffd84d','#6fdc8c','#5cc8ff','#ffffff'].forEach((c,i)=>g.addColorStop(i/5,c));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-W,t.y);ctx.quadraticCurveTo(x-60,t.y-h,x,t.y);ctx.quadraticCurveTo(x-60,t.y+h,x-W,t.y);ctx.fill();}
+  ctx.restore();}
 // 招牌上的字（畫面座標，不跟桌面縮放）
 function drawHud(){
   ctx.textAlign='left';ctx.fillStyle='#3d2a1c';ctx.font='900 15px '+FONT;

@@ -21,6 +21,18 @@ t('壞掉的存檔：內層也要修好，好的部分留著',()=>{
   assert.equal(boot({stars:{1:2}})('P.tut'),1,'有進度但沒有新手關記錄：不用重玩');assert.equal(boot({coins:3})('P.tut'),0);});
 t('好的存檔不會被改到',()=>{const e=load().ev;e('P.coins=9;P.stars={1:3,2:1};P.bonusStars=60;P.lv.p100=3;P.tut=1;P.daily.best={20260101:500};P.pb={bp4:1};P.owned.flip=1;P.spd="slower";P.bps[0].parts=[{t:"flip",x:100,y:500,a:.5}];normalize();persist()');
   const raw=e('localStorage.getItem("bubblePin.v1")'),a=JSON.parse(boot(raw)('JSON.stringify(P)'));const b=JSON.parse(raw);for(const k in b)assert.deepEqual(a[k],b[k],k);});
+t('寵物：打倒前 4 章 Boss 各解鎖一隻，沒解鎖的不能帶',()=>{const e=load().ev;assert.equal(e('petNow()'),null);e('P.bossKills={20:1}');assert.equal(e('petNow()'),'shiba');
+  e('P.bossKills={10:1,20:1};P.pet="hamster"');assert.equal(e('petNow()'),'cat');e('P.pet="shiba"');assert.equal(e('petNow()'),'shiba');
+  const b=boot({pet:'__proto__',petUsed:7});assert.equal(b('P.pet'),undefined);assert.equal(b('P.petUsed'),1);assert.equal(boot({pet:'rabbit'})('P.pet'),'rabbit');});
+t('寵物：充能、每關最多 2 次、四種大招',()=>{const e=load().ev,go=(p,n=5)=>e(`P.bossKills={10:1,20:1,30:1,40:1};P.pet='${p}';stage=${n};newGame();`),cast=()=>e('S.charge=100;petUlt()');
+  go('cat');assert.equal(e('petUlt()'),false,'沒滿不能放');e('petCharge(10)');const c1=e('S.charge');assert.ok(c1>0);e('S.combo=5;petCharge(10)');assert.ok(e('S.charge')-c1>c1,'連擊充得更快');e('S.combo=5');
+  const mr=e('maxRow()'),n=e('S.grid.size'),low=e('[...S.grid.keys()].filter(k=>+k.split(",")[0]===maxRow()).length');assert.equal(cast(),true);assert.equal(e('maxRow()'),mr-1);assert.equal(e('S.grid.size'),n-low);assert.equal(e('S.charge'),0,'大招不能幫自己充能');assert.equal(e('S.combo'),5);assert.ok(e('S.spawnQ.length')>=3);
+  assert.equal(cast(),true);assert.equal(cast(),false,'第 3 次');e('petCharge(99)');assert.equal(e('S.petUses'),2);
+  go('shiba');const n2=e('S.grid.size');cast();assert.ok(e('S.grid.size')<n2-6);
+  go('rabbit',75);e('S.cur="rainbow";S.queue=["red","blue","blue"]');cast();assert.equal(e('S.cur'),'red');assert.ok(e('(()=>{const ks=[...S.grid.keys()].filter(k=>COLORS.includes(colorOf(S.grid.get(k)))).sort((a,b)=>b.split(",")[0]-a.split(",")[0]).slice(0,12);return ks.filter(k=>S.grid.get(k)==="red").length;})()')>=8);
+  go('hamster');cast();e('S.marbles=[];for(let i=0;i<5;i++)spawnMarble(100,400)');assert.ok(e('S.marbles.every(m=>m.gold)'));assert.equal(e('S.goldLeft'),0);
+  e('S.state="end"');assert.equal(cast(),false);for(const p of ['cat','shiba','rabbit','hamster'])for(const st of [5,20,35,65,95]){go(p,st);for(let i=0;i<2;i++){assert.equal(cast(),true);assert.ok(e('S.grid.size')>0,p+st);if(e('S.state')!=='play')break;}}
+  e('S.grid=new Map();S.grid.set(key(0,0),"red");S.state="play";S.petUses=0;S.pet="cat";S.boss=null');assert.equal(cast(),true);assert.ok(e('S.grid.size')>10,'清光要補泡泡');});
 t('自由擺放：泡泡區以外都能放，釘子會讓開',()=>{const e=load().ev,ok=(b,l)=>assert.equal(e(`(()=>{const b=${b};for(const [k,L] of [['hole',b.holes],['part',b.parts],['peg',b.pegs]])for(let i=0;i<L.length;i++){const w=validAt(k,i,L[i].x,L[i].y,objR(k,L[i]),b);if(w)return k+i+w;}return '';})()`),'',l);
   // 每種零件、洞口放到桌面各處（含最上面那段、砲台兩側），釘子數量不變、結果都合法
   e('var B0=defaultBp()');for(const [kind,ty] of [...e('PT_ALL').map(k=>['part',k]),['hole','p300']])for(const [x,y] of [[60,345],[180,350],[300,400],[120,440],[180,470],[250,520],[60,560],[310,470]]){

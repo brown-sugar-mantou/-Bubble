@@ -109,6 +109,31 @@ button.wide{width:100%;margin-bottom:8px}
 #sList .row b{display:block;font-weight:500;font-size:16px}
 #sList .info .muted{font-size:12.5px;line-height:1.3;display:block}
 .sec2{text-align:center;font-size:18px;margin:14px 0 2px}
+/* 寵物頁 */
+#pets{background:#2b160b url(../assets/sliced/ui/kit/bar.webp) center/900px 185%;padding:14px 10px 0}
+#petList{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;height:calc(100% - 156px);grid-auto-rows:minmax(0,290px)}
+.pet{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 8px 6px;border-radius:18px;background:linear-gradient(#f3e8cf,#dfc99e);box-shadow:inset 0 0 0 2px #a5804f,inset 0 2px 8px #fff8,0 5px 9px #0008;color:var(--ink);overflow:hidden}
+.pet.on{box-shadow:inset 0 0 0 4px var(--gold),0 5px 9px #0008}
+.pet img{flex:1;min-height:0;max-width:100%;object-fit:contain;filter:drop-shadow(0 5px 4px #5a381877)}
+.pet b{font-weight:500;font-size:17px;margin-top:3px}.pet i{font-style:normal;color:#a34a10;font-size:14px}.pet span{font-size:12.5px;line-height:1.35;color:var(--soft);min-height:17px}
+.pet button{width:100%;font-size:14px;min-height:42px;padding:6px 4px 9px;border-image-width:0 18px;white-space:nowrap}
+.pet.lock img{filter:brightness(0) opacity(.38)}
+.petRow{display:flex;align-items:center;gap:8px;margin-top:8px;padding:7px 10px;border-radius:14px;background:#d9c194;box-shadow:inset 0 2px 5px #7a4b1c77,0 1px 0 #fff9;font-size:13px}
+.petRow div{display:flex;gap:7px;flex:none}.petRow span{flex:1;line-height:1.3;font-size:12.5px}.petRow b{display:block;font-weight:500;font-size:14px;color:#a34a10}
+.petRow button{width:40px;height:40px;border-radius:50%;background:#efe2c5;box-shadow:0 0 0 2px #a5804f;opacity:.75}.petRow button.on{opacity:1;box-shadow:0 0 0 3px var(--gold),0 0 0 5px #a96d22}
+.petRow img{width:36px;height:36px;vertical-align:middle;object-fit:contain}
+/* 局內寵物：外圈充能 */
+#petBtn{position:absolute;left:19px;top:648px;width:62px;height:62px;border-radius:50%;pointer-events:auto;display:none;z-index:2;background:radial-gradient(circle,#f6ead0 0 62%,#0000 63%),conic-gradient(#ffb52e var(--c,0%),#4a2c17 0);box-shadow:0 0 0 2px #2b160b,0 4px 7px #0008}
+#petBtn img{position:absolute;left:7px;top:5px;width:48px;height:48px;object-fit:contain}
+#petBtn small{position:absolute;left:14px;right:14px;bottom:-6px;font-size:11px;line-height:15px;letter-spacing:2px;text-indent:2px;color:#ffd36b;background:#2b160b;border-radius:8px}
+#petBtn.rdy{animation:petHop .6s ease-in-out infinite;box-shadow:0 0 0 2px #2b160b,0 0 16px 6px #ffd36b}
+#petBtn.out img{filter:grayscale(.8) opacity(.6)}
+@keyframes petHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px) scale(1.06)}}
+#petCut{position:absolute;left:0;top:352px;width:360px;height:150px;display:none;align-items:center;justify-content:center;gap:4px;color:#fff;font:500 26px var(--f);text-shadow:0 2px 0 #5a2a08,0 0 8px #5a2a08;background:linear-gradient(90deg,#0000,#a33a12d0 18%,#d98d22d0 60%,#0000);z-index:2}
+#petCut img{height:150px}#petCut.go{display:flex;animation:petCut 1s ease-out both}
+@keyframes petCut{0%{opacity:0;transform:translateX(-90px)}18%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateX(50px)}}
+@media (prefers-reduced-motion:reduce){#petBtn.rdy{animation:none}}
+.newPet{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:4px 8px;text-align:left;font-size:13px;line-height:1.4}.newPet img{width:78px;height:78px;object-fit:contain}.newPet b{display:block;font-weight:500;font-size:16px}.newPet button{grid-column:1/3}
 /* 關卡視窗 */
 .goal{display:flex;justify-content:center;align-items:flex-end;gap:12px;text-align:center;font-size:14px;color:var(--soft)}
 .goal img{display:block;width:52px;margin:0 auto 2px;filter:drop-shadow(0 3px 2px #5a381866)}.goal div:nth-child(2) img{width:64px}
