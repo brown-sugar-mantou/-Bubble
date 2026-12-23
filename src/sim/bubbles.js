@@ -7,7 +7,7 @@ function newGame(){
   S={grid:new Map(),shift:0,score:0,time:0,dbl:0,shots:d.shots+(bs?5:0),target:bs?Infinity:d.target,missMax:d.miss,press:0,missStreak:0,carry:0,
      cur:null,queue:[],bombNext:false,shot:null,marbles:[],pops:[],fx:[],proj:[],spawnQ:[],fired:0,state:'play',made:0,landed:0,lost:0,top:bs?TOP+78:TOP,boss:null};
   if(bs){const b=bossDef(stage);S.boss=Object.assign(b,{max:b.hp,x:180,y:TOP+38,dir:1,t:b.every,guardT:0,gustT:0,flash:0,last:'',phase:'top',diveT:b.diveEvery*0.7,act:null,tx:0,ty:0,downT:0,roamT:0,hole:null});}
-  for(let r=0;r<(bs?4:d.rows);r++)fillRow(r,COLORS);
+  S.shape=shapeOf(stage);if(S.shape)fillShape(S.shape);else for(let r=0;r<(bs?4:d.rows);r++)fillRow(r,COLORS);
   S.badges=SIM?SIM.badges:badgesOn();S.bonusCoins=0;S.sparked=false;
   S.pet=SIM?SIM.pet:petNow();S.charge=0;S.petUses=0;S.goldLeft=0;
   S.combo=0;placeSpecials(); // 救援關多一個要求，分數目標打 85 折
@@ -30,13 +30,18 @@ function gimmicksOf(n){if(S&&S.boss)return [];let list;
 function placeSpecials(){const G=gimmicksOf(stage);S.crabNeed=0;S.rescued=0;S.growT=0;
   const cells=[...S.grid.keys()].filter(k=>+k.split(',')[0]>=2&&COLORS.includes(S.grid.get(k)));
   const take=n=>{const out=[];while(out.length<n&&cells.length)out.push(cells.splice(Math.random()*cells.length|0,1)[0]);return out;};
-  if(G.includes('crab')){const low=cells.filter(k=>+k.split(',')[0]>=3);for(let i=0;i<5&&low.length;i++){const k=low.splice(Math.random()*low.length|0,1)[0];cells.splice(cells.indexOf(k),1);S.grid.set(k,'crab');}S.crabNeed=5;}
+  if(G.includes('crab')){const low=cells.filter(k=>+k.split(',')[0]>=(S.shape?2:3));for(let i=0;i<5&&low.length;i++){const k=low.splice(Math.random()*low.length|0,1)[0];cells.splice(cells.indexOf(k),1);S.grid.set(k,'crab');}S.crabNeed=5;}
   if(G.includes('cd'))take(3).forEach(k=>S.grid.set(k,S.grid.get(k)+'|cd6'));
   if(G.includes('grow'))take(3).forEach(k=>S.grid.set(k,S.grid.get(k)+'|grow'));}
 function fillRow(r,pool){let col=pool[Math.random()*pool.length|0];const live=r>0&&S.state!=='idle',sr=live?stoneRate(stage):0;
   const G=live?gimmicksOf(stage).filter(m=>GIM_RATE[m]):[],k=G.length>1?0.7:1;
   for(let c=0;c<cols(r);c++){if(Math.random()<MIX)col=pool[Math.random()*pool.length|0];let v=Math.random()<sr?'stone':col;
     if(v!=='stone')for(const m of G)if(Math.random()<GIM_RATE[m]*k){v=col+'|'+m;break;}
+    S.grid.set(key(r,c),v);}}
+// 照形狀擺：顏色組隨機對應、左右隨機翻面，再混進一些雜色和本關的石頭、機關
+function fillShape(id){const m=[...COLORS].sort(()=>Math.random()-.5),sr=stoneRate(stage),G=gimmicksOf(stage).filter(g=>GIM_RATE[g]),k=G.length>1?0.7:1,z=shapeNoise(id,stage);
+  for(const [r,c,g] of shapeCells(id,Math.random()<.5)){let v=Math.random()<z?COLORS[Math.random()*3|0]:m['abc'.indexOf(g)];
+    if(r>0){if(Math.random()<sr)v='stone';else for(const q of G)if(Math.random()<GIM_RATE[q]*k){v+='|'+q;break;}}
     S.grid.set(key(r,c),v);}}
 function present(){const s=new Set();for(const v of S.grid.values())if(COLORS.includes(colorOf(v)))s.add(colorOf(v));return [...s];}
 function pick(){const pool=present();if(Math.random()<0.05)return 'rainbow';const p=pool.length?pool:COLORS;return p[Math.random()*p.length|0];}
@@ -174,7 +179,8 @@ function addRow(){
 }
 function check(){
   if(S.state!=="play")return;
-  if(!S.grid.size){S.score+=500;S.fx.push({x:180,y:200,t:0,txt:'清光！+500',col:'#ffe27a'});emit('clear');addRow();addRow();addRow();}
+  if(!S.grid.size){S.score+=500;S.fx.push({x:180,y:200,t:0,txt:'清光！+500',col:'#ffe27a'});emit('clear');
+    if(S.shape){S.shift=0;fillShape(S.shape=SHAPE_ORDER[Math.random()*SHAPE_ORDER.length|0]);emit('row');}else{addRow();addRow();addRow();}}
 }
 function end(t,p,win){S.state='ending';S.endMsg=[t,p];S.win=!!win;}
 // 分數不再一達標就結束：泡泡打完、彈珠全部落定才結算，分數決定星數

@@ -13,6 +13,13 @@ t('引導線：四段變短，第 66 關起沒有；困難、深淵沒有，每�
   for(const n of [1,15,17,35,37,65,67])assert.ok(!has(ban(n,'P.stars={}')),n+' 不提示');
   assert.ok(has(ban(1,'HARD=true;P.hstars={}')));e('HARD=false');
   const b=ban(16,'P.stars={}');assert.ok(b.next,'先說關卡特性，再說引導線');e('for(let i=0;i<160;i++)tick(1/60)');assert.ok(/引導線/.test(e('S.banner.txt')));});
+t('關卡形狀：20 種都放得下、都連到最上排、有空間給射偏的泡泡',()=>{const e=load().ev;e('stage=1;newGame()');const ids=e('SHAPE_ORDER');assert.equal(ids.length,20);
+  for(const id of ids)for(const f of [false,true]){const cs=e(`S.shift=0;S.grid=new Map();shapeCells('${id}',${f}).map(([r,c,g])=>{S.grid.set(key(r,c),COLORS['abc'.indexOf(g)]);return [r,c,g];})`);
+    assert.ok(cs.every(([r,c,g])=>r<7&&c>=0&&c<(r%2?10:11)&&'abc'.includes(g)),id);assert.equal(e('floating().length'),0,id+' 有懸空');assert.ok(cs.length>=36&&cs.length<=60,id+cs.length);assert.ok(cs.filter(c=>c[0]>=3).length>=5,id+' 放不下 5 隻螃蟹');}
+  let prev=null;const used=new Set();for(let n=1;n<=100;n++){const s=e('shapeOf('+n+')');if(n%10===0){assert.equal(s,null);continue;}assert.ok(s&&s!==prev,n+' 跟上一關一樣');prev=s;if(n<=22)used.add(s);assert.equal(e('shapeOf('+n+')'),s);}
+  assert.equal(used.size,20,'前 22 關要看到全部 20 種');assert.ok(ids.includes(e('shapeOf(237)')));e('HARD=true');assert.notEqual(e('shapeOf(5)'),e('HARD=false;shapeOf(5)'));e('DAILY=dailyOf()');assert.ok(ids.includes(e('shapeOf(30)')));e('DAILY=null');
+  for(const n of [5,33,35,85,99,151]){e('stage='+n+';newGame()');assert.equal(e('floating().length'),0);if(n<40&&n>30)assert.equal(e('[...S.grid.values()].filter(v=>v==="crab").length'),5);}
+  e('S.grid=new Map();S.shift=1;S.state="play";check()');assert.ok(e('S.grid.size')>=36,'清光換下一個形狀');assert.equal(e('floating().length'),0);});
 t('升級價',()=>{eq('upCost("hole","p100",1)',225);eq('upCost("hole","p300",1)',420);});
 t('條件與特性',()=>{eq('JSON.stringify(stageConds(31))','[{"t":"minPegs","n":28},{"t":"lane"}]');eq('traitOf(12)','windL');});
 t('新存檔',()=>{eq('holeCap()',2);eq('P.bps[0].holes.length',2);eq('P.tut',0);eq('SAVE_KEY','bubblePin.v1');});
@@ -32,7 +39,7 @@ t('好的存檔不會被改到',()=>{const e=load().ev;e('P.coins=9;P.stars={1:3
 t('寵物：打倒前 4 章 Boss 各解鎖一隻，沒解鎖的不能帶',()=>{const e=load().ev;assert.equal(e('petNow()'),null);e('P.bossKills={20:1}');assert.equal(e('petNow()'),'shiba');
   e('P.bossKills={10:1,20:1};P.pet="hamster"');assert.equal(e('petNow()'),'cat');e('P.pet="shiba"');assert.equal(e('petNow()'),'shiba');
   const b=boot({pet:'__proto__',petUsed:7});assert.equal(b('P.pet'),undefined);assert.equal(b('P.petUsed'),1);assert.equal(boot({pet:'rabbit'})('P.pet'),'rabbit');});
-t('寵物：充能、每關最多 2 次、四種大招',()=>{const e=load().ev,go=(p,n=5)=>e(`P.bossKills={10:1,20:1,30:1,40:1};P.pet='${p}';stage=${n};newGame();`),cast=()=>e('S.charge=100;petUlt()');
+t('寵物：充能、每關最多 2 次、四種大招',()=>{const e=load().ev;e('SHAPE_ON=false');const go=(p,n=5)=>e(`P.bossKills={10:1,20:1,30:1,40:1};P.pet='${p}';stage=${n};newGame();`),cast=()=>e('S.charge=100;petUlt()');
   go('cat');assert.equal(e('petUlt()'),false,'沒滿不能放');e('petCharge(10)');const c1=e('S.charge');assert.ok(c1>0);e('S.combo=5;petCharge(10)');assert.ok(e('S.charge')-c1>c1,'連擊充得更快');e('S.combo=5');
   const mr=e('maxRow()'),n=e('S.grid.size'),low=e('[...S.grid.keys()].filter(k=>+k.split(",")[0]===maxRow()).length');assert.equal(cast(),true);assert.equal(e('maxRow()'),mr-1);assert.equal(e('S.grid.size'),n-low);assert.equal(e('S.charge'),0,'大招不能幫自己充能');assert.equal(e('S.combo'),5);assert.ok(e('S.spawnQ.length')>=3);
   assert.equal(cast(),true);assert.equal(cast(),false,'第 3 次');e('petCharge(99)');assert.equal(e('S.petUses'),2);
